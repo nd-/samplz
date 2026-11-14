@@ -381,6 +381,10 @@ mod tests {
         assert_eq!(normalize_key(" am ").as_deref(), Some("Am"));
         assert_eq!(normalize_key("F#").as_deref(), Some("F#"));
         assert_eq!(normalize_key("H"), None);
+        // What the interface tests' fake refuses too.
+        assert_eq!(normalize_key("Bb minor"), None);
+        assert_eq!(normalize_key("BB"), None);
+        assert_eq!(normalize_key("dMinor").as_deref(), Some("Dm"));
     }
 
     /// Pseudo-random strings, the same at each run, from pieces a sample's

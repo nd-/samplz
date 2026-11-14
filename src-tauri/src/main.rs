@@ -1052,7 +1052,9 @@ mod tests {
         assert_eq!(tempo_value(""), Ok(Some(0)));
         assert_eq!(tempo_value("-"), Ok(Some(0)));
         assert_eq!(tempo_value("auto"), Ok(None));
-        for refused in ["19", "401", "0", "12.5", "fast", "-120"] {
+        for refused in [
+            "19", "401", "0", "12.5", "fast", "-120", "1e2", "0x7F", "120.0",
+        ] {
             assert!(tempo_value(refused).is_err(), "{refused}");
         }
     }

@@ -355,30 +355,9 @@ test.describe("the edited row scrolled out of the list", () => {
   });
 });
 
-// The tempo is checked on the Rust side (`tempo_value`, an integer parsed
-// as `u32`, 20 to 400): the fake accepts what JavaScript's `Number` reads
-// ("1e2", "120.0"), so its answers are made Rust's here.
+// The fake checks a tempo as Rust's `tempo_value` does: an integer parsed
+// as `u32`, 20 to 400.
 test.describe("tempos at the limits", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      const fakeInvoke = window.__TAURI__.core.invoke;
-      window.__TAURI__.core.invoke = (command, args) => {
-        if (command === "set_tempo") {
-          const text = args.value.trim();
-          const bpm = /^\+?[0-9]+$/.test(text) ? Number(text) : NaN;
-          if (!["", "-", "auto"].includes(text) && !(bpm >= 20 && bpm <= 400)) {
-            window.__calls.push({ command, args: structuredClone(args) });
-            return Promise.reject(`“${text}” is not a tempo between 20 and 400`);
-          }
-        }
-        return fakeInvoke(command, args);
-      };
-    });
-    await page.reload();
-    await expect(page.locator("#status")).toHaveText("50 sample(s)");
-    await settled(page);
-  });
-
   // What is typed, what is sent, what the cell then shows (`null`: refused).
   const cases = [
     ["20", "20", "20"],
@@ -454,7 +433,7 @@ test.describe("keys in any spelling", () => {
     });
   }
 
-  for (const typed of ["H", "Am7", "é"]) {
+  for (const typed of ["H", "Am7", "é", "Bb minor", "BB"]) {
     test(`"${typed}" is refused, Esc gives the old key back`, async ({ page }) => {
       await keyCell(page, BASS).dblclick();
       const box = keyCell(page, BASS).locator("input");

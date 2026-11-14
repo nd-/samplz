@@ -58,13 +58,16 @@
 
   // "bbm", "A#min" or "Bb minor": the key in sharps ("A#m"), as Rust's
   // `normalize_key`; `null` when it is not one.
+  // As Rust's `normalize_key`: the flat a lower-case "b", nothing between
+  // the note and its quality.
   function normalizeKey(text) {
-    const found = /^([a-g])([#b]?)\s*(m|min|minor|maj|major)?$/i.exec(text);
-    if (!found) return null;
+    const found = /^([a-gA-G])([#b]?)(.*)$/.exec(text);
+    const quality = found?.[3].toLowerCase();
+    if (!found || !["", "m", "min", "minor", "maj", "major"].includes(quality)) return null;
     const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const shift = { "#": 1, b: -1, "": 0 }[found[2]];
     const note = notes[(notes.indexOf(found[1].toUpperCase()) + shift + 12) % 12];
-    return /^m(in(or)?)?$/i.test(found[3] ?? "") ? `${note}m` : note;
+    return quality.startsWith("mi") || quality === "m" ? `${note}m` : note;
   }
   const collections = [];
   const palette = [
@@ -328,8 +331,9 @@
       }),
     set_tempo: ({ paths, value }) => {
       const text = value.trim();
-      const bpm = Number(text);
-      if (!["", "-", "auto"].includes(text) && !(Number.isInteger(bpm) && bpm >= 20 && bpm <= 400)) {
+      // As Rust's `tempo_value`, a `u32`: "1e2" or "120.0" is no tempo.
+      const bpm = /^\+?[0-9]+$/.test(text) ? Number(text) : NaN;
+      if (!["", "-", "auto"].includes(text) && !(bpm >= 20 && bpm <= 400)) {
         throw `“${text}” is not a tempo between 20 and 400`;
       }
       for (const sample of chosen(paths)) {

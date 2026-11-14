@@ -26,14 +26,20 @@ cd "$root"
 
 echo "== The real app (tauri-driver, WebKitGTK)"
 # tauri-driver drives WebKitGTK on Linux only (macOS has no WebDriver for
-# its web view), and the app needs a display to open its window.
+# its web view), and the app needs a display to open its window. With
+# xvfb-run, a virtual one: the windows do not open over the desktop, and the
+# tests run without a screen. To watch them, run the last line without it.
 if [ "$(uname)" != "Linux" ]; then
   echo "Skipped: the real app is driven on Linux only."
 elif ! command -v tauri-driver >/dev/null || ! command -v WebKitWebDriver >/dev/null; then
   echo "Skipped: needs tauri-driver (cargo install tauri-driver) and WebKitWebDriver (WebKitGTK's)."
-elif [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-  echo "Skipped: no display to open the app's window."
+elif ! command -v xvfb-run >/dev/null && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+  echo "Skipped: no display to open the app's window (xvfb-run would make one)."
 else
+  display=()
+  if command -v xvfb-run >/dev/null; then
+    display=(xvfb-run -a)
+  fi
   cargo build -p samplr -p samplr-app
-  node --test --test-concurrency=1 tests/app/app.test.mjs
+  "${display[@]}" node --test --test-concurrency=1 tests/app/app.test.mjs
 fi

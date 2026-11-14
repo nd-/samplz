@@ -572,7 +572,9 @@ fn odd_file_names_through_the_command_line() {
     assert_eq!(names(&library.json(&["search", "🥁"])), ["boom.wav"]);
     assert_eq!(names(&library.json(&["search", "キック"])), ["キック.wav"]);
     assert_eq!(names(&library.json(&["search", "%"])), ["100% wet.wav"]);
-    assert_eq!(names(&library.json(&["search", "_"])), ["a_b.wav"]);
+    // Not "_" alone: the search reads the whole path, and a Mac's temporary
+    // folder holds some. Taken as SQL's wildcard, "_b" would find "/boom".
+    assert_eq!(names(&library.json(&["search", "_b"])), ["a_b.wav"]);
     assert_eq!(
         names(&library.json(&["search", "'s"])),
         ["it's \"loud\".wav"]

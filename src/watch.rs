@@ -61,6 +61,14 @@ pub fn catch_up(
         report(format!("{}: not found, nothing changed", root.display()));
         return Ok(());
     }
+    // The empty folder a disk is mounted on, the disk unplugged: the same.
+    if !holds_anything(root) && !db::files_under(db, root)?.is_empty() {
+        report(format!(
+            "{}: empty (disk unplugged?), nothing changed",
+            root.display()
+        ));
+        return Ok(());
+    }
     let mut folders = db::folders(db)?;
     if !folders.iter().any(|folder| folder == root) {
         folders.push(root.to_path_buf());
@@ -100,16 +108,23 @@ pub fn catch_up(
 /// its scanned folder (an older samplr may have imported a disk's trash, see
 /// `is_hidden_below`), turned into a folder, or proven gone. A file that
 /// cannot be reached (a folder without permission) or whose scanned folder
-/// is missing (a disk unplugged) is kept with its tags.
+/// is missing or empty (a disk unplugged) is kept with its tags.
 fn no_longer_a_sample(path: &Path, folders: &[PathBuf]) -> bool {
     if is_hidden_below(path, folders) {
         return true;
     }
     match path.try_exists() {
         Ok(true) => path.is_dir(),
-        Ok(false) => scanned_folder_of(path, folders).is_some_and(|folder| folder.is_dir()),
+        Ok(false) => scanned_folder_of(path, folders).is_some_and(|folder| holds_anything(folder)),
         Err(_) => false,
     }
+}
+
+/// Whether `folder` is there with something in it. Empty, it may be where a
+/// disk was mounted: what it held is not proven gone. Only catching up asks:
+/// live, the last sample deleted from a folder is an event of its own.
+fn holds_anything(folder: &Path) -> bool {
+    std::fs::read_dir(folder).is_ok_and(|mut entries| entries.next().is_some())
 }
 
 /// Applies a file system event to the database. `folders`: every scanned
@@ -313,6 +328,51 @@ mod tests {
 
         catch_up(&mut db, &root, &mut ignore).unwrap();
         assert_eq!(known(&db, &root).len(), 1);
+    }
+
+    #[test]
+    fn catching_up_with_the_empty_folder_of_an_unplugged_disk_forgets_nothing() {
+        let dir = TempDir::new();
+        let root = dir.path().join("disk");
+        write_wav(&root.join("Drums/kick.wav"));
+        let mut db = memory_db();
+        index(&db, &root, &mut |_| {});
+        // The disk unplugged, its mount point left.
+        fs::remove_dir_all(&root).unwrap();
+        fs::create_dir(&root).unwrap();
+
+        let mut said = Vec::new();
+        catch_up(&mut db, &root, &mut |change| said.push(change)).unwrap();
+        assert_eq!(known(&db, &root).len(), 1);
+        assert_eq!(
+            said,
+            [format!(
+                "{}: empty (disk unplugged?), nothing changed",
+                root.display()
+            )]
+        );
+    }
+
+    #[test]
+    fn the_empty_folder_of_a_disk_mounted_inside_another_forgets_nothing() {
+        let dir = TempDir::new();
+        let outer = dir.path().join("lib");
+        let disk = outer.join("external");
+        let (kick, snare) = (outer.join("kick.wav"), disk.join("snare.wav"));
+        write_wav(&kick);
+        write_wav(&snare);
+        let mut db = memory_db();
+        let folders = [outer.clone(), disk.clone()];
+        for folder in &folders {
+            db::add_folder(&db, folder).unwrap();
+            index(&db, folder, &mut |_| {});
+        }
+        fs::remove_file(&snare).unwrap();
+
+        for root in &roots(&folders) {
+            catch_up(&mut db, root, &mut ignore).unwrap();
+        }
+        assert_eq!(known(&db, &outer), [snare, kick]);
     }
 
     #[test]

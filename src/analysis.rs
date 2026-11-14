@@ -130,16 +130,36 @@ pub fn tempo_from_name(stem: &str) -> Option<u32> {
 
 /// The key written in a file name (without its extension), in sharps ("A#m"
 /// rather than "Bbm"), if any. A lone letter counts only next to a tempo,
-/// as sample packs write it: "Kick_A" is not in A. A key with its quality
-/// wins over a lone letter wherever they stand ("Kit_A_Loop_120_Gm" is in Gm).
+/// as sample packs write it: "Kick_A" is not in A, nor "Kit_A_Loop_120". A
+/// key with its quality wins over a lone letter wherever they stand
+/// ("Kit_A_Loop_120_Gm" is in Gm).
 pub fn key_from_name(stem: &str) -> Option<String> {
-    let keys: Vec<(String, bool)> = words(stem)
+    let words = words(stem);
+    let keys: Vec<(usize, String, bool)> = words
         .iter()
-        .filter_map(|word| key_word(word))
+        .enumerate()
+        .filter_map(|(i, word)| key_word(word).map(|(key, qualified)| (i, key, qualified)))
         .collect();
-    let qualified = keys.iter().find(|(_, qualified)| *qualified);
-    let lone = keys.first().filter(|_| tempo_from_name(stem).is_some());
-    qualified.or(lone).map(|(key, _)| key.clone())
+    let qualified = keys.iter().find(|(_, _, qualified)| *qualified);
+    let lone = keys.iter().find(|(i, _, _)| next_to_tempo(&words, *i));
+    qualified.or(lone).map(|(_, key, _)| key.clone())
+}
+
+/// Whether the word at `i` stands next to a tempo: "120", "120bpm", or the
+/// "bpm" of "120 BPM".
+fn next_to_tempo(words: &[&str], i: usize) -> bool {
+    let is_tempo = |word: &&str| {
+        let lower = word.to_lowercase();
+        lower == "bpm"
+            || tempo_word(word).is_some()
+            || lower
+                .strip_suffix("bpm")
+                .is_some_and(|n| tempo_word(n).is_some())
+    };
+    i.checked_sub(1)
+        .and_then(|before| words.get(before))
+        .is_some_and(is_tempo)
+        || words.get(i + 1).is_some_and(is_tempo)
 }
 
 /// The tempo of a loop from its length: a loop lasts a whole number of
@@ -288,6 +308,17 @@ mod tests {
         assert_eq!(key_from_name("Snare B 02"), None);
         assert_eq!(key_from_name("a lire"), None);
         assert_eq!(key_from_name("Bass_Long"), None);
+        // A tempo elsewhere in the name is not enough.
+        assert_eq!(key_from_name("Kit_A_Loop_120"), None);
+        assert_eq!(key_from_name("Kit_A_Loop_120bpm"), None);
+    }
+
+    #[test]
+    fn a_lone_letter_next_to_its_tempo() {
+        assert_eq!(key_from_name("DHO_145_E_Top_Don_Dub").as_deref(), Some("E"));
+        assert_eq!(key_from_name("Riff_A_120").as_deref(), Some("A"));
+        assert_eq!(key_from_name("Riff 120 BPM A").as_deref(), Some("A"));
+        assert_eq!(key_from_name("Riff 120bpm A").as_deref(), Some("A"));
     }
 
     #[test]

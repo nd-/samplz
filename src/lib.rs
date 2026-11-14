@@ -402,8 +402,31 @@ pub(crate) fn probe(path: &Path) -> Result<ProbeResult, Box<dyn Error>> {
 pub fn unless_it_panics<T>(
     open: impl FnOnce() -> Result<T, Box<dyn Error>>,
 ) -> Result<T, Box<dyn Error>> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(open))
-        .unwrap_or_else(|_| Err("damaged file, its header cannot be read".into()))
+    quiet_panics_while_opening();
+    OPENING.set(true);
+    let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(open));
+    OPENING.set(false);
+    opened.unwrap_or_else(|_| Err("damaged file, its header cannot be read".into()))
+}
+
+thread_local! {
+    /// Whether this thread is inside `unless_it_panics`.
+    static OPENING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The panic hook is the whole program's: it is wrapped once, so that a
+/// panic caught by `unless_it_panics` prints nothing (it becomes an error
+/// said elsewhere), and any other still prints as before.
+fn quiet_panics_while_opening() {
+    static WRAPPED: std::sync::Once = std::sync::Once::new();
+    WRAPPED.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if !OPENING.get() {
+                previous(info);
+            }
+        }));
+    });
 }
 
 /// Opens an audio file with symphonia and reads its characteristics without

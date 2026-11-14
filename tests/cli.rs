@@ -567,8 +567,13 @@ fn a_wav_declaring_no_sample_rate_is_unreadable_not_a_crash() {
     bytes[24..28].copy_from_slice(&0u32.to_le_bytes());
     fs::write(&broken, bytes).unwrap();
 
-    // Expected: the scan ends, the damaged file counted as unreadable.
-    let scan = library.scan();
+    // Expected: the scan ends, the damaged file counted as unreadable, and
+    // symphonia's panic, caught, prints nothing.
+    let output = library.run(&["--json", "scan", text(&library.samples())]);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("panicked"), "{stderr}");
+    let scan: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(scan["unreadable"], 1);
     assert_eq!(scan["samples"].as_array().unwrap().len(), 1);
 }

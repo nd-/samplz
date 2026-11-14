@@ -528,6 +528,34 @@ fn watching_reports_each_change_as_a_line_of_json() {
     assert_eq!(names(&library.json(&["list"])), ["kick.wav"]);
 }
 
+// inotify refuses a folder holding one it cannot read; FSEvents, on a Mac,
+// watches it all the same.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_folder_that_cannot_be_watched_leaves_the_others_followed() {
+    use std::os::unix::fs::PermissionsExt;
+    let library = Library::new();
+    library.add("refused/locked/kick.wav");
+    library.add("followed/hat.wav");
+    for folder in ["refused", "followed"] {
+        library.json(&["scan", text(&library.samples().join(folder))]);
+    }
+    let locked = library.samples().join("refused/locked");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read_dir(&locked).is_ok() {
+        eprintln!("running as root: permissions not tested");
+        return;
+    }
+
+    let watch = Watch::start(&library);
+    let followed = text(&library.samples().join("followed")).to_string();
+    watch.expect(&format!("{followed}: 1 sample(s), 0 removed, 0 unreadable"));
+    let snare = library.add("followed/snare.wav");
+    watch.expect(&format!("+ {}", text(&snare)));
+    drop(watch);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
 #[test]
 fn a_wav_declaring_no_sample_rate_is_unreadable_not_a_crash() {
     let library = Library::new();

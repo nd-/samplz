@@ -212,9 +212,21 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
             continue;
         }
         // Watching starts before catching up: a file added meanwhile cannot
-        // slip between the two.
-        watcher.watch(root, samplr::watch::RecursiveMode::Recursive)?;
-        samplr::watch::catch_up(&mut db, root, &mut print)?;
+        // slip between the two. As in the app, one folder failing leaves the
+        // others followed.
+        if let Err(error) = watcher.watch(root, samplr::watch::RecursiveMode::Recursive) {
+            eprintln!(
+                "{}: changes in this folder are not followed ({error})",
+                root.display()
+            );
+            continue;
+        }
+        if let Err(error) = samplr::watch::catch_up(&mut db, root, &mut print) {
+            eprintln!(
+                "{}: changes made while samplr was not running are not caught up with ({error})",
+                root.display()
+            );
+        }
         watched += 1;
     }
     if watched == 0 {

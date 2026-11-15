@@ -48,6 +48,26 @@ function openFakeLibrary() {
   });
 }
 
+// Reloads the page once the browser holds what it wrote to `localStorage`.
+// Chromium passes a page's writes on to the browser behind its back: under
+// load, a reload right after one lost it (6 times in 240, measured), and a
+// choice "remembered" was not. A second page of the same origin reads what
+// the browser holds; the reload waits until it matches.
+const storageProbe = pathToFileURL(path.join(__dirname, "storage-probe.html")).href;
+
+async function reload(page) {
+  const entries = () => Object.entries(localStorage).sort(([a], [b]) => a.localeCompare(b));
+  const wanted = JSON.stringify(await page.evaluate(entries));
+  const probe = await page.context().newPage();
+  try {
+    await probe.goto(storageProbe);
+    await expect.poll(async () => JSON.stringify(await probe.evaluate(entries))).toBe(wanted);
+  } finally {
+    await probe.close();
+  }
+  await page.reload();
+}
+
 // The commands the page sent, by name.
 async function calls(page, command) {
   const all = await page.evaluate(() => window.__calls);
@@ -57,4 +77,4 @@ async function calls(page, command) {
 const row = (page, index) => page.locator(`#samples tr[data-index="${index}"]`);
 const name = (page, index) => row(page, index).locator("td.name");
 
-module.exports = { test, expect, openFakeLibrary, calls, row, name };
+module.exports = { test, expect, openFakeLibrary, calls, row, name, reload };

@@ -1,7 +1,7 @@
 // Playback: play and stop, Space, Loop, the playhead, a click on the
 // waveform, volume, pitch and tempo. The sound itself is Rust's: here, what
 // the page asks for and what it shows.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -102,7 +102,7 @@ test("L makes the sound playing a loop without starting it again, and is remembe
   await page.keyboard.press("ArrowDown");
   expect((await lastPlay(page)).looping).toBe(true);
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("#loop")).toBeChecked();
 });
@@ -119,15 +119,27 @@ test("a click on the waveform of a sound without an attack plays it whole", asyn
 });
 
 test("the playhead follows the position the audio thread reports", async ({ page }) => {
+  // The page's clock is ours: under load, the line moved on the real one
+  // past what the test allowed before it was read.
+  await page.clock.install();
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await name(page, BASS).click();
   const playhead = page.locator("#playhead");
   await expect(playhead).toBeVisible();
   await emit(page, "playback-position", { id: (await lastPlay(page)).id, seconds: 1 });
-  // Half of the 2 s loop, moving on meanwhile: read once the next frame has
-  // drawn it.
+  // Half of the 2 s loop, moved on by the time let pass: a tenth of a second
+  // more, a twentieth of the loop, give or take a frame (16 ms, 0.8 %).
   const left = () => playhead.evaluate((line) => parseFloat(line.style.left));
-  await expect.poll(left).toBeGreaterThanOrEqual(50);
-  expect(await left()).toBeLessThan(60);
+  await page.clock.runFor(20);
+  const first = await left();
+  expect(first).toBeGreaterThanOrEqual(50);
+  expect(first).toBeLessThan(51.5);
+  await page.clock.runFor(100);
+  const moved = (await left()) - first;
+  expect(moved).toBeGreaterThan(4);
+  expect(moved).toBeLessThan(6);
 
   await page.keyboard.press("Escape");
   await expect(playhead).toBeHidden();
@@ -136,7 +148,7 @@ test("the playhead follows the position the audio thread reports", async ({ page
 test("the volume slider acts squared, and is remembered", async ({ page }) => {
   await page.locator("#volume").fill("50");
   expect((await calls(page, "set_volume")).at(-1).volume).toBeCloseTo(0.25);
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("#volume")).toHaveValue("50");
 });

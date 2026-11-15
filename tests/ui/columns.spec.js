@@ -1,6 +1,6 @@
 // The list's columns: the header's menu, the column taking the width left,
 // sorting by the other columns, and the stripes.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -49,7 +49,7 @@ test("at the first launch, the columns of the design; the others a right-click a
     localStorage.removeItem("hiddenColumns");
     sessionStorage.setItem("firstLaunch", "yes");
   });
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   const shown = await page.locator("#list-head th:not([hidden])").evaluateAll((headers) =>
     headers.map((header) => header.dataset.sort ?? header.dataset.col),
@@ -181,7 +181,7 @@ test("rows compact or comfortable, remembered", async ({ page }) => {
     box.scrollTop = box.scrollHeight;
   });
   await expect(page.locator('#samples tr[data-index="49"]')).toBeInViewport();
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   expect(await height()).toBe(40);
 });

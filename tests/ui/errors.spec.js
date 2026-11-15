@@ -1,16 +1,19 @@
 // The error box: shown with the status line, closed by its × or by itself
 // after 10 s, not while the pointer is on it; its text can be copied.
-const { test, expect, openFakeLibrary } = require("./helpers");
+const { test, expect, openFakeLibrary, reload } = require("./helpers");
 
 openFakeLibrary();
 
 const box = (page) => page.locator("#error-box");
 
-// The page's clock is the test's: 10 s pass at once.
+// The page's clock is the test's: 10 s pass at once, and none on their own
+// (installed only, it went on with the real one: under load, the box closed
+// before the test looked).
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 });
 
 // An error as the folder following reports it.

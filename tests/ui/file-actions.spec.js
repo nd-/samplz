@@ -1,6 +1,6 @@
 // The row menu's actions on the files themselves: rename, move, trash,
 // convert, show in the file manager, and Detect BPM.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -103,7 +103,7 @@ test("a folder outside the library is refused, nothing moves", async ({ page }) 
 
 test("the trash is always asked about, even with confirmations off", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("askBeforeDeleting", "false"));
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
 
   await menuOf(page, MONO);
@@ -172,7 +172,7 @@ test("converting is greyed when ffmpeg is not found", async ({ page }) => {
   await page.addInitScript(() => {
     window.__ffmpeg = false;
   });
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await menuOf(page, MONO);
   await expect(entry(page, "Convert file(s)…")).toBeDisabled();

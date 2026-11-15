@@ -1,7 +1,7 @@
 // Edge cases of the waveform and the playhead: answers coming late or
 // failing, odd peaks, odd lengths, clicks at the edges, positions of a sound
 // already replaced, speed changes while playing, HiDPI and resizing.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -28,11 +28,11 @@ test.beforeEach(async ({ page }) => {
       return answer;
     };
   });
-  await reload(page);
+  await reloadSettled(page);
 });
 
-async function reload(page) {
-  await page.reload();
+async function reloadSettled(page) {
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect.poll(() => page.evaluate(() => window.__pending)).toBe(0);
 }
@@ -283,7 +283,7 @@ test.describe("playhead", () => {
   // pass, so that its place can be computed.
   test.beforeEach(async ({ page }) => {
     await page.clock.install();
-    await reload(page);
+    await reloadSettled(page);
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   });
 

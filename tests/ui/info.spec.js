@@ -1,6 +1,6 @@
 // The inspector: the current sample's details and where they come from,
 // what the file says of itself, several samples at once, and folding it.
-const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -141,7 +141,7 @@ test("Ctrl+I folds the panel, which then reads no file, and is remembered", asyn
   await page.waitForTimeout(100);
   expect(await calls(page, "file_info")).toHaveLength(read);
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(panel(page)).toHaveClass(/collapsed/);
 

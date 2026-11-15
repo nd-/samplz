@@ -1,6 +1,6 @@
 // The sample list: drawing, selection, keyboard, sorting, editing a cell,
 // columns, tags and favorites.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -156,7 +156,7 @@ test("a column hidden from the header's menu stays hidden after a restart", asyn
   await expect(page.locator('th[data-sort="codec"]')).toBeHidden();
   await expect(row(page, 0).locator("td.codec")).toHaveCount(0);
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator('th[data-sort="codec"]')).toBeHidden();
 });

@@ -1,6 +1,6 @@
 // The Settings window: opening and closing, the theme, the confirmations,
 // the colour palette, and colours given to tags and collections.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -37,7 +37,7 @@ test("a theme chosen applies at once and at the next start", async ({ page }) =>
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 19, 22)");
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await openSettings(page);
@@ -67,7 +67,7 @@ test("/ goes to the search box, its text selected; typed in a box, it is a slash
 test("a theme remembered that no longer exists falls back to System", async ({ page }) => {
   // One of the six palettes of an older samplr.
   await page.evaluate(() => localStorage.setItem("theme", "dub-dark"));
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   await expect(page.locator("#theme")).toHaveValue("system");
@@ -87,7 +87,7 @@ test("with confirmations off, a collection is deleted without asking", async ({ 
   await expect(page.locator("#collection-list li", { hasText: "Set" })).toHaveCount(0);
   expect(await asked(page)).toEqual([]);
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await openSettings(page);
   await expect(page.locator("#ask-before-deleting")).not.toBeChecked();

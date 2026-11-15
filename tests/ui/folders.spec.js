@@ -1,6 +1,6 @@
 // The folders of the library: the Folders window, removing a folder,
 // adding one with "Add a folder", and the folders of sample apps offered.
-const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -139,7 +139,7 @@ async function launchWith(page, sampleFolders, refused) {
     },
     [sampleFolders, refused],
   );
-  await page.reload();
+  await reload(page);
 }
 
 test("at launch, the sample folders found are offered, each with its box, all ticked", async ({ page }) => {
@@ -165,7 +165,7 @@ test("a folder refused is not offered again at launch, nor are the others after 
   expect(await calls(page, "add_folder")).toHaveLength(0);
   await expect.poll(() => declined(page)).toEqual([ABLETON.path, SPLICE.path]);
   // Nothing left to offer: no window at the next launch.
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(found(page)).toBeHidden();
 });

@@ -1,7 +1,7 @@
 // The layout changed with the mouse and remembered: column widths, the
 // collections column folded or widened, the height shared between the
 // collections and the tags.
-const { test, expect, openFakeLibrary } = require("./helpers");
+const { test, expect, openFakeLibrary, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -21,7 +21,7 @@ const height = async (locator) => (await locator.boundingBox()).height;
 const stored = (page, key) => page.evaluate((key) => localStorage.getItem(key), key);
 
 async function restart(page) {
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
 }
 

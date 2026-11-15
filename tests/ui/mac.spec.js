@@ -1,6 +1,6 @@
 // On a Mac: the shortcuts shown with the Mac's keys (⌘ ⇧ ⌫), Cmd doing what
 // Ctrl does elsewhere, and the Finder named in the row menu.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" });
   });
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect.poll(() => page.evaluate(() => window.__pending)).toBe(0);
 });

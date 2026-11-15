@@ -1,6 +1,6 @@
 // Tags outside adding them: the tag bar's ×, Backspace and Esc, and the
 // Tags box (searching by a click, its order).
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -145,7 +145,7 @@ test("the Tags box sorted by count, and remembered", async ({ page }) => {
     "true",
   );
 
-  await page.reload();
+  await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("#tag-sort button", { hasText: "Count" })).toHaveAttribute(
     "aria-pressed",

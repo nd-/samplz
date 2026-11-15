@@ -377,11 +377,19 @@ td.distance.reference {
 	width: 7rem;
 }
 
+/* The windows stand apart from the page behind: a light veil over it, and
+   a border drawn from the text's colour, light on the dark themes and still
+   seen on the light ones (`--border` was lost against the background). */
 #folders, #settings, #convert {
 	width: min(40rem, 90vw);
-	border: 1px solid var(--border);
+	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
+	border-radius: 6px;
 	background: var(--surface);
 	color: inherit;
+}
+
+dialog::backdrop {
+	background-color: rgba(0, 0, 0, 0.5);
 }
 
 #folders h2 {

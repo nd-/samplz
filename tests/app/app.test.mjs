@@ -67,7 +67,8 @@ withApp("S lists the samples sounding like the current one, measured by Rust", a
   assert.equal(await app.run(`return document.querySelector('${row(0)} td:nth-child(2)').textContent`), "Kick 01.wav");
   assert.equal(await app.run(`return document.querySelector('${row(0)} td.distance').textContent`), "reference");
   // A distance worked out by Rust from the timbres the background pass measured.
-  assert.match(await app.run(`return document.querySelector('${row(1)} td.distance').textContent`), /^\d+\.\d\d$/);
+  assert.match(await app.run(`return document.querySelector('${row(1)} td.distance').title`), /^Distance \d+\.\d\d /);
+  assert.match(await app.run(`return document.querySelector('${row(1)} td.distance').textContent`), /^\d+ %$/);
   // S on the reference: back to the list.
   await pressS();
   await app.waitFor(statusText, "3 sample(s)");

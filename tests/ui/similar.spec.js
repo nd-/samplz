@@ -38,9 +38,17 @@ test("S lists the sounds like the current sample, nearest first, the reference a
   // Kick 2 and Kick 4 equally near: by path.
   await expect(name(page, 1)).toHaveText("Kick 2.wav");
   await expect(name(page, 2)).toHaveText("Kick 4.wav");
-  await expect(row(page, 1).locator("td.distance")).toHaveText("0.05");
+  // A bar and a percentage, the distance itself in the tooltip; the
+  // nearest the most alike.
+  const near = row(page, 1).locator("td.distance");
+  await expect(near).toHaveText(/^\d+ %$/);
+  await expect(near).toHaveAttribute("title", /^Distance 0\.05 /);
+  await expect(near.locator(".bar i")).toHaveAttribute("style", /width: \d+%/);
+  const percents = await page.$$eval("#samples td.distance .percent", (cells) => cells.map((td) => parseInt(td.textContent)));
+  expect(percents).toEqual([...percents].sort((a, b) => b - a));
   await expect(distanceHeader(page)).toBeVisible();
-  await expect(distanceHeader(page)).toHaveClass(/sorted-ascending/);
+  await expect(distanceHeader(page)).toHaveText("Match");
+  await expect(distanceHeader(page)).toHaveClass(/sorted-descending/);
   await expect(steps(page)).toHaveText(["Kick 3.wav"]);
   // Opening it plays nothing: the sound playing goes on.
   expect(await calls(page, "play")).toHaveLength(0);

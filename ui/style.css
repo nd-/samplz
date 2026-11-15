@@ -321,10 +321,37 @@ header button:disabled,
 	color: var(--muted);
 }
 
-/* The nearer the sound, the longer its bar. */
-td.distance {
-	background-image: linear-gradient(to right, var(--signal-soft) var(--near, 0%), transparent var(--near, 0%));
+/* Similar's Match column: a thin bar, longer the nearer, and its percentage. */
+td.distance .match {
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+}
+
+td.distance .bar {
+	flex: 1;
+	height: 6px;
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--fg) 10%, var(--bg));
+	overflow: hidden;
+}
+
+td.distance .bar i {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--wave);
+}
+
+td.distance .percent {
+	min-width: 2.8em;
+	text-align: right;
+	color: var(--muted);
 	font-variant-numeric: tabular-nums;
+}
+
+td.distance.reference {
+	color: var(--muted);
 }
 
 #volume-box, #autoplay-box, #loop-box {

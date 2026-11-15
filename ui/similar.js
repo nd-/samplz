@@ -48,7 +48,7 @@ async function showSimilar() {
   }
   // A newer request took over: its answer will draw the list.
   if (found === null) return true;
-  setSort("distance", true);
+  setSort("distance", false);
   showResults(found);
   renderSimilarTrail();
   select(samples.findIndex((sample) => sample.path === similarPath.at(-1)), "single", false);
@@ -119,15 +119,29 @@ function renderSimilarTrail() {
   similarTrail.replaceChildren(...parts);
 }
 
-// The Distance cell: the reference says so; the others show their distance
-// over a bar, longer the nearer, measured against the farthest one listed.
+// The Match cell: the reference says so; the others show how much they are
+// like it, a bar and a percentage against the farthest one listed (which
+// keeps a little), the distance itself in the tooltip.
 function distanceCell(sample) {
-  if (sample.path === similarPath.at(-1)) return cell("reference", "number distance");
-  if (sample.distance === undefined) return cell("", "number distance");
-  const td = cell(sample.distance.toFixed(2), "number distance");
+  if (sample.path === similarPath.at(-1)) return cell("reference", "distance reference");
+  const td = cell("", "distance");
+  if (sample.distance === undefined) return td;
   const farthest = Math.max(...samples.map((s) => s.distance ?? 0));
-  const near = farthest > 0 ? 1 - sample.distance / farthest : 1;
-  td.style.setProperty("--near", `${Math.round(Math.max(0.04, near) * 100)}%`);
+  const match = farthest > 0 ? Math.max(0.05, 1 - sample.distance / (farthest * 1.25)) : 1;
+  const percent = Math.round(match * 100);
+  td.title = `Distance ${sample.distance.toFixed(2)} from the reference's timbre (0: the same sound)`;
+  const bar = document.createElement("span");
+  bar.className = "bar";
+  const fill = document.createElement("i");
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+  const text = document.createElement("span");
+  text.className = "percent";
+  text.textContent = `${percent} %`;
+  const box = document.createElement("span");
+  box.className = "match";
+  box.append(bar, text);
+  td.append(box);
   return td;
 }
 

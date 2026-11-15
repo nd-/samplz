@@ -354,7 +354,7 @@ listHead.addEventListener("contextmenu", (event) => {
 // of the width.
 const defaultWidths = {
   name: 280,
-  distance: 90,
+  distance: 110,
   length: 90,
   bpm: 70,
   key: 60,
@@ -463,7 +463,8 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 const sortValues = {
   favorite: (sample) => (sample.favorite ? 0 : 1),
   name: (sample) => splitPath(sample.path).name,
-  distance: (sample) => sample.distance ?? null,
+  // The nearer, the higher the match: sorted downwards, the nearest first.
+  distance: (sample) => (sample.distance === undefined ? null : -sample.distance),
   folder: (sample) => splitPath(sample.path).folder,
   length: (sample) => sample.duration_secs,
   bpm: (sample) => sample.bpm,

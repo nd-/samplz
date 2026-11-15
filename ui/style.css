@@ -1060,6 +1060,23 @@ table {
 	width: 2.4rem;
 }
 
+/* Fitting a column to its content (double-click on its handle): a table
+   out of sight, as wide as its widest cell. */
+table.measure {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: auto;
+	table-layout: auto;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+table.measure th,
+table.measure td {
+	overflow: visible;
+}
+
 .col-remove {
 	width: 2.6rem;
 }

@@ -25,7 +25,16 @@ async function restart(page) {
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
 }
 
-test("a column widened by its handle, remembered, back to its default", async ({ page }) => {
+// No cell of the column drawn cut short, the header included.
+const nothingCut = (page, key) =>
+  page.evaluate((key) => {
+    const header = document.querySelector(`#list-head th[data-sort="${key}"]`);
+    const index = [...header.parentElement.children].filter((th) => !th.hidden).indexOf(header);
+    const cells = [...document.querySelectorAll("#samples tr[data-index]")].map((tr) => tr.children[index]);
+    return [header, ...cells].every((cell) => cell.scrollWidth <= cell.clientWidth);
+  }, key);
+
+test("a column widened by its handle, remembered; a double-click fits it to its content", async ({ page }) => {
   const header = page.locator('th[data-sort="bpm"]');
   const handle = header.locator(".resizer");
   expect(await width(header)).toBeCloseTo(70, 0);
@@ -38,7 +47,37 @@ test("a column widened by its handle, remembered, back to its default", async ({
   await restart(page);
   expect(await width(header)).toBeCloseTo(120, 0);
   await handle.dblclick();
-  expect(await width(header)).toBeCloseTo(70, 0);
+  const fitted = await width(header);
+  expect(fitted).toBeLessThan(120);
+  expect(await nothingCut(page, "bpm")).toBe(true);
+  expect(JSON.parse(await stored(page, "columnWidths")).bpm).toBeCloseTo(fitted, 0);
+  await expect(header).not.toHaveClass(/sorted/);
+});
+
+test("a column narrowed, then fitted: no cell cut short, the header included", async ({ page }) => {
+  for (const key of ["type", "lufs", "codec"]) {
+    const header = page.locator(`th[data-sort="${key}"]`);
+    await drag(page, header.locator(".resizer"), -300);
+    expect(await nothingCut(page, key)).toBe(false);
+    await header.locator(".resizer").dblclick();
+    expect(await nothingCut(page, key), key).toBe(true);
+  }
+});
+
+test("fitting a column measures every sample, the rows not drawn too", async ({ page }) => {
+  // A long name at the end of the list, far below the rows drawn.
+  await page.evaluate(() => window.__library.add(`/lib/Zz/${"Long name ".repeat(12)}.wav`));
+  await page.evaluate(() => window.__emit("library-changed"));
+  await expect(page.locator("#status")).toHaveText("51 sample(s)");
+  await page.setViewportSize({ width: 2400, height: 300 });
+  await expect(page.locator('#samples tr[data-index="50"]')).toHaveCount(0);
+  const header = page.locator('th[data-sort="name"]');
+  await header.locator(".resizer").dblclick();
+  await page.locator("#list").evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+  });
+  await expect(page.locator('#samples tr[data-index="50"]')).toHaveCount(1);
+  expect(await nothingCut(page, "name")).toBe(true);
 });
 
 test("a column is never narrower than 40 pixels", async ({ page }) => {

@@ -31,25 +31,10 @@ function spacer(height) {
   return tr;
 }
 
-function buildRow(index) {
-  const sample = samples[index];
+// Each column's cell for a sample, by column, in the header's order.
+function columnCells(sample) {
   const { folder, name } = splitPath(sample.path);
-  const tr = document.createElement("tr");
-  tr.dataset.index = index;
-  tr.title = sample.path;
-  if (selectedPaths.has(sample.path)) tr.classList.add("selected");
-  if (index === selected && selectedPaths.size > 1) tr.classList.add("current");
-  // Similar: the references followed, in the path's colour.
-  if (similarPath.some((step) => step.includes(sample.path))) tr.classList.add("in-path");
-  if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
-    tr.classList.add("last-reference");
-  }
-  // One row in two slightly darker, after the sample's place in the list:
-  // the table's own children alternate differently as the virtual list
-  // scrolls (the spacer row comes first).
-  if (index % 2 === 1) tr.classList.add("striped");
-  // In the header's order; a hidden column gets no cell.
-  const cells = {
+  return {
     favorite: () => {
       const star = cell(sample.favorite ? "★" : "☆", "star");
       star.classList.toggle("off", !sample.favorite);
@@ -74,7 +59,26 @@ function buildRow(index) {
     tags: () => tagsCell(sample.tags),
     folder: () => cell(folder, "folder"),
   };
-  for (const [key, make] of Object.entries(cells)) {
+}
+
+function buildRow(index) {
+  const sample = samples[index];
+  const tr = document.createElement("tr");
+  tr.dataset.index = index;
+  tr.title = sample.path;
+  if (selectedPaths.has(sample.path)) tr.classList.add("selected");
+  if (index === selected && selectedPaths.size > 1) tr.classList.add("current");
+  // Similar: the references followed, in the path's colour.
+  if (similarPath.some((step) => step.includes(sample.path))) tr.classList.add("in-path");
+  if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
+    tr.classList.add("last-reference");
+  }
+  // One row in two slightly darker, after the sample's place in the list:
+  // the table's own children alternate differently as the virtual list
+  // scrolls (the spacer row comes first).
+  if (index % 2 === 1) tr.classList.add("striped");
+  // A hidden column gets no cell.
+  for (const [key, make] of Object.entries(columnCells(sample))) {
     if (columnShown(key)) tr.append(make());
   }
   // In an open collection, a button at the end of the row takes that
@@ -445,7 +449,8 @@ for (const handle of document.querySelectorAll("th .resizer")) {
     };
   });
   handle.addEventListener("dblclick", () => {
-    columnWidths[name] = defaultWidths[name];
+    const least = name === "folder" ? minFolderWidth : 40;
+    columnWidths[name] = Math.min(maxFittedWidth, Math.max(least, contentWidth(name)));
     applyColumnWidths();
     saveColumnWidths();
   });
@@ -454,6 +459,33 @@ for (const handle of document.querySelectorAll("th .resizer")) {
 }
 
 applyColumnWidths();
+
+// A double-click on a handle fits the column to its widest content, the
+// header's included. The list draws only the rows on screen: every sample's
+// cell is built in a table of its own, out of sight, laid out once with the
+// widths of its content. A column of tags or paths could need more than any
+// screen: capped.
+const maxFittedWidth = 1000;
+
+function contentWidth(key) {
+  const table = document.createElement("table");
+  table.className = "measure";
+  const head = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.append(listHead.querySelector(`th[data-sort="${key}"]`).cloneNode(true));
+  head.append(headRow);
+  const body = document.createElement("tbody");
+  for (const sample of samples) {
+    const tr = document.createElement("tr");
+    tr.append(columnCells(sample)[key]());
+    body.append(tr);
+  }
+  table.append(head, body);
+  document.body.append(table);
+  const width = Math.ceil(table.getBoundingClientRect().width);
+  table.remove();
+  return width;
+}
 
 // Sorting by a column header: a first click sorts, a second one reverses.
 // Done in the page, without asking the database again; kept from one search

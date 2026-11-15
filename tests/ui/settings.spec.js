@@ -33,22 +33,40 @@ test("closed by its ×, by Esc, by a press outside, not by one inside", async ({
 
 test("a theme chosen applies at once and at the next start", async ({ page }) => {
   await openSettings(page);
-  await page.locator("#theme").selectOption("dub-dark");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dub-dark");
+  await page.locator("#theme").selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 19, 22)");
 
   await page.reload();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dub-dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await openSettings(page);
-  await expect(page.locator("#theme")).toHaveValue("dub-dark");
+  await expect(page.locator("#theme")).toHaveValue("dark");
+
+  // System: no theme of its own, the computer's light or dark.
+  await page.locator("#theme").selectOption("light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 247, 244)");
 
   // System: no theme of its own, the computer's light or dark.
   await page.locator("#theme").selectOption("system");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
 });
 
+test("/ goes to the search box, its text selected; typed in a box, it is a slash", async ({ page }) => {
+  await page.locator("#search").fill("kick");
+  await page.locator("#autoplay").uncheck();
+  await page.locator("#samples tr[data-index] td").nth(1).click();
+  await page.keyboard.press("/");
+  await expect(page.locator("#search")).toBeFocused();
+  expect(await page.locator("#search").evaluate((box) => [box.selectionStart, box.selectionEnd])).toEqual([0, 4]);
+  await page.keyboard.press("End");
+  await page.keyboard.press("/");
+  await expect(page.locator("#search")).toHaveValue("kick/");
+});
+
 test("a theme remembered that no longer exists falls back to System", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("theme", "acid-dark"));
+  // One of the six palettes of an older samplr.
+  await page.evaluate(() => localStorage.setItem("theme", "dub-dark"));
   await page.reload();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");

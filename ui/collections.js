@@ -322,11 +322,13 @@ function setCollectionsFolded(folded) {
 const collectionsResizer = document.getElementById("collections-resizer");
 
 function setCollectionsWidth(width) {
-  if (width === null) collectionsColumn.style.removeProperty("--collections-width");
+  // On the whole page: the app's name in the header is as wide.
+  const root = document.documentElement;
+  if (width === null) root.style.removeProperty("--collections-width");
   else {
     const widest = Math.max(160, window.innerWidth / 2);
     width = Math.round(Math.min(Math.max(width, 120), widest));
-    collectionsColumn.style.setProperty("--collections-width", `${width}px`);
+    root.style.setProperty("--collections-width", `${width}px`);
   }
   // The waveform and the list take the width freed or taken.
   drawWaveform();

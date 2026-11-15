@@ -1,3 +1,67 @@
+/* Geist and Geist Mono (SIL Open Font License, `fonts/OFL-*.txt`), in the
+   app rather than from a server: it works offline. Latin and its extended
+   letters; anything else falls back to the system's font. */
+@font-face {
+	font-family: "Geist";
+	font-weight: 400;
+	src: url("fonts/geist-latin-400-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Geist";
+	font-weight: 400;
+	src: url("fonts/geist-latin-ext-400-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Geist";
+	font-weight: 500;
+	src: url("fonts/geist-latin-500-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Geist";
+	font-weight: 500;
+	src: url("fonts/geist-latin-ext-500-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Geist";
+	font-weight: 600;
+	src: url("fonts/geist-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Geist";
+	font-weight: 600;
+	src: url("fonts/geist-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Geist Mono";
+	font-weight: 400;
+	src: url("fonts/geist-mono-latin-400-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Geist Mono";
+	font-weight: 400;
+	src: url("fonts/geist-mono-latin-ext-400-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Geist Mono";
+	font-weight: 500;
+	src: url("fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Geist Mono";
+	font-weight: 500;
+	src: url("fonts/geist-mono-latin-ext-500-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
 	/* Every padding, margin and gap comes from this scale, so that the same
 	   distances come back everywhere. Named after tenths of a rem. */
@@ -8,192 +72,52 @@
 	--space-6: 0.6rem;
 	--space-8: 0.8rem;
 	--space-12: 1.2rem;
-	font-family: system-ui, sans-serif;
+	--font: "Geist", system-ui, sans-serif;
+	/* Numbers, times and small labels. */
+	--font-mono: "Geist Mono", ui-monospace, monospace;
+	font-family: var(--font);
 	font-size: 14px;
-	/* Every colour comes from these variables; a theme (below) gives them
-	   other values. Three colours per palette: `--wave` the main one (waveform,
-	   stars, current row, handles), `--selected` the second (selection, open
-	   collection, tag chips), `--signal` the complementary one (active buttons,
-	   flash after an addition, drop target). Without a theme chosen ("System"),
-	   the Soul palette, light or dark after the system's setting. */
+	/* Every colour comes from these variables, each light and dark
+	   (`light-dark`): the System theme follows the computer's setting, Light
+	   and Dark (Settings) set `color-scheme`, which picks one or the other.
+	   One accent, `--wave` (waveform, stars, current row, handles); `--signal`
+	   is the same, for what is switched on (a filter, a drop target, a value
+	   changed); `--selected` is the accent faint over the background
+	   (selection, open collection, tag chips). The dark colours are those of
+	   the design; the light ones are made after them, the accent deepened to
+	   keep its contrast on a light background (WCAG: text 4.5, the accent 3). */
 	color-scheme: light dark;
-	--bg: light-dark(#FCFAF6, #1C1914);
-	--fg: light-dark(#2A241B, #ECE4D6);
-	--surface: light-dark(#F4EFE6, #26221B);
-	--header: light-dark(#F1EADD, #231F19);
-	--border: light-dark(#E3D9C8, #3A342A);
-	--muted: light-dark(#7A6E5C, #A39885);
-	--selected: light-dark(#F4E1B6, #4F3F1C);
-	--wave: light-dark(#C47A08, #F2A93B);
-	--signal: light-dark(#3F5BD9, #8EA2FF);
-	/* Derived, so that a theme only gives its base colours. */
+	--bg: light-dark(#f7f7f4, #121316);
+	--fg: light-dark(#1b1c1f, #e6e6e3);
+	/* The side columns, the windows. */
+	--surface: light-dark(#efeeea, #16171a);
+	/* The header, the list's header, the playback bar. */
+	--header: light-dark(#ecebe6, #17181b);
+	/* Text boxes. */
+	--field: light-dark(#ffffff, #1e2024);
+	--border: light-dark(#dcdbd5, #24262b);
+	--muted: light-dark(#666a71, #7d828a);
+	--wave: light-dark(#a86a00, #f2b54a);
+	--signal: var(--wave);
+	--selected: color-mix(in srgb, var(--wave) 15%, var(--bg));
+	/* Derived, so that the theme only gives its base colours. */
 	--hover: color-mix(in srgb, var(--fg) 6%, var(--bg));
 	--stripe: color-mix(in srgb, var(--fg) 3%, var(--bg));
-	--signal-soft: color-mix(in srgb, var(--signal) 22%, var(--bg));
+	--signal-soft: color-mix(in srgb, var(--signal) 18%, var(--bg));
 	/* Errors: the same red in every theme, under white text (contrast 6.5). */
 	--error: #B3261E;
-	/* Buttons: a flat fill tinted with the palette's main colour. */
-	--button: color-mix(in srgb, var(--wave) 16%, var(--bg));
-	--button-hover: color-mix(in srgb, var(--wave) 28%, var(--bg));
+	/* Buttons: flat, a shade off the background, the accent only when on. */
+	--button: color-mix(in srgb, var(--fg) 8%, var(--bg));
+	--button-hover: color-mix(in srgb, var(--fg) 14%, var(--bg));
 }
 
-/* Themes, chosen in Settings (`data-theme` on <html>): six palettes, each
-   light and dark. `color-scheme` makes the native controls (buttons, inputs,
-   scrollbars) light or dark too. */
-:root[data-theme="soul-light"] {
+/* Settings > Appearance: Light or Dark whatever the computer says. */
+:root[data-theme="light"] {
 	color-scheme: light;
-	--bg: #FCFAF6;
-	--fg: #2A241B;
-	--surface: #F4EFE6;
-	--header: #F1EADD;
-	--border: #E3D9C8;
-	--muted: #7A6E5C;
-	--selected: #F4E1B6;
-	--wave: #C47A08;
-	--signal: #3F5BD9;
 }
 
-:root[data-theme="soul-dark"] {
+:root[data-theme="dark"] {
 	color-scheme: dark;
-	--bg: #1C1914;
-	--fg: #ECE4D6;
-	--surface: #26221B;
-	--header: #231F19;
-	--border: #3A342A;
-	--muted: #A39885;
-	--selected: #4F3F1C;
-	--wave: #F2A93B;
-	--signal: #8EA2FF;
-}
-
-:root[data-theme="synthwave-light"] {
-	color-scheme: light;
-	--bg: #F7FBFA;
-	--fg: #15302D;
-	--surface: #EAF3F1;
-	--header: #E6F0EE;
-	--border: #D3E3DF;
-	--muted: #5D7672;
-	--selected: #C8EBE5;
-	--wave: #0E8579;
-	--signal: #A78C09;
-}
-
-:root[data-theme="synthwave-dark"] {
-	color-scheme: dark;
-	--bg: #111A19;
-	--fg: #DCEBE8;
-	--surface: #182423;
-	--header: #162120;
-	--border: #2A3B39;
-	--muted: #85A39E;
-	--selected: #1D4A45;
-	--wave: #3CC8B8;
-	--signal: #FFE066;
-}
-
-:root[data-theme="house-light"] {
-	color-scheme: light;
-	--bg: #FBF9FD;
-	--fg: #2A2133;
-	--surface: #F1ECF6;
-	--header: #EEE8F4;
-	--border: #DDD3E8;
-	--muted: #75688A;
-	--selected: #E8DAF7;
-	--wave: #7A3CAD;
-	--signal: #B08705;
-}
-
-:root[data-theme="house-dark"] {
-	color-scheme: dark;
-	--bg: #18151C;
-	--fg: #E9E2F1;
-	--surface: #221D29;
-	--header: #1F1A25;
-	--border: #372F42;
-	--muted: #A397B4;
-	--selected: #3F2D57;
-	--wave: #B98AE6;
-	--signal: #FFD34D;
-}
-
-:root[data-theme="jungle-light"] {
-	color-scheme: light;
-	--bg: #FCF8F5;
-	--fg: #2E211B;
-	--surface: #F4EBE4;
-	--header: #F1E6DE;
-	--border: #E6D6CB;
-	--muted: #80685C;
-	--selected: #F5D9CB;
-	--wave: #B0441F;
-	--signal: #AC890E;
-}
-
-:root[data-theme="jungle-dark"] {
-	color-scheme: dark;
-	--bg: #1B1614;
-	--fg: #EFE2DB;
-	--surface: #261E1B;
-	--header: #221B18;
-	--border: #3D302A;
-	--muted: #A99286;
-	--selected: #55301F;
-	--wave: #E87A57;
-	--signal: #F2C94C;
-}
-
-:root[data-theme="dub-light"] {
-	color-scheme: light;
-	--bg: #F8FBF6;
-	--fg: #1F2A1B;
-	--surface: #EDF3E8;
-	--header: #E9F0E3;
-	--border: #D5E1CC;
-	--muted: #66755E;
-	--selected: #D7EBC9;
-	--wave: #447A2E;
-	--signal: #AC8A07;
-}
-
-:root[data-theme="dub-dark"] {
-	color-scheme: dark;
-	--bg: #141913;
-	--fg: #E2ECDC;
-	--surface: #1C231A;
-	--header: #192017;
-	--border: #2F3A2B;
-	--muted: #93A58A;
-	--selected: #2E4A22;
-	--wave: #86C46A;
-	--signal: #FFDB4D;
-}
-
-:root[data-theme="techno-light"] {
-	color-scheme: light;
-	--bg: #F8F9FB;
-	--fg: #1D2430;
-	--surface: #ECEFF4;
-	--header: #E9ECF2;
-	--border: #D4DAE3;
-	--muted: #66707F;
-	--selected: #D4E2F7;
-	--wave: #3566AD;
-	--signal: #B58500;
-}
-
-:root[data-theme="techno-dark"] {
-	color-scheme: dark;
-	--bg: #14171C;
-	--fg: #E3E7EE;
-	--surface: #1C2028;
-	--header: #191D24;
-	--border: #2F3540;
-	--muted: #9099A8;
-	--selected: #24395A;
-	--wave: #7FA8E8;
-	--signal: #FFC93C;
 }
 
 * {
@@ -202,6 +126,7 @@
 
 body {
 	margin: 0;
+	font-size: 13px;
 	height: 100vh;
 	display: flex;
 	flex-direction: column;
@@ -223,22 +148,84 @@ input, textarea, #error-text {
 	user-select: text;
 }
 
-/* In a narrow window the buttons go to a second line rather than out of
-   the window, which made the whole page scroll sideways. */
+/* The bar at the top: the app's name, the search, the windows. In a narrow
+   window the buttons go to a second line rather than out of the window,
+   which made the whole page scroll sideways. */
 header {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-6);
-	padding: var(--space-6);
+	gap: var(--space-6) var(--space-12);
+	min-height: 48px;
+	box-sizing: border-box;
+	padding: var(--space-4) var(--space-12);
+	background: var(--header);
 	border-bottom: 1px solid var(--border);
 }
 
-#search {
+/* As wide as the collections column under it, so that the search starts
+   where the list does. */
+#brand {
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+	flex: none;
+	width: calc(var(--collections-width, 13rem) - var(--space-12));
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+#brand svg {
+	width: 14px;
+	height: 14px;
+}
+
+#search-box {
+	position: relative;
 	flex: 1;
 	min-width: 12rem;
-	padding: var(--space-4) var(--space-6);
+	max-width: 540px;
+}
+
+#search {
+	width: 100%;
+	height: 30px;
+	box-sizing: border-box;
+	padding: 0 2rem 0 var(--space-8);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--field);
+	color: var(--fg);
 	font: inherit;
+}
+
+#search:focus {
+	outline: none;
+	border-color: var(--wave);
+}
+
+/* The key that goes to the search box, as a hint at its right end. */
+#search-box kbd {
+	position: absolute;
+	right: var(--space-6);
+	top: 50%;
+	transform: translateY(-50%);
+	padding: 0 var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	color: var(--muted);
+	font: 11px var(--font-mono);
+	pointer-events: none;
+}
+
+#search:focus + kbd {
+	display: none;
+}
+
+/* The windows' buttons, pushed to the right end. */
+#show-folders {
+	margin-left: auto;
 }
 
 /* The buttons with a label: flat and compact, rather than the system's

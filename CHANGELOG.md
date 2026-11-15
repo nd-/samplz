@@ -51,7 +51,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Rename a sample's file, move it to another folder, convert it with ffmpeg (WAV, AIFF, FLAC, MP3, OGG, optionally to mono, the copy keeping the tags and collections), move it to the system's trash, or show it in the Finder or the file manager.
 - Export the samples of a collection, of a tag (right-click, Export to…) or of the selection (row menu) to a folder: copies, the originals staying where they are, nothing overwritten.
 - Add a folder with a progress bar, chosen with Folders… › Add a folder or dropped on the window; the folders where Splice, Ableton Live (wherever its library was moved), FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC and Loopcloud keep their sounds are offered at launch, each with its box, and again from Folders… › Detect sample folders.
-- Six colour themes in light and dark, named after music genres, and a System one.
+- A light and a dark theme, and a System one that follows the computer, in the Geist fonts; a header with the app's name and its search box, `/` going to it.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 

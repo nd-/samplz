@@ -335,19 +335,23 @@ withApp("the waveform is drawn in the theme's colour", async (app) => {
   await app.click(`${row(0)} td:nth-child(2)`);
   await app.waitFor("return peaks.length", 1024);
   // The System theme writes its colour as light-dark(), which a canvas
-  // does not read: once drawn black. Soul's, light or dark (style.css).
+  // does not read: once drawn black. The accent, light or dark (style.css).
   const system = await app.run(drawnColour);
-  assert.ok(["#c47a08", "#f2a93b"].includes(system), `System theme: ${system}`);
+  assert.ok(["#a86a00", "#f2b54a"].includes(system), `System theme: ${system}`);
 
   await app.run(
-    'const theme = document.getElementById("theme"); theme.value = "dub-dark"; theme.dispatchEvent(new Event("change"));',
+    'const theme = document.getElementById("theme"); theme.value = "dark"; theme.dispatchEvent(new Event("change"));',
   );
-  assert.equal(await app.run(drawnColour), "#86c46a");
+  assert.equal(await app.run(drawnColour), "#f2b54a");
+  await app.run(
+    'const theme = document.getElementById("theme"); theme.value = "light"; theme.dispatchEvent(new Event("change"));',
+  );
+  assert.equal(await app.run(drawnColour), "#a86a00");
 });
 
 withApp("the app's choices are found again at the next launch", async (app) => {
   await app.run(
-    'const theme = document.getElementById("theme"); theme.value = "dub-dark"; theme.dispatchEvent(new Event("change"));',
+    'const theme = document.getElementById("theme"); theme.value = "dark"; theme.dispatchEvent(new Event("change"));',
   );
   await app.run('const v = document.getElementById("volume"); v.value = 30; v.dispatchEvent(new Event("input"));');
   await app.click("#loop");
@@ -359,7 +363,7 @@ withApp("the app's choices are found again at the next launch", async (app) => {
   await app.waitFor('return document.querySelector(\'th[data-sort="codec"]\').hidden', true);
 
   await app.restart();
-  assert.equal(await app.run("return document.documentElement.dataset.theme"), "dub-dark");
+  assert.equal(await app.run("return document.documentElement.dataset.theme"), "dark");
   assert.equal(await app.run('return document.getElementById("volume").value'), "30");
   assert.equal(await app.run('return document.getElementById("loop").checked'), true);
   assert.equal(await app.run('return document.querySelector(\'th[data-sort="codec"]\').hidden'), true);

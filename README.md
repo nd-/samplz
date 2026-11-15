@@ -133,6 +133,7 @@ samplr stands on the work of others:
 - [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite), keeps the library.
 - [notify](https://github.com/notify-rs/notify) follows the folders, [walkdir](https://github.com/BurntSushi/walkdir) walks them, [trash](https://github.com/ArturKovacs/trash) sends files to the system's trash, and [clap](https://github.com/clap-rs/clap) reads the command line.
 - [FFmpeg](https://ffmpeg.org), run as a separate program, converts samples.
+- [Geist and Geist Mono](https://github.com/vercel/geist-font), the interface's fonts, under the [SIL Open Font License](ui/fonts/OFL-Geist.txt).
 - [Playwright](https://playwright.dev) drives the interface's tests, and [tauri-driver](https://github.com/tauri-apps/tauri) the real app's.
 
 ## License

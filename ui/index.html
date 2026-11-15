@@ -8,8 +8,12 @@
 </head>
 <body>
   <header>
+    <div id="brand"><svg viewBox="0 0 322 322" aria-hidden="true"><rect y="120" width="42" height="82" fill="#f5a524"/><rect x="70" y="60" width="42" height="202" fill="#f5a524"/><rect x="140" width="42" height="322" fill="#f5a524"/><rect x="210" y="80" width="42" height="162" fill="#f5a524"/><rect x="280" y="130" width="42" height="62" fill="#f5a524"/></svg>samplr</div>
     <div id="similar-trail" hidden></div>
-    <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false">
+    <div id="search-box">
+      <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)">
+      <kbd>/</kbd>
+    </div>
     <button id="favorites-only" type="button" title="Show only the favorites" aria-pressed="false">★ Favorites</button>
     <button id="type-filter" type="button" title="Show one kind of sound only (type: in the search)" aria-pressed="false">Type</button>
     <button id="show-folders" type="button" title="The scanned folders">Folders…</button>
@@ -203,23 +207,9 @@
       <div class="setting">
         <label for="theme">Theme</label>
         <select id="theme">
-          <option value="system">System: Soul, light or dark as set on the computer</option>
-          <optgroup label="Light">
-            <option value="soul-light">Soul</option>
-            <option value="synthwave-light">Synthwave</option>
-            <option value="house-light">House</option>
-            <option value="jungle-light">Jungle</option>
-            <option value="dub-light">Dub</option>
-            <option value="techno-light">Techno</option>
-          </optgroup>
-          <optgroup label="Dark">
-            <option value="soul-dark">Soul</option>
-            <option value="synthwave-dark">Synthwave</option>
-            <option value="house-dark">House</option>
-            <option value="jungle-dark">Jungle</option>
-            <option value="dub-dark">Dub</option>
-            <option value="techno-dark">Techno</option>
-          </optgroup>
+          <option value="system">System: light or dark as set on the computer</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
         </select>
       </div>
     </section>

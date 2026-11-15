@@ -152,12 +152,12 @@ test.describe("odd peaks", () => {
     await peaksForAll(page, flat(0));
     await selectSilently(page, KICK);
     await expect.poll(() => shape(page)).toBe("line");
-    // The System theme, light: --wave is #C47A08.
+    // The System theme, light here: --wave is #A86A00.
     const pixel = await page.evaluate(() => {
       const canvas = document.getElementById("wave");
       return Array.from(canvas.getContext("2d").getImageData(0, Math.floor(canvas.height / 2), 1, 1).data);
     });
-    expect(pixel).toEqual([0xc4, 0x7a, 0x08, 255]);
+    expect(pixel).toEqual([0xa8, 0x6a, 0x00, 255]);
   });
 
   test("peaks at the byte's extremes fill the whole height", async ({ page }) => {

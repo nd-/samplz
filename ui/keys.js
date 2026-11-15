@@ -160,6 +160,12 @@ document.addEventListener("keydown", (event) => {
     case "Enter":
       playChosen();
       break;
+    case "/":
+      // To the search box, its text selected, as in a browser.
+      if (isTextEntry(event.target)) return;
+      searchBox.focus();
+      searchBox.select();
+      break;
     case "ArrowLeft":
     case "ArrowRight":
       // In a box or on a slider, the arrows are its own.

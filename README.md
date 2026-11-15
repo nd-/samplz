@@ -17,7 +17,7 @@ samplr is for musicians whose sample packs pile up on their disks: it finds a so
 - **Heard right away.** The arrow keys browse and play, with the pitch and the tempo changed one without the other, to hear a loop in your track's key and tempo.
 - **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, S on one of them starts again from it, and Shift+S adds it to look for the sounds like several at once.
 - **Sorted your way.** Tags, favorites, collections gathered by hand, and colours.
-- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplr.
+- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplr, and export a collection's, a tag's or a selection's samples to a folder.
 
 A graphical interface, and a command line (`samplr`) for scripts. Every change is listed in [CHANGELOG.md](CHANGELOG.md).
 

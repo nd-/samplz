@@ -156,7 +156,7 @@ test("a collection coloured from its right-click menu", async ({ page }) => {
   const item = page.locator("#collection-list li", { hasText: "Set" });
   await item.click({ button: "right" });
   // The current choice is marked.
-  await expect(page.locator("#context-menu button").first()).toHaveText("✓ No colour");
+  await expect(page.locator("#context-menu button", { hasText: "No colour" })).toHaveText("✓ No colour");
   await page.locator("#context-menu button", { hasText: "Blue" }).click();
   expect((await calls(page, "set_collection_color")).at(-1)).toEqual({ collection: 1, color: 2 });
   await expect(item.locator(".dot")).toHaveCSS("background-color", "rgb(0, 144, 255)");

@@ -435,6 +435,13 @@ fn move_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<Vec<PathBuf>, St
     Ok(moved)
 }
 
+/// Copies samples' files into `folder` (a collection or a tag exported): see
+/// `samplr::export_samples`.
+#[tauri::command(async)]
+fn export_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<samplr::Exported, String> {
+    samplr::export_samples(&paths, &folder).map_err(|e| e.to_string())
+}
+
 /// Refuses a destination outside the scanned folders, or hidden below one.
 fn check_destination(folder: &Path, scanned: &[PathBuf]) -> Result<(), String> {
     if !scanned.iter().any(|root| folder.starts_with(root)) {
@@ -1040,6 +1047,7 @@ fn main() {
             sound_types,
             rename_sample,
             move_samples,
+            export_samples,
             trash_samples,
             ffmpeg_available,
             library_problems,

@@ -80,6 +80,18 @@ test("files moved to a folder of the library, the selection follows", async ({ p
   await expect(page.locator("#samples tr.selected td.folder")).toHaveText(["/lib/Pads", "/lib/Pads"]);
 });
 
+test("the selection's files exported to a folder, the rows staying as they are", async ({ page }) => {
+  await menuOf(page, MONO, STEREO);
+  await set(page, { __chosenFolder: "/out" });
+  await entry(page, "Export file(s) to…").click();
+  await expect(page.locator("#status")).toHaveText("2 sample(s) copied to /out.");
+  expect((await calls(page, "export_samples")).at(-1)).toEqual({
+    paths: ["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav"],
+    folder: "/out",
+  });
+  await expect(page.locator("#samples tr.selected td.folder")).toHaveText(["/lib/Drums", "/lib/Drums"]);
+});
+
 test("a folder outside the library is refused, nothing moves", async ({ page }) => {
   await menuOf(page, MONO);
   await set(page, { __chosenFolder: "/elsewhere" });

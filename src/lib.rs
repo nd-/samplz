@@ -119,6 +119,84 @@ pub fn trash_sample(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> 
     Ok(())
 }
 
+/// What `export_samples` did.
+#[derive(Serialize, Debug, PartialEq, Default)]
+pub struct Exported {
+    pub copied: usize,
+    /// Already in the folder, under the same name and of the same size: an
+    /// export done again copies nothing twice.
+    pub already: usize,
+    /// Files that could not be copied (missing, an unplugged disk, no
+    /// permission), with the reason of the first one.
+    pub failed: usize,
+    pub first_failure: Option<String>,
+}
+
+/// Copies samples' files into `folder`, flat: the originals stay where they
+/// are, never moved. Nothing is overwritten: a different file of the same
+/// name already there (two samples named alike in different packs) leaves
+/// the copy numbered, "kick 2.wav". A file that cannot be copied does not
+/// stop the others.
+pub fn export_samples(paths: &[PathBuf], folder: &Path) -> Result<Exported, Box<dyn Error>> {
+    if !folder.is_dir() {
+        return Err(format!("{} is not a folder", folder.display()).into());
+    }
+    let mut exported = Exported::default();
+    for path in paths {
+        match export_sample(path, folder) {
+            Ok(true) => exported.copied += 1,
+            Ok(false) => exported.already += 1,
+            Err(error) => {
+                exported.failed += 1;
+                exported
+                    .first_failure
+                    .get_or_insert_with(|| format!("{}: {error}", path.display()));
+            }
+        }
+    }
+    Ok(exported)
+}
+
+/// Returns false when the file was already there.
+fn export_sample(path: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
+    let size = std::fs::metadata(path)?.len();
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or("no file name")?;
+    let extension = path.extension().and_then(|e| e.to_str());
+    let mut number = 1;
+    let target = loop {
+        let name = match (number, extension) {
+            (1, Some(extension)) => format!("{stem}.{extension}"),
+            (1, None) => stem.to_string(),
+            (_, Some(extension)) => format!("{stem} {number}.{extension}"),
+            (_, None) => format!("{stem} {number}"),
+        };
+        let target = folder.join(name);
+        match std::fs::metadata(&target) {
+            // The sample itself (its own folder chosen), or exported before.
+            Ok(there) if there.len() == size => return Ok(false),
+            Ok(_) => number += 1,
+            Err(_) => break target,
+        }
+    };
+    // Written under a hidden name, which the folder watcher ignores, then
+    // renamed: a folder of the library never shows a file half copied.
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("no file name")?;
+    let partial = target.with_file_name(format!(".{name}.part"));
+    if let Err(error) =
+        std::fs::copy(path, &partial).and_then(|_| std::fs::rename(&partial, &target))
+    {
+        let _ = std::fs::remove_file(&partial);
+        return Err(error.into());
+    }
+    Ok(true)
+}
+
 /// Converts a sample with ffmpeg (see `convert`), next to the original, and
 /// adds the copy to the library with the original's tags and collections.
 /// Returns its path.
@@ -2217,5 +2295,45 @@ mod edge_case_tests {
         );
         assert!(ableton_library_folders("<Ableton></Ableton>").is_empty());
         assert!(ableton_library_folders("not XML at all <UserFolderInfo").is_empty());
+    }
+
+    #[test]
+    fn exporting_copies_without_overwriting_and_only_once() {
+        let dir = TempDir::new();
+        let (packs, out) = (dir.path().join("packs"), dir.path().join("out"));
+        for folder in ["a", "b"] {
+            fs::create_dir_all(packs.join(folder)).unwrap();
+        }
+        fs::create_dir(&out).unwrap();
+        // Two samples of the same name, of different sizes.
+        fs::write(packs.join("a/kick.wav"), b"first").unwrap();
+        fs::write(packs.join("b/kick.wav"), b"the second one").unwrap();
+        let paths = [
+            packs.join("a/kick.wav"),
+            packs.join("b/kick.wav"),
+            packs.join("gone.wav"),
+        ];
+
+        let exported = export_samples(&paths, &out).unwrap();
+        assert_eq!(
+            (exported.copied, exported.already, exported.failed),
+            (2, 0, 1)
+        );
+        assert!(exported.first_failure.unwrap().contains("gone.wav"));
+        assert_eq!(fs::read(out.join("kick.wav")).unwrap(), b"first");
+        assert_eq!(fs::read(out.join("kick 2.wav")).unwrap(), b"the second one");
+        // The originals stay, and nothing half copied is left.
+        assert!(packs.join("a/kick.wav").is_file());
+        let mut names: Vec<_> = fs::read_dir(&out)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["kick 2.wav", "kick.wav"]);
+
+        // Again: both are there already.
+        let again = export_samples(&paths[..2], &out).unwrap();
+        assert_eq!((again.copied, again.already, again.failed), (0, 2, 0));
+        assert!(export_samples(&paths, &packs.join("nowhere")).is_err());
     }
 }

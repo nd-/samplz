@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, rmSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { startApp, writeWav } from "./webdriver.mjs";
 
@@ -161,6 +161,20 @@ test("a sample app's folder found by Rust is offered at launch, added, and not o
   } finally {
     await app.close();
   }
+});
+
+withApp("samples exported are copied by Rust, the originals kept, nothing twice", async (app) => {
+  // The system's folder chooser is out of WebDriver's reach: the command
+  // itself, as the page sends it.
+  const out = join(app.dir, "out");
+  mkdirSync(out);
+  const exportAll = `return invoke("export_samples", { paths: samples.map((sample) => sample.path), folder: ${JSON.stringify(out)} })`;
+  const first = await app.run(exportAll);
+  assert.deepEqual([first.copied, first.already, first.failed], [3, 0, 0]);
+  assert.deepEqual(readdirSync(out).sort(), ["Bass Loop 120BPM Am.wav", "Kick 01.wav", "Snare 02.wav"]);
+  assert.ok(existsSync(join(app.samples, "Kick 01.wav")));
+  const again = await app.run(exportAll);
+  assert.deepEqual([again.copied, again.already, again.failed], [0, 3, 0]);
 });
 
 withApp("the rows' columns line up with the header in WebKitGTK", async (app) => {

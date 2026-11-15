@@ -172,13 +172,19 @@ function renderCollections() {
       collection.id,
       colorHex(collection.color_id) ?? "",
     );
-    item.title = "Right-click to give it a colour";
+    item.title = "Right-click to give it a colour or export its samples";
     item.addEventListener("contextmenu", (event) => {
       event.preventDefault();
-      openColorMenu(event.clientX, event.clientY, collection.color_id, async (color) => {
-        await invoke("set_collection_color", { collection: collection.id, color });
-        await loadCollections();
-      });
+      openColorMenu(
+        event.clientX,
+        event.clientY,
+        collection.color_id,
+        async (color) => {
+          await invoke("set_collection_color", { collection: collection.id, color });
+          await loadCollections();
+        },
+        [menuButton("Export to…", () => exportSamples(collection.name, { collection: collection.id }))],
+      );
     });
     const remove = document.createElement("button");
     remove.textContent = "×";

@@ -120,6 +120,7 @@ async function openContextMenu(x, y) {
   items.push(menuButton(isMac ? "Show in Finder" : "Show in file manager", revealChosen));
   if (chosenPaths().length === 1) items.push(renameButton());
   items.push(menuButton("Move file(s) to folder…", moveChosen));
+  items.push(menuButton("Export file(s) to…", () => exportPaths("the selection", chosenPaths())));
   const convert = menuButton("Convert file(s)…", openConvert);
   if (!ffmpegFound) {
     convert.disabled = true;

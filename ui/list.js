@@ -665,7 +665,7 @@ function renderTags() {
     chip.className = "tag";
     chip.textContent = tag;
     paint(chip, tagColor(tag));
-    chip.title = "Right-click to give it a colour";
+    chip.title = "Right-click to give it a colour or export its samples";
     chip.addEventListener("contextmenu", (event) => openTagColorMenu(event, tag));
     const remove = document.createElement("button");
     remove.textContent = "×";

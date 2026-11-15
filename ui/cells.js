@@ -538,12 +538,14 @@ async function loadColors() {
 }
 
 // The palette's colours to choose from, plus "No colour"; `current` is
-// marked. Used for a tag and for a collection.
-function openColorMenu(x, y, current, choose) {
+// marked. Used for a tag and for a collection, whose own items (`first`:
+// "Export to…") come above.
+function openColorMenu(x, y, current, choose, first = []) {
   // Shares the menu with the rows: a row's menu still waiting for its answer
   // must not replace this one.
   menuOpening += 1;
-  const items = [];
+  const items = [...first];
+  if (first.length > 0) items.push(document.createElement("hr"));
   const none = menuButton(current === null ? "✓ No colour" : "No colour", () => choose(null));
   items.push(none);
   for (const color of palette) {
@@ -556,8 +558,51 @@ function openColorMenu(x, y, current, choose) {
 // The colour menu of a tag, in the tag bar or the Tags box.
 function openTagColorMenu(event, tag) {
   event.preventDefault();
-  openColorMenu(event.clientX, event.clientY, tagColorIds.get(tag) ?? null, async (color) => {
-    await invoke("set_tag_color", { tag, color });
-    await loadColors();
+  openColorMenu(
+    event.clientX,
+    event.clientY,
+    tagColorIds.get(tag) ?? null,
+    async (color) => {
+      await invoke("set_tag_color", { tag, color });
+      await loadColors();
+    },
+    [menuButton("Export to…", () => exportSamples(`#${tag}`, { query: `#${tag}` }))],
+  );
+}
+
+// "Export to…" on a collection or a tag: all its samples, whatever the list
+// shows.
+async function exportSamples(what, filters) {
+  let found;
+  try {
+    found = await invoke("search", { query: "", favorites: false, collection: null, ...filters });
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  await exportPaths(what, found.map((sample) => sample.path));
+}
+
+// Samples' files copied into a folder chosen (the row menu's "Export
+// file(s) to…" too). The files stay where they are.
+async function exportPaths(what, paths) {
+  if (paths.length === 0) {
+    status.textContent = `${what}: no sample to export.`;
+    return;
+  }
+  const folder = await window.__TAURI__.dialog.open({
+    directory: true,
+    title: `Export the ${paths.length} sample(s) of ${what} to…`,
   });
+  if (folder === null) return;
+  status.textContent = `Exporting ${paths.length} sample(s) to ${folder}…`;
+  try {
+    const done = await invoke("export_samples", { paths, folder });
+    const already = done.already > 0 ? `, ${done.already} already there` : "";
+    const copied = `${done.copied} sample(s) copied to ${folder}${already}`;
+    if (done.failed > 0) showError(`${copied}; ${done.failed} could not be copied: ${done.first_failure}`);
+    else status.textContent = `${copied}.`;
+  } catch (error) {
+    showError(error);
+  }
 }

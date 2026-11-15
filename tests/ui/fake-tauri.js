@@ -262,6 +262,9 @@
         return moved;
       });
     },
+    // `__exported` is the answer when a test wants another one.
+    export_samples: ({ paths }) =>
+      window.__exported ?? { copied: paths.length, already: 0, failed: 0, first_failure: null },
     trash_samples: ({ paths }) => {
       for (const sample of chosen(paths)) window.__library.remove(sample.path);
       return paths.length;

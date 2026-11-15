@@ -153,3 +153,66 @@ test("collection names are lowercase, as tags, listed by name", async ({ page })
     "drums",
   ]);
 });
+
+test("Export to… copies a collection's samples, whatever the list shows", async ({ page }) => {
+  await create(page, "Set");
+  await select(page, 0, 2);
+  await name(page, 1).click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Set" }).click();
+  await page.keyboard.press("Escape");
+  // A search that keeps none of them: the whole collection is exported still.
+  await page.locator("#search").fill("snare");
+  await expect(page.locator("#status")).toHaveText(/sample\(s\)$/);
+  await page.evaluate(() => {
+    window.__chosenFolder = "/out";
+  });
+  await item(page, "Set").click({ button: "right" });
+  await expect(menu(page).locator("button").first()).toHaveText("Export to…");
+  await menu(page).locator("button").first().click();
+  await expect(page.locator("#status")).toHaveText("3 sample(s) copied to /out.");
+  expect((await calls(page, "export_samples")).at(-1)).toEqual({
+    paths: ["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav", "/lib/Drums/Kick 3.wav"],
+    folder: "/out",
+  });
+});
+
+test("Export to… on a tag, the files already there and those not copied told", async ({ page }) => {
+  await select(page, 0, 1);
+  await page.locator("#new-tags").fill("punchy");
+  await page.locator("#new-tags").press("Enter");
+  const tag = page.locator("#tag-list li", { hasText: "punchy" });
+  await expect(tag).toBeVisible();
+  await page.evaluate(() => {
+    window.__chosenFolder = "/out";
+    window.__exported = { copied: 0, already: 2, failed: 0, first_failure: null };
+  });
+  await tag.click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Export to…" }).click();
+  await expect(page.locator("#status")).toHaveText("0 sample(s) copied to /out, 2 already there.");
+  expect((await calls(page, "export_samples")).at(-1).paths).toHaveLength(2);
+
+  await page.evaluate(() => {
+    window.__exported = { copied: 1, already: 0, failed: 1, first_failure: "/lib/Drums/Kick 2.wav: not found" };
+  });
+  await tag.click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Export to…" }).click();
+  await expect(page.locator("#error-text")).toHaveText(
+    "1 sample(s) copied to /out; 1 could not be copied: /lib/Drums/Kick 2.wav: not found",
+  );
+  await page.locator("#error-close").click();
+});
+
+test("Export to… cancelled, or on an empty collection, copies nothing", async ({ page }) => {
+  await create(page, "Set");
+  await item(page, "Set").click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Export to…" }).click();
+  await expect(page.locator("#status")).toHaveText("set: no sample to export.");
+  await select(page, 0, 0);
+  await name(page, 0).click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Set" }).click();
+  await page.keyboard.press("Escape");
+  // The folder chooser closed without a folder.
+  await item(page, "Set").click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Export to…" }).click();
+  expect(await calls(page, "export_samples")).toHaveLength(0);
+});

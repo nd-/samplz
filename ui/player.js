@@ -16,9 +16,50 @@ function cssColor(name) {
   return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// The steps between two times written on the ruler, in seconds: the first
+// one leaving them room.
+const rulerSteps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
+const rulerLabelWidth = 64;
+const waveRuler = document.getElementById("wave-ruler");
+
+// "0.5", "1.25" under a minute, "1:05" beyond.
+function rulerLabel(seconds, step) {
+  if (step >= 1 && seconds >= 60) {
+    return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+  }
+  const decimals = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return seconds.toFixed(decimals);
+}
+
+// The time along the waveform: the seconds of the selected sample, at steps
+// that leave the labels room, four smaller ticks between two of them.
+// Nothing for a sample whose length is unknown.
+function drawRuler() {
+  const duration = samples[selected]?.duration_secs;
+  const width = waveRuler.clientWidth;
+  if (!(duration > 0) || width === 0) {
+    waveRuler.replaceChildren();
+    waveRuler.style.backgroundImage = "none";
+    return;
+  }
+  const step =
+    rulerSteps.find((step) => (step / duration) * width >= rulerLabelWidth) ?? rulerSteps.at(-1);
+  const labels = [];
+  for (let index = 0; index * step < duration; index++) {
+    const label = document.createElement("span");
+    label.style.left = `${((index * step) / duration) * 100}%`;
+    label.textContent = rulerLabel(index * step, step);
+    labels.push(label);
+  }
+  waveRuler.replaceChildren(...labels);
+  waveRuler.style.backgroundImage = "linear-gradient(to right, var(--border) 1px, transparent 1px)";
+  waveRuler.style.backgroundSize = `${(step / 5 / duration) * 100}% 4px`;
+}
+
 // One vertical bar per pixel column, from the lowest to the highest value of
 // the sound over that column, as in every audio editor.
 function drawWaveform() {
+  drawRuler();
   // The canvas is drawn at the screen's real resolution (twice the CSS size
   // on a Retina or HiDPI screen), otherwise the drawing looks blurry.
   const scale = window.devicePixelRatio;
@@ -358,3 +399,35 @@ autoplayBox.addEventListener("change", () => {
   // Back to the list, so that the arrow keys move in it again.
   autoplayBox.blur();
 });
+
+// The playback bar's height, hence its waveform's, changed by dragging the
+// handle above it: never under what its controls need, nor over half the
+// window (`max-height`). `null`: its own height. Remembered.
+const playerBar = document.getElementById("player");
+const playerResizer = document.getElementById("player-resizer");
+
+function setPlayerHeight(height) {
+  playerBar.style.removeProperty("height");
+  if (height !== null) {
+    const own = playerBar.getBoundingClientRect().height;
+    playerBar.style.height = `${Math.round(Math.max(height, own))}px`;
+  }
+  // The list above takes the height freed or taken.
+  drawWaveform();
+  drawRowsIfNeeded();
+}
+
+dragHandle(playerResizer, () => {
+  const startHeight = playerBar.getBoundingClientRect().height;
+  return {
+    move: (dx, dy) => setPlayerHeight(startHeight - dy),
+    end: () => store("playerHeight", Math.round(playerBar.getBoundingClientRect().height)),
+  };
+});
+playerResizer.addEventListener("dblclick", () => {
+  setPlayerHeight(null);
+  store("playerHeight", null);
+});
+
+const savedPlayerHeight = stored("playerHeight");
+if (savedPlayerHeight !== null) setPlayerHeight(Number(savedPlayerHeight));

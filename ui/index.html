@@ -65,6 +65,7 @@
     <dl id="info-list"></dl>
   </aside>
   </div>
+  <div id="player-resizer" class="row-resizer" title="Drag to change the height of the playback bar and its waveform; double-click for its own height"></div>
   <section id="player">
     <button id="play" type="button" title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
     <div id="now">
@@ -72,6 +73,7 @@
       <div id="now-details"></div>
     </div>
     <div id="wave-box">
+      <div id="wave-ruler" aria-hidden="true"></div>
       <canvas id="wave" title="Click to play from there"></canvas>
       <div id="playhead" hidden></div>
     </div>

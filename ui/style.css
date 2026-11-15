@@ -934,8 +934,18 @@ dialog::backdrop {
 	align-items: center;
 	gap: var(--space-8);
 	padding: var(--space-4) var(--space-6);
-	border-top: 1px solid var(--border);
 	background: var(--header);
+	/* Its height is set by dragging the handle above it (`setPlayerHeight`),
+	   never past half the window. */
+	flex: none;
+	box-sizing: border-box;
+	max-height: 50vh;
+}
+
+/* The handle above the playback bar, its fine line the bar's top edge. */
+#player-resizer {
+	margin: 0;
+	background-color: var(--header);
 }
 
 /* Play / pause: round, the largest control. */
@@ -1031,8 +1041,34 @@ dialog::backdrop {
 	gap: var(--space-8);
 }
 
+/* The time along the waveform, above it: a tick and its seconds at each
+   step (`drawRuler`), smaller ticks between them. */
+#wave-ruler {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--ruler);
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 0.7rem;
+	line-height: var(--ruler);
+	font-variant-numeric: tabular-nums;
+	border-bottom: 1px solid var(--border);
+	background-repeat: repeat-x;
+	background-position: left bottom;
+}
+
+#wave-ruler span {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	padding-left: 3px;
+	border-left: 1px solid var(--muted);
+	white-space: nowrap;
+}
+
 /* As high as the playback bar, whatever its width. */
 #wave-box {
+	--ruler: 1rem;
 	flex: 1;
 	align-self: stretch;
 	min-width: 0;
@@ -1044,7 +1080,7 @@ dialog::backdrop {
    `drawWaveform`, sizing the bitmap after it, would grow it at each draw. */
 #wave {
 	position: absolute;
-	inset: 0;
+	inset: var(--ruler) 0 0;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -1055,7 +1091,7 @@ dialog::backdrop {
    every frame. */
 #playhead {
 	position: absolute;
-	top: 0;
+	top: var(--ruler);
 	bottom: 0;
 	width: 2px;
 	margin-left: -1px;

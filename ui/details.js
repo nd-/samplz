@@ -131,6 +131,8 @@ const nowName = document.getElementById("now-name");
 const nowDetails = document.getElementById("now-details");
 
 function renderPlayer(sample) {
+  // Its length may have changed with the file, the sample still selected.
+  drawRuler();
   if (!sample) {
     nowName.textContent = "";
     nowDetails.textContent = "";

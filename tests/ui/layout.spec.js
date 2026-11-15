@@ -208,3 +208,30 @@ test("the waveform as high as the playback bar, whatever the window's width", as
   // Drawn again on resize, at its size on screen.
   expect(narrow.bitmap).toBe(narrow.height);
 });
+
+test("the playback bar made higher by its handle, its waveform with it, remembered", async ({ page }) => {
+  const bar = page.locator("#player");
+  const wave = page.locator("#wave");
+  const own = await height(bar);
+  const waveBefore = await height(wave);
+  await drag(page, page.locator("#player-resizer"), 0, -100);
+  expect(await height(bar)).toBeCloseTo(own + 100, 0);
+  expect(await height(wave)).toBeCloseTo(waveBefore + 100, 0);
+  // Drawn again at its new size.
+  expect(await wave.evaluate((canvas) => canvas.height === canvas.clientHeight * devicePixelRatio)).toBe(true);
+  expect(Number(await stored(page, "playerHeight"))).toBeCloseTo(own + 100, 0);
+
+  await restart(page);
+  expect(await height(bar)).toBeCloseTo(own + 100, 0);
+
+  // Never under what its controls need, nor over half the window.
+  await drag(page, page.locator("#player-resizer"), 0, 400);
+  expect(await height(bar)).toBeCloseTo(own, 0);
+  await drag(page, page.locator("#player-resizer"), 0, -2000);
+  expect(await height(bar)).toBeLessThanOrEqual(page.viewportSize().height / 2 + 1);
+
+  // A double-click: its own height again.
+  await page.locator("#player-resizer").dblclick();
+  expect(await height(bar)).toBeCloseTo(own, 0);
+  expect(await stored(page, "playerHeight")).toBeNull();
+});

@@ -67,8 +67,10 @@ test("a column narrowed, then fitted: no cell cut short, the header included", a
 });
 
 test("fitting a column measures every sample, the rows not drawn too", async ({ page }) => {
-  // A long name at the end of the list, far below the rows drawn.
-  await page.evaluate(() => window.__library.add(`/lib/Zz/${"Long name ".repeat(12)}.wav`));
+  // A long name at the end of the list, far below the rows drawn; short
+  // enough to stay under the 1000 px a fitted column is capped at, whatever
+  // the machine's font.
+  await page.evaluate(() => window.__library.add(`/lib/Zz/${"Long name ".repeat(5)}.wav`));
   await page.evaluate(() => window.__emit("library-changed"));
   await expect(page.locator("#status")).toHaveText("51 sample(s)");
   await page.setViewportSize({ width: 2400, height: 300 });

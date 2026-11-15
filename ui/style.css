@@ -1308,6 +1308,21 @@ tbody tr.current td {
 	width: 12rem;
 }
 
+#measuring {
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+	font-variant-numeric: tabular-nums;
+}
+
+#measuring[hidden] {
+	display: none;
+}
+
+#measure-bar {
+	width: 8rem;
+}
+
 footer {
 	display: flex;
 	justify-content: space-between;

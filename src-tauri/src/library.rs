@@ -213,25 +213,34 @@ fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>)
     }
 }
 
-/// Computes every missing or stale waveform, with its loudness. The page is
-/// told every few seconds while some were computed, and at the end, so that
-/// the LUFS column fills in as it goes (the first pass after the loudness
-/// came measures every sample again).
+/// Computes every missing or stale waveform, with its loudness, tempo and
+/// timbre. The page is told every few seconds while some were computed, and
+/// at the end, so that the columns fill in as it goes (a version measuring
+/// something more measures every sample again). It also gets the pass's
+/// progress (`measure-progress`), once the pass has lasted a second: a few
+/// unreadable files, tried again at each pass, would make the bar flash.
 fn update_all_waveforms(app: &Mutex<Option<AppHandle>>) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let mut computed = false;
     let mut last_told = Instant::now();
     let tell = |computed: &mut bool| {
-        if *computed
-            && let Ok(slot) = app.lock()
-            && let Some(app) = slot.as_ref()
-        {
-            tell_page(app);
+        if *computed {
+            emit(app, "library-changed", ());
             *computed = false;
         }
     };
-    for (file_id, path) in db::all_files(&db)? {
-        match samplr::update_waveform(&db, file_id, &path)? {
+    let to_compute = samplr::waveforms_to_compute(&db)?;
+    let total = to_compute.len();
+    let started = Instant::now();
+    let mut last_progress: Option<Instant> = None;
+    for (done, (file_id, path)) in to_compute.iter().enumerate() {
+        if started.elapsed() >= Duration::from_secs(1)
+            && last_progress.is_none_or(|at| at.elapsed() >= Duration::from_millis(250))
+        {
+            emit(app, "measure-progress", MeasureProgress { done, total });
+            last_progress = Some(Instant::now());
+        }
+        match samplr::update_waveform(&db, *file_id, path)? {
             WaveformUpdate::Computed => computed = true,
             WaveformUpdate::Unreadable(error) => eprintln!("{}: {error}", path.display()),
             WaveformUpdate::UpToDate | WaveformUpdate::Missing => {}
@@ -241,8 +250,33 @@ fn update_all_waveforms(app: &Mutex<Option<AppHandle>>) -> Result<(), Box<dyn Er
             last_told = Instant::now();
         }
     }
+    if last_progress.is_some() {
+        emit(
+            app,
+            "measure-progress",
+            MeasureProgress { done: total, total },
+        );
+    }
     tell(&mut computed);
     Ok(())
+}
+
+/// How far the background pass has gone: `done` of the `total` samples it
+/// measures; `done == total` when it ends.
+#[derive(Clone, serde::Serialize)]
+struct MeasureProgress {
+    done: usize,
+    total: usize,
+}
+
+/// An event for the page, once the app has started.
+fn emit<P: serde::Serialize + Clone>(app: &Mutex<Option<AppHandle>>, event: &str, payload: P) {
+    if let Ok(slot) = app.lock()
+        && let Some(app) = slot.as_ref()
+    {
+        // Fails only if the window is already closed: nothing to tell then.
+        let _ = app.emit(event, payload);
+    }
 }
 
 fn tell_page(app: &AppHandle) {

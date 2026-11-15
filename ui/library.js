@@ -117,6 +117,20 @@ async function scanFolder(folder) {
 
 addFolderButton.addEventListener("click", addFolder);
 
+// The background pass measuring the samples (waveform, loudness, tempo,
+// timbre), at the right of the status line while it runs.
+const measuring = document.getElementById("measuring");
+const measureBar = document.getElementById("measure-bar");
+const measureCount = document.getElementById("measure-count");
+
+window.__TAURI__.event.listen("measure-progress", (event) => {
+  const { done, total } = event.payload;
+  measuring.hidden = done >= total;
+  measureBar.max = total;
+  measureBar.value = done;
+  measureCount.textContent = `${done} / ${total}`;
+});
+
 // Folders dropped on the window (not on a collection) are added like those
 // chosen with "+ Folder". Whether a path is a folder only Rust can tell: it
 // is asked when the drag comes in, to outline the list, and again at the

@@ -484,6 +484,21 @@ pub enum WaveformUpdate {
     Unreadable(String),
 }
 
+/// The samples shown whose waveform is missing or stale, those
+/// `update_waveform` would compute: read before a pass, so that it can tell
+/// how far it has gone. A file that cannot be reached is left out.
+pub fn waveforms_to_compute(db: &Connection) -> Result<Vec<(i64, PathBuf)>, Box<dyn Error>> {
+    let mut stale = Vec::new();
+    for (file_id, path) in db::all_files(db)? {
+        if let Ok(stamp) = db::FileStamp::read(&path)
+            && !db::has_waveform(db, file_id, stamp)?
+        {
+            stale.push((file_id, path));
+        }
+    }
+    Ok(stale)
+}
+
 /// Computes and caches the waveform of a sample of the database if it is
 /// missing or stale.
 pub fn update_waveform(
@@ -1725,6 +1740,33 @@ mod edge_case_tests {
         assert!(query::similar(&db, &silent, "", false, None, 10).is_err());
         let unknown = dir.path().join("unknown.wav");
         assert!(query::similar(&db, &unknown, "", false, None, 10).is_err());
+    }
+
+    #[test]
+    fn waveforms_to_compute_are_the_missing_and_stale_ones() {
+        let dir = TempDir::new();
+        let db = memory_db();
+        let measured = dir.path().join("measured.wav");
+        with_timbre(&db, &measured, Some(ramp(0.0)));
+        let changed = dir.path().join("changed.wav");
+        with_timbre(&db, &changed, Some(ramp(1.0)));
+        // Written again, longer: its stamp no longer matches.
+        write_sound(&changed, 1, &[0; 9000]);
+        let new = dir.path().join("new.wav");
+        write_wav(&new);
+        let new_id = db::save(&db, &read_info(&new).unwrap()).unwrap();
+        let gone = dir.path().join("gone.wav");
+        write_wav(&gone);
+        db::save(&db, &read_info(&gone).unwrap()).unwrap();
+        std::fs::remove_file(&gone).unwrap();
+
+        let ids: Vec<i64> = waveforms_to_compute(&db)
+            .unwrap()
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        let changed_id = db::file_id(&db, &changed).unwrap().unwrap();
+        assert_eq!(ids, [changed_id, new_id]);
     }
 
     #[test]

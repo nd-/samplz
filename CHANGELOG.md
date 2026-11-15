@@ -42,6 +42,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Preview played by samplr itself: the arrow keys browse and play, Space pauses a loop or plays a one-shot again, L switches the loop, a click on the waveform plays from that point.
 - Pitch in semitones and cents and a target tempo, changed one without the other (Signalsmith Stretch) or together as a tape; a volume slider.
 - Drag samples into a DAW or a file manager, offered as copies.
+- Similar (S): the samples that sound most like the current one, nearest first with their distance, filtered by the search box, Favorites and the open collection; S on a neighbour follows it, the path of references shown before the search box, × or S on the reference a step back; R plays the reference again.
 - Multiple selection with Ctrl, Shift and Ctrl+A; a double-click edits the tempo, key, loop or type of the whole selection.
 - Sort by any column, in natural order; resize, hide and show the columns.
 - Rename a sample's file, move it to another folder, convert it with ffmpeg (WAV, AIFF, FLAC, MP3, OGG, optionally to mono, the copy keeping the tags and collections), move it to the system's trash, or show it in the Finder or the file manager.

@@ -7,7 +7,6 @@
 //   cargo run -- search 808 --json           → the same, as JSON, for scripts
 //   cargo run -- help                        → every command
 
-use std::collections::HashMap;
 use std::error::Error;
 use std::fs::File;
 use std::io::{self, Write};
@@ -311,16 +310,13 @@ fn search(words: &[String], favorites_only: bool, json: bool) -> Result<(), Box<
 fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let file = dunce::canonicalize(file)?;
-    let file_id = db::require_file_id(&db, &file)?;
-    let ranked = samplr::similar(&db, file_id, &file)?;
-    let mut samples: HashMap<PathBuf, SampleInfo> = samplr::query::search(&db, "", false, None)?
+    let found = samplr::query::similar(&db, &file, "", false, None, count)?;
+    // The reference itself comes first.
+    let nearest: Vec<(f32, SampleInfo)> = found
+        .samples
         .into_iter()
-        .map(|info| (info.path.clone(), info))
-        .collect();
-    let nearest: Vec<(f32, SampleInfo)> = ranked
-        .into_iter()
-        .filter_map(|(path, distance)| samples.remove(&path).map(|info| (distance, info)))
-        .take(count)
+        .skip(1)
+        .map(|neighbour| (neighbour.distance, neighbour.sample))
         .collect();
     if json {
         let mut list = Vec::new();

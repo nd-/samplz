@@ -13,6 +13,8 @@ const shortcutList = [
   ["Space", "Pause or resume a loop, or a sample played with Loop on; play a one-shot again"],
   ["L", "Play in a loop, or no longer (the Play loop box)"],
   ["Esc", "Stop"],
+  ["S", "Similar: the sounds most like the current sample; on the reference, a step back"],
+  ["R", "Similar: play the reference again"],
   ["Ctrl+click", "Add a sample to the selection, or take it out"],
   ["Shift+click, Shift+↑ ↓", "Select from the last sample clicked"],
   ["Ctrl+A", "Select every sample of the list"],

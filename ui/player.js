@@ -108,8 +108,9 @@ function playOrPause() {
 }
 
 // `start`: where to start, in seconds from the beginning of the sample.
-function play(start = 0) {
-  const sample = samples[selected];
+// `sample`: the current one, or another (Similar's reference, R), whose
+// position is then not drawn over the current one's waveform.
+function play(start = 0, sample = samples[selected]) {
   if (!sample) return;
   playId += 1;
   playingPath = sample.path;
@@ -117,7 +118,7 @@ function play(start = 0) {
   previousSpeed = playSpeed();
   paused = false;
   updatePlayButton();
-  startPlayhead(sample.duration_secs, start);
+  startPlayhead(sample === samples[selected] ? sample.duration_secs : null, start);
   status.textContent = `▶ ${splitPath(sample.path).name}`;
   stopButton.disabled = false;
   const shape = shapeFor(sample);

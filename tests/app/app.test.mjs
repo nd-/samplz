@@ -41,6 +41,7 @@ withApp("the page loads every script and lists the library", async (app) => {
     "collections.js",
     "menus.js",
     "keys.js",
+    "similar.js",
     "cells.js",
     "settings.js",
     "main.js",
@@ -54,6 +55,22 @@ withApp("the page loads every script and lists the library", async (app) => {
   // Worked out by Rust from the name: tempo, key, loop.
   assert.equal(await app.run(`return document.querySelector('${row(0)} td.bpm').textContent`), "120");
   assert.equal(await app.run(`return document.querySelector('${row(0)} td.key').textContent`), "Am");
+});
+
+withApp("S lists the samples sounding like the current one, measured by Rust", async (app) => {
+  const pressS = () =>
+    app.run('document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }))');
+  await app.click("#autoplay");
+  await app.click(`${row(1)} td:nth-child(2)`);
+  await pressS();
+  await app.waitFor(statusText, "Sounds like Kick 01.wav: 2 nearest");
+  assert.equal(await app.run(`return document.querySelector('${row(0)} td:nth-child(2)').textContent`), "Kick 01.wav");
+  assert.equal(await app.run(`return document.querySelector('${row(0)} td.distance').textContent`), "reference");
+  // A distance worked out by Rust from the timbres the background pass measured.
+  assert.match(await app.run(`return document.querySelector('${row(1)} td.distance').textContent`), /^\d+\.\d\d$/);
+  // S on the reference: back to the list.
+  await pressS();
+  await app.waitFor(statusText, "3 sample(s)");
 });
 
 withApp("a search goes through Rust's search language", async (app) => {

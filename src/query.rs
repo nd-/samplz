@@ -2,10 +2,13 @@
 // interface: words found in the path or a tag, `#tag`, and the filters
 // `bpm:`, `key:`, `loop:` and `type:`.
 
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::ops::RangeInclusive;
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
+use serde::Serialize;
 
 use crate::{SampleInfo, analysis, db, sound_type};
 
@@ -108,6 +111,73 @@ pub fn search(
     let mut samples = db::search(db, &query.tags, &words, favorites_only, collection)?;
     samples.retain(|sample| query.keeps(sample));
     Ok(samples)
+}
+
+/// A sample and how far its timbre is from the reference's (see
+/// `timbre::rank`): 0 is the same sound.
+#[derive(Serialize)]
+pub struct Neighbour {
+    #[serde(flatten)]
+    pub sample: SampleInfo,
+    pub distance: f32,
+}
+
+/// The samples sounding most like a reference, and how many of those the
+/// search keeps could not be compared: not measured yet by the background
+/// pass, or silent.
+#[derive(Serialize)]
+pub struct Similar {
+    pub samples: Vec<Neighbour>,
+    pub unmeasured: usize,
+}
+
+/// The reference first, whatever the search, then the `count` samples the
+/// search keeps (the same as `search`'s) that sound most like it, nearest
+/// first. The reference's timbre is measured if needed; an error when it has
+/// none (silence) or is not in the library.
+pub fn similar(
+    db: &Connection,
+    reference: &Path,
+    text: &str,
+    favorites_only: bool,
+    collection: Option<i64>,
+    count: usize,
+) -> Result<Similar, Box<dyn Error>> {
+    let file_id = db::require_file_id(db, reference)?;
+    let ranked = crate::similar(db, file_id, reference)?;
+    let mut kept: HashMap<PathBuf, SampleInfo> = search(db, text, favorites_only, collection)?
+        .into_iter()
+        .map(|sample| (sample.path.clone(), sample))
+        .collect();
+    // Left out by the search, the reference is still shown first.
+    let own = match kept.remove(reference) {
+        Some(sample) => sample,
+        None => search(db, "", false, None)?
+            .into_iter()
+            .find(|sample| sample.path == reference)
+            .ok_or_else(|| format!("{} is not in the library", reference.display()))?,
+    };
+    let measured: HashSet<&PathBuf> = ranked.iter().map(|(path, _)| path).collect();
+    let unmeasured = kept.keys().filter(|path| !measured.contains(path)).count();
+    let mut samples = vec![Neighbour {
+        sample: own,
+        distance: 0.0,
+    }];
+    for (path, distance) in &ranked {
+        if samples.len() > count {
+            break;
+        }
+        if let Some(sample) = kept.remove(path) {
+            samples.push(Neighbour {
+                sample,
+                distance: *distance,
+            });
+        }
+    }
+    Ok(Similar {
+        samples,
+        unmeasured,
+    })
 }
 
 #[cfg(test)]

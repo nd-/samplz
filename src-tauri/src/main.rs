@@ -90,6 +90,24 @@ fn search(
     samplr::query::search(&db, &query, favorites, collection).map_err(|e| e.to_string())
 }
 
+/// The samples sounding most like `path` (Similar, the S key), with the same
+/// filters as `search`: the reference first, then its nearest `count`.
+#[tauri::command(async)]
+fn similar(
+    path: PathBuf,
+    query: String,
+    favorites: bool,
+    collection: Option<i64>,
+) -> Result<samplr::query::Similar, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    samplr::query::similar(&db, &path, &query, favorites, collection, SIMILAR_COUNT)
+        .map_err(|e| e.to_string())
+}
+
+/// How many neighbours Similar lists: enough to browse with the arrows, few
+/// enough that the last ones still sound alike.
+const SIMILAR_COUNT: usize = 30;
+
 /// The tempos a sample can be given by hand.
 const TEMPOS: std::ops::RangeInclusive<u32> = samplr::analysis::MANUAL_TEMPOS;
 
@@ -982,6 +1000,7 @@ fn main() {
         .manage(Library::new())
         .invoke_handler(tauri::generate_handler![
             search,
+            similar,
             waveform,
             add_tags,
             remove_tag,

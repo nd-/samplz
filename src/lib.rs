@@ -1659,6 +1659,74 @@ mod edge_case_tests {
         std::array::from_fn(|i| i as f32 + offset)
     }
 
+    fn names(found: &query::Similar) -> Vec<String> {
+        found
+            .samples
+            .iter()
+            .map(|n| {
+                n.sample
+                    .path
+                    .file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn similar_for_the_list_reference_first_then_nearest_within_the_search() {
+        let dir = TempDir::new();
+        let db = memory_db();
+        let reference = dir.path().join("kick 1.wav");
+        with_timbre(&db, &reference, Some(ramp(0.0)));
+        with_timbre(&db, &dir.path().join("kick far.wav"), Some(ramp(9.0)));
+        with_timbre(&db, &dir.path().join("kick near.wav"), Some(ramp(1.0)));
+        with_timbre(&db, &dir.path().join("snare near.wav"), Some(ramp(0.5)));
+        // Saved, never measured: the background pass has not reached it.
+        let unmeasured = dir.path().join("kick new.wav");
+        write_wav(&unmeasured);
+        db::save(&db, &read_info(&unmeasured).unwrap()).unwrap();
+
+        let all = query::similar(&db, &reference, "", false, None, 10).unwrap();
+        assert_eq!(
+            names(&all),
+            [
+                "kick 1.wav",
+                "snare near.wav",
+                "kick near.wav",
+                "kick far.wav"
+            ]
+        );
+        assert_eq!(all.samples[0].distance, 0.0);
+        assert!(
+            all.samples
+                .windows(2)
+                .all(|w| w[0].distance <= w[1].distance)
+        );
+        assert_eq!(all.unmeasured, 1);
+
+        // The search keeps the neighbours; `count` of them at most.
+        let kicks = query::similar(&db, &reference, "kick", false, None, 1).unwrap();
+        assert_eq!(names(&kicks), ["kick 1.wav", "kick near.wav"]);
+        // Left out by the search, the reference still comes first.
+        let snares = query::similar(&db, &reference, "snare", false, None, 10).unwrap();
+        assert_eq!(names(&snares), ["kick 1.wav", "snare near.wav"]);
+        assert_eq!(snares.unmeasured, 0);
+    }
+
+    #[test]
+    fn similar_for_the_list_of_a_silent_or_unknown_sample_is_an_error() {
+        let dir = TempDir::new();
+        let db = memory_db();
+        let silent = dir.path().join("silent.wav");
+        with_timbre(&db, &silent, None);
+        assert!(query::similar(&db, &silent, "", false, None, 10).is_err());
+        let unknown = dir.path().join("unknown.wav");
+        assert!(query::similar(&db, &unknown, "", false, None, 10).is_err());
+    }
+
     #[test]
     fn similar_alone_in_the_library() {
         let dir = TempDir::new();

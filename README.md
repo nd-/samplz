@@ -15,6 +15,7 @@ samplr is for musicians whose sample packs pile up on their disks: it finds a so
 - **Worked out from your samples.** Tempo and key from the file names and the WAV files' ACID chunk, loop or one-shot, the kind of sound (Drums › Kick, Bass, Keys…), the length in bars and the loudness.
 - **Found in one search box.** Words in the names or the tags, and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or `type:kick`.
 - **Heard right away.** The arrow keys browse and play, with the pitch and the tempo changed one without the other, to hear a loop in your track's key and tempo.
+- **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, and S on one of them goes on from there.
 - **Sorted your way.** Tags, favorites, collections gathered by hand, and colours.
 - **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplr.
 

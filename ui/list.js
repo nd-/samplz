@@ -52,6 +52,7 @@ function buildRow(index) {
       return star;
     },
     name: () => cell(name),
+    distance: () => distanceCell(sample),
     length: () => {
       const td = cell(formatDuration(sample.duration_secs), "number");
       td.title = barsText(sample);
@@ -69,7 +70,7 @@ function buildRow(index) {
     folder: () => cell(folder, "folder"),
   };
   for (const [key, make] of Object.entries(cells)) {
-    if (!hiddenColumns.has(key)) tr.append(make());
+    if (columnShown(key)) tr.append(make());
   }
   // In an open collection, a button at the end of the row takes that
   // sample out of it, whether it is selected or not.
@@ -154,7 +155,7 @@ function render() {
   applyColumns();
   drawRows();
   applyColumnWidths();
-  status.textContent = `${samples.length} sample(s)`;
+  status.textContent = similarOn() ? similarStatus() : `${samples.length} sample(s)`;
 }
 
 // The rows are built again on scrolling: their events are listened to once,
@@ -252,6 +253,11 @@ const columnLabels = {
 const hiddenColumns = new Set(storedJson("hiddenColumns", []));
 hiddenColumns.delete("name");
 
+// Distance is shown in Similar only, and cannot be hidden there.
+function columnShown(key) {
+  return key === "distance" ? similarOn() : !hiddenColumns.has(key);
+}
+
 // The column taking the width left: Folder, or Name when Folder is hidden.
 function restColumn() {
   return hiddenColumns.has("folder") ? "name" : "folder";
@@ -263,13 +269,13 @@ function restColumn() {
 // width.
 function applyColumns() {
   removeHeader.hidden = currentCollection === null;
-  for (const header of sortHeaders) header.hidden = hiddenColumns.has(header.dataset.sort);
+  for (const header of sortHeaders) header.hidden = !columnShown(header.dataset.sort);
   for (const [group, columns] of columnGroups) {
     group.replaceChildren(
       ...columns.filter((column) =>
         column.classList.contains("col-remove")
           ? currentCollection !== null
-          : !hiddenColumns.has(column.dataset.col),
+          : columnShown(column.dataset.col),
       ),
     );
   }
@@ -343,6 +349,7 @@ listHead.addEventListener("contextmenu", (event) => {
 // of the width.
 const defaultWidths = {
   name: 280,
+  distance: 90,
   length: 90,
   bpm: 70,
   key: 60,
@@ -373,7 +380,7 @@ function applyColumnWidths() {
     for (const column of columnGroups.flatMap(([, columns]) => columns)) {
       if (column.dataset.col === name) column.style.width = name === rest ? "" : `${width}px`;
     }
-    if (name !== rest && !hiddenColumns.has(name)) total += width;
+    if (name !== rest && columnShown(name)) total += width;
   }
   const star = document.querySelector("th.star").offsetWidth;
   const remove = removeHeader.hidden ? 0 : removeHeader.offsetWidth;
@@ -451,6 +458,7 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 const sortValues = {
   favorite: (sample) => (sample.favorite ? 0 : 1),
   name: (sample) => splitPath(sample.path).name,
+  distance: (sample) => sample.distance ?? null,
   folder: (sample) => splitPath(sample.path).folder,
   length: (sample) => sample.duration_secs,
   bpm: (sample) => sample.bpm,
@@ -463,6 +471,17 @@ const sortValues = {
   tags: (sample) => sample.tags.join(" ") || null,
   collections: (sample) => collectionNames(sample.collections).join(" ") || null,
 };
+
+// The sort shown on the headers (▲ / ▼); `null`: the database's order.
+function setSort(key, ascending) {
+  sortKey = key;
+  sortAscending = ascending;
+  for (const header of sortHeaders) {
+    const sorted = header.dataset.sort === key;
+    header.classList.toggle("sorted-ascending", sorted && ascending);
+    header.classList.toggle("sorted-descending", sorted && !ascending);
+  }
+}
 
 function compareValues(x, y) {
   if (x === null || y === null) return 0;
@@ -488,16 +507,8 @@ function sortSamples() {
 
 for (const header of sortHeaders) {
   header.addEventListener("click", () => {
-    if (sortKey === header.dataset.sort) {
-      sortAscending = !sortAscending;
-    } else {
-      sortKey = header.dataset.sort;
-      sortAscending = true;
-    }
-    for (const other of sortHeaders) {
-      other.classList.toggle("sorted-ascending", other === header && sortAscending);
-      other.classList.toggle("sorted-descending", other === header && !sortAscending);
-    }
+    const key = header.dataset.sort;
+    setSort(key, sortKey === key ? !sortAscending : true);
     // The selection and the current sample follow their rows.
     const currentPath = samples[selected]?.path;
     sortSamples();

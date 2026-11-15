@@ -128,6 +128,13 @@ let selectedPaths = new Set();
 // Where a Shift+click or Shift+arrow range starts.
 let anchor = -1;
 let peaks = [];
+// Similar (the S key, `similar.js`): the paths of the references followed,
+// the last one shown; empty when the list shows the search's results.
+let similarPath = [];
+
+function similarOn() {
+  return similarPath.length > 0;
+}
 
 // Paths come from Mac, Linux or Windows: split on both separators.
 function splitPath(path) {

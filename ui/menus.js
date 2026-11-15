@@ -112,6 +112,8 @@ async function openContextMenu(x, y) {
   const automaticKey = menuButton("Automatic key", () => setChosen("set_key", "auto"));
   automaticKey.title = "Back to the key read in the name or the file";
   items.push(automaticKey);
+  items.push(document.createElement("hr"));
+  items.push(similarButton());
   // The files themselves: a DAW project pointing to the old path will no
   // longer find them, hence the explicit wording.
   items.push(document.createElement("hr"));
@@ -417,6 +419,7 @@ async function pathsChanged(renamed) {
     if (renamed.has(sample.path)) sample.path = renamed.get(sample.path);
   }
   selectedPaths = new Set([...selectedPaths].map((path) => renamed.get(path) ?? path));
+  similarPath = similarPath.map((path) => renamed.get(path) ?? path);
   if (renamed.has(playingPath)) playingPath = renamed.get(playingPath);
   await refresh({ stopIfGone: false });
   flash(rowsOf([...renamed.values()]));

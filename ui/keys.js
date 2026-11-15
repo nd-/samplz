@@ -8,11 +8,19 @@ let searchRequest = 0;
 
 async function fetchSamples() {
   const request = ++searchRequest;
-  const found = await invoke("search", {
+  const filters = {
     query: searchBox.value,
     favorites: favoritesOnly,
     collection: currentCollection,
-  });
+  };
+  // Similar: the same filters, applied to the sounds like the reference.
+  if (similarOn()) {
+    const found = await invoke("similar", { path: similarPath.at(-1), ...filters });
+    if (request !== searchRequest) return null;
+    similarUnmeasured = found.unmeasured;
+    return found.samples;
+  }
+  const found = await invoke("search", filters);
   return request === searchRequest ? found : null;
 }
 
@@ -21,22 +29,26 @@ async function search() {
   try {
     const found = await fetchSamples();
     if (found === null) return;
-    samples = found;
-    sortSamples();
-    selected = -1;
-    selectedPaths = new Set();
-    anchor = -1;
-    // New results: back to the top of the list.
-    listBox.scrollTop = 0;
-    peaks = [];
-    drawWaveform();
-    render();
-    renderTags();
-    // The `#tag` words typed or clicked are marked in the Tags box.
-    renderTagList();
+    showResults(found);
   } catch (error) {
     showError(error);
   }
+}
+
+// New results: nothing selected, back to the top of the list.
+function showResults(found) {
+  samples = found;
+  sortSamples();
+  selected = -1;
+  selectedPaths = new Set();
+  anchor = -1;
+  listBox.scrollTop = 0;
+  peaks = [];
+  drawWaveform();
+  render();
+  renderTags();
+  // The `#tag` words typed or clicked are marked in the Tags box.
+  renderTagList();
 }
 
 // Searching on every keystroke would query the database for each letter:
@@ -163,6 +175,21 @@ document.addEventListener("keydown", (event) => {
       // Through the checkbox itself: its change handler restarts the sound
       // in the new mode and remembers the choice.
       loopBox.click();
+      break;
+    case "s":
+    case "S":
+      if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      findSimilar(samples[selected]);
+      break;
+    case "r":
+    case "R":
+      if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (!similarOn()) return;
+      playReference();
       break;
     case "Escape":
       stop();

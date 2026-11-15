@@ -9,8 +9,8 @@ if (stored("infoFolded") === "true") setInfoFolded(true);
 // The Settings window's list of shortcuts: keys, then what they do.
 const shortcutList = [
   ["↑ ↓", "Browse the list and play"],
-  ["Enter", "Play the selected sample again"],
-  ["← →", "Go back or on in the sound, by a tenth of the sample"],
+  ["Enter", "Play the chosen region again, or the sample when none is"],
+  ["← →", "Play the region before or after, as a click on the waveform"],
   ["Space", "Play or pause, as the play button"],
   ["L", "Play in a loop, or no longer (the Play loop box)"],
   ["Esc", "Stop, close a menu, select nothing"],

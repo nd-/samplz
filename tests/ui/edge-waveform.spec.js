@@ -240,15 +240,14 @@ test.describe("odd lengths", () => {
     });
   }
 
-  test("a tiny length gives a finite start within it", async ({ page }) => {
+  test("a tiny length is one region, played from its start", async ({ page }) => {
     await lasting(page, 0.001, "0.00 s");
     await selectSilently(page, KICK);
     const box = await page.locator("#wave").boundingBox();
     await clickWave(page, box.width / 2);
-    const { start } = await lastPlay(page);
-    expect(Number.isFinite(start)).toBe(true);
-    expect(start).toBeGreaterThan(0);
-    expect(start).toBeLessThanOrEqual(0.001);
+    const { start, end } = await lastPlay(page);
+    expect(start).toBe(0);
+    expect(end).toBeNull();
     await expect.poll(() => page.locator("#playhead").evaluate((line) => line.style.left)).toMatch(/^[\d.]+%$/);
   });
 
@@ -257,15 +256,25 @@ test.describe("odd lengths", () => {
     expect(await calls(page, "play")).toHaveLength(0);
   });
 
-  test("the first pixel plays from the start, the last one just before the end", async ({ page }) => {
+  test("the first pixel plays the first region, the last one the last", async ({ page }) => {
+    await page.evaluate(() => {
+      window.__attacksFor = () => [0.25];
+    });
     await selectSilently(page, KICK);
+    await expect(page.locator("#wave-marks i")).toHaveCount(1);
     const box = await page.locator("#wave").boundingBox();
     await clickWave(page, 0);
-    expect((await lastPlay(page)).start).toBe(0);
+    expect(await lastPlay(page)).toMatchObject({ start: 0, end: 0.25 });
     await clickWave(page, box.width - 0.01);
-    const { start } = await lastPlay(page);
-    expect(start).toBeLessThanOrEqual(0.5);
-    expect(start).toBeGreaterThan(0.49);
+    expect(await lastPlay(page)).toMatchObject({ start: 0.25, end: 0.5 });
+  });
+
+  test("attacks outside the sample, or not numbers it can place, cut nothing", async ({ page }) => {
+    await page.evaluate(() => {
+      window.__attacksFor = () => [-1, 0, 0.5, 7, 0.25];
+    });
+    await selectSilently(page, KICK);
+    await expect(page.locator("#wave-marks i")).toHaveCount(1);
   });
 });
 
@@ -399,10 +408,16 @@ test.describe("canvas size", () => {
     });
 
     test("a click maps CSS pixels, not device pixels", async ({ page }) => {
+      await page.evaluate(() => {
+        window.__attacksFor = () => [0.125, 0.25, 0.375];
+      });
       await selectSilently(page, KICK);
+      await expect(page.locator("#wave-marks i")).toHaveCount(3);
       const box = await page.locator("#wave").boundingBox();
-      await page.locator("#wave").click({ position: { x: box.width * 0.75, y: 10 } });
-      expect((await lastPlay(page)).start).toBeCloseTo(0.375, 2);
+      // 30 % of the width: the second region; taken in device pixels, the
+      // third.
+      await page.locator("#wave").click({ position: { x: box.width * 0.3, y: 10 } });
+      expect(await lastPlay(page)).toMatchObject({ start: 0.125, end: 0.25 });
     });
   });
 });

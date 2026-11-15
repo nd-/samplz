@@ -34,7 +34,31 @@ pub struct Onsets {
     in_hop: usize,
     frames: usize,
     envelope: Vec<f32>,
+    /// The level of each step (the logarithm of its energy, every band
+    /// together): an attack is one only well above the sound's floor.
+    levels: Vec<f32>,
 }
+
+/// The smallest rise of the envelope shown as an attack on the waveform (in
+/// nepers of energy, the three bands added: about 9 dB in one of them).
+const CLEAR_ATTACK: f32 = 2.0;
+
+/// The sound's level itself rises by at least this at an attack, over the
+/// steps just before it (in nepers of energy, about 6 dB): in a tail, one
+/// band may rise while the sound as a whole keeps falling.
+const LEVEL_RISE: f32 = 1.4;
+
+/// An attack is at least this far below the loudest step, in nepers of
+/// energy (40 dB): under it, the rises are those of a tail's noise.
+const ATTACK_FLOOR: f32 = 9.2;
+
+/// Two attacks closer than this are one (a flam, the bands of one hit
+/// rising a step apart).
+const ATTACK_GAP_SECONDS: f64 = 0.06;
+
+/// No more attacks than this for one sound: beyond, marks would hide the
+/// waveform.
+const MAX_ATTACKS: usize = 256;
 
 impl Onsets {
     pub fn new(sample_rate: u32) -> Self {
@@ -52,6 +76,7 @@ impl Onsets {
             in_hop: 0,
             frames: 0,
             envelope: Vec::new(),
+            levels: Vec::new(),
         }
     }
 
@@ -72,6 +97,8 @@ impl Onsets {
             return;
         }
         let mut rise = 0.0;
+        let total: f32 = self.energy.iter().sum();
+        self.levels.push((total / HOP as f32 + 1e-10).ln());
         for (energy, previous) in self.energy.iter_mut().zip(self.previous.iter_mut()) {
             let level = (*energy / HOP as f32 + 1e-10).ln();
             rise += (level - *previous).max(0.0);
@@ -82,6 +109,48 @@ impl Onsets {
         self.envelope
             .push(if self.envelope.is_empty() { 0.0 } else { rise });
         self.in_hop = 0;
+    }
+
+    /// Where the sound's attacks are, in seconds from its start, to cut it
+    /// into regions on the waveform: the steps whose rise is clear, the
+    /// highest of its neighbours, and well above the sound's floor. The
+    /// sound's own start is not one. Nothing past the first `MAX_SECONDS`.
+    pub fn attacks(&self) -> Vec<f32> {
+        let loudest = self.levels.iter().copied().fold(f32::MIN, f32::max);
+        let gap = (ATTACK_GAP_SECONDS * self.sample_rate / HOP as f64).ceil() as usize;
+        let mut attacks: Vec<usize> = Vec::new();
+        for (step, &rise) in self.envelope.iter().enumerate() {
+            if rise < CLEAR_ATTACK || self.levels[step] < loudest - ATTACK_FLOOR {
+                continue;
+            }
+            // The level reached in this step or the next (an attack begun
+            // late in its step), against the quietest of the three before.
+            let before = self.levels[step.saturating_sub(3)..step]
+                .iter()
+                .copied()
+                .fold(f32::MAX, f32::min);
+            let reached = self.levels[step..(step + 2).min(self.levels.len())]
+                .iter()
+                .copied()
+                .fold(f32::MIN, f32::max);
+            if reached - before < LEVEL_RISE {
+                continue;
+            }
+            match attacks.last().copied() {
+                // The same attack still rising: its start is kept, as is
+                // its strongest step to compare the next one with.
+                Some(last) if step - last < gap => {}
+                _ if step < gap => {}
+                _ => attacks.push(step),
+            }
+            if attacks.len() == MAX_ATTACKS {
+                break;
+            }
+        }
+        attacks
+            .into_iter()
+            .map(|step| (step as f64 * HOP as f64 / self.sample_rate) as f32)
+            .collect()
     }
 
     /// The loop's tempo, rounded; `None` for a sound too short or too long.
@@ -200,6 +269,54 @@ mod tests {
             onsets.push(sample);
         }
         onsets
+    }
+
+    #[test]
+    fn attacks_are_where_the_clicks_start() {
+        // 120 BPM: a click every half second, a quieter one between.
+        let attacks = clicks(120.0, 4).attacks();
+        let expected = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75];
+        assert_eq!(attacks.len(), expected.len(), "{attacks:?}");
+        for (found, wanted) in attacks.iter().zip(expected) {
+            // Within a step of the envelope (5.8 ms), the attack never late.
+            assert!((found - wanted).abs() < 0.012, "{found} for {wanted}");
+            assert!(*found <= wanted + 0.001, "{found} after {wanted}");
+        }
+    }
+
+    #[test]
+    fn a_steady_sound_or_silence_has_no_attack() {
+        let rate = 44_100;
+        let mut drone = Onsets::new(rate);
+        let mut silence = Onsets::new(rate);
+        for frame in 0..rate * 2 {
+            drone.push(0.5 * (frame as f32 * 0.05).sin());
+            silence.push(0.0);
+        }
+        assert!(drone.attacks().is_empty(), "{:?}", drone.attacks());
+        assert!(silence.attacks().is_empty());
+    }
+
+    #[test]
+    fn the_noise_of_a_tail_is_not_an_attack() {
+        // A hit, then a tail 60 dB under it that wobbles.
+        let rate = 44_100;
+        let mut onsets = Onsets::new(rate);
+        let mut random = 12345u32;
+        for frame in 0..rate * 2 {
+            random = random.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            let noise = (random >> 16) as f32 / 32_768.0 - 1.0;
+            let burst = frame % 4410 < 300;
+            let sample = match frame {
+                22_050..=22_450 => 0.8 * (frame as f32 * 0.3).sin(),
+                _ if burst => 0.0008 * noise,
+                _ => 0.0,
+            };
+            onsets.push(sample);
+        }
+        let attacks = onsets.attacks();
+        assert_eq!(attacks.len(), 1, "{attacks:?}");
+        assert!((attacks[0] - 0.5).abs() < 0.012);
     }
 
     #[test]

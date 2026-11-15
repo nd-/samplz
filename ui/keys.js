@@ -158,7 +158,7 @@ document.addEventListener("keydown", (event) => {
       select(selected - 1, event.shiftKey ? "range" : "single");
       break;
     case "Enter":
-      play();
+      playChosen();
       break;
     case "ArrowLeft":
     case "ArrowRight":
@@ -166,7 +166,7 @@ document.addEventListener("keydown", (event) => {
       if (event.target instanceof HTMLInputElement || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      seekBy(event.key === "ArrowRight" ? 1 : -1);
+      stepRegion(event.key === "ArrowRight" ? 1 : -1);
       break;
     case " ":
       // In a text box Space types. Elsewhere it plays or pauses, even with

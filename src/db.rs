@@ -93,13 +93,14 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 16;
+const SCHEMA_VERSION: i64 = 17;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
-/// the tempo detected too, 3 the timbre too, 4 the RMS too. A row of an
+/// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
+/// too. A row of an
 /// older version is stale: computed again, once, in the background, its
 /// loudness shown meanwhile.
-const MEASURED: i64 = 4;
+const MEASURED: i64 = 5;
 
 /// Brings a database created by an older samplr up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
@@ -283,6 +284,15 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         db.execute_batch(
             "ALTER TABLE folders ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1;
              PRAGMA user_version = 16;",
+        )?;
+    }
+    if version < 17 {
+        // Where the sound's attacks are (see `pulse::Onsets::attacks`), as
+        // `f32` seconds: the regions of the waveform. Filled as the
+        // waveforms are computed again (`MEASURED`).
+        db.execute_batch(
+            "ALTER TABLE waveforms ADD COLUMN attacks BLOB;
+             PRAGMA user_version = 17;",
         )?;
     }
     db.execute_batch("COMMIT")?;
@@ -592,6 +602,43 @@ pub fn save_waveform(
         ],
     )?;
     Ok(())
+}
+
+/// Saves where a sound's attacks are, in its waveform's row (written just
+/// before by `save_waveform`).
+pub fn save_attacks(db: &Connection, file_id: i64, attacks: &[f32]) -> Result<(), Box<dyn Error>> {
+    let bytes: Vec<u8> = attacks
+        .iter()
+        .flat_map(|seconds| seconds.to_le_bytes())
+        .collect();
+    db.execute(
+        "UPDATE waveforms SET attacks = ?2 WHERE file_id = ?1",
+        params![file_id, bytes],
+    )?;
+    Ok(())
+}
+
+/// Where a sample's attacks are, in seconds, if its waveform is up to date.
+pub fn attacks(
+    db: &Connection,
+    file_id: i64,
+    stamp: FileStamp,
+) -> Result<Option<Vec<f32>>, Box<dyn Error>> {
+    let bytes: Option<Option<Vec<u8>>> = db
+        .query_row(
+            "SELECT attacks FROM waveforms
+             WHERE file_id = ?1 AND size = ?2 AND modified = ?3 AND measured = ?4",
+            params![file_id, stamp.size, stamp.modified, MEASURED],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(bytes.map(|bytes| {
+        bytes
+            .unwrap_or_default()
+            .chunks_exact(4)
+            .map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+            .collect()
+    }))
 }
 
 /// A sample's `id`, path and timbre.
@@ -1838,6 +1885,7 @@ mod tests {
              ALTER TABLE waveforms DROP COLUMN timbre;
              ALTER TABLE waveforms DROP COLUMN rms_db;
              ALTER TABLE folders DROP COLUMN enabled;
+             ALTER TABLE waveforms DROP COLUMN attacks;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

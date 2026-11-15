@@ -308,4 +308,6 @@ async function loadWaveform() {
     showError(error);
   }
   drawWaveform();
+  // Measured with the waveform: asked once it is there.
+  loadAttacks(path);
 }

@@ -36,6 +36,9 @@ enum AudioRequest {
         looping: bool,
         /// Where to start, in seconds from the beginning.
         start: f64,
+        /// Where to stop, in seconds from the beginning (a region of the
+        /// waveform played alone); `None`: the end of the sound.
+        end: Option<f64>,
         /// Sent with the sound, so that it starts already shaped.
         shape: Playback,
     },
@@ -765,6 +768,15 @@ fn waveform(path: PathBuf) -> Result<Vec<Peak>, String> {
     samplr::peaks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
+/// Where the attacks of a sample of the database are, in seconds from its
+/// start (see `samplr::attacks`): they cut its waveform into regions.
+#[tauri::command(async)]
+fn attacks(path: PathBuf) -> Result<Vec<f32>, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    let file_id = file_id(&db, &path)?;
+    samplr::attacks(&db, file_id, &path).map_err(|e| e.to_string())
+}
+
 /// Adds tags to samples and returns, for each sample in the same order, all
 /// its tags in alphabetical order.
 #[tauri::command(async)]
@@ -823,8 +835,9 @@ fn file_id(db: &rusqlite::Connection, path: &Path) -> Result<i64, String> {
     db::require_file_id(db, path).map_err(|e| e.to_string())
 }
 
-/// Starts playing a file from `start` seconds, once or in a loop, cutting the
-/// one that was playing. When a sound played once reaches its end, the page
+/// Starts playing a file from `start` seconds, to `end` seconds if given (a
+/// region of the waveform), once or in a loop, cutting the one that was
+/// playing. When a sound played once reaches its end, the page
 /// receives a `playback-ended` event carrying `id`; a loop never ends by
 /// itself.
 #[tauri::command(async)]
@@ -834,6 +847,7 @@ fn play(
     id: u32,
     looping: bool,
     start: f64,
+    end: Option<f64>,
     speed: f32,
     tempo: f32,
     semitones: f32,
@@ -863,6 +877,7 @@ fn play(
             id,
             looping,
             start,
+            end,
             shape,
         },
     )
@@ -949,6 +964,7 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 id,
                 looping: loops,
                 start,
+                end,
                 shape: playback,
             }) => {
                 shape.set(playback.tempo, playback.semitones);
@@ -960,9 +976,14 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 looping = Arc::new(AtomicBool::new(loops));
                 // The position inside the loop: seeking back to the start
                 // at each round brings it back to zero.
-                let tracked = looping::Looping::new(sound.track_position(), Arc::clone(&looping))
+                // A region: the sound ends where the region does, cut in
+                // the sound itself, to the sample, rather than by stopping
+                // the player when its position is read past it.
+                let length = end.map(|end| Duration::from_secs_f64((end - start).max(0.0)));
+                let limited = looping::Limited::new(sound.track_position(), length);
+                let tracked = looping::Looping::new(limited, Arc::clone(&looping))
                     .periodic_access(Duration::from_millis(20), move |source| {
-                        *shared.lock().unwrap() = source.inner().get_pos()
+                        *shared.lock().unwrap() = source.inner().inner().get_pos()
                     });
                 player.append(stretch::Stretched::new(
                     Box::new(tracked),
@@ -1062,6 +1083,7 @@ fn main() {
             similar,
             folders_among,
             waveform,
+            attacks,
             add_tags,
             remove_tag,
             set_favorite,

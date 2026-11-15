@@ -612,11 +612,8 @@ pub fn update_waveform(
     if db::has_waveform(db, file_id, stamp)? {
         return Ok(WaveformUpdate::UpToDate);
     }
-    match waveform::compute(path) {
-        Ok((peaks, measures)) => {
-            db::save_waveform(db, file_id, stamp, &peaks, measures)?;
-            Ok(WaveformUpdate::Computed)
-        }
+    match measure_and_save(db, file_id, stamp, path) {
+        Ok(_) => Ok(WaveformUpdate::Computed),
         Err(error) => Ok(WaveformUpdate::Unreadable(error.to_string())),
     }
 }
@@ -971,9 +968,33 @@ pub fn detect_tempo(
         _ => return Err(format!("unknown method “{method}”").into()),
     }
     let stamp = db::FileStamp::read(path)?;
-    let (peaks, measures) = waveform::compute(path)?;
-    db::save_waveform(db, file_id, stamp, &peaks, measures)?;
+    let (_, measures, _) = measure_and_save(db, file_id, stamp, path)?;
     Ok(measures.tempo)
+}
+
+/// Decodes a sample and caches everything measured on the way: waveform,
+/// loudness, tempo, timbre, attacks.
+fn measure_and_save(
+    db: &Connection,
+    file_id: i64,
+    stamp: db::FileStamp,
+    path: &Path,
+) -> Result<waveform::Measured, Box<dyn Error>> {
+    let (peaks, measures, attacks) = waveform::measure(path)?;
+    db::save_waveform(db, file_id, stamp, &peaks, measures)?;
+    db::save_attacks(db, file_id, &attacks)?;
+    Ok((peaks, measures, attacks))
+}
+
+/// Where the attacks of a sample of the database are, in seconds from its
+/// start: the cached ones if the file has not changed since, otherwise
+/// measured now with its waveform, and cached.
+pub fn attacks(db: &Connection, file_id: i64, path: &Path) -> Result<Vec<f32>, Box<dyn Error>> {
+    let stamp = db::FileStamp::read(path)?;
+    if let Some(attacks) = db::attacks(db, file_id, stamp)? {
+        return Ok(attacks);
+    }
+    Ok(measure_and_save(db, file_id, stamp, path)?.2)
 }
 
 /// The waveform of a sample of the database: the cached one if the file has
@@ -987,9 +1008,7 @@ pub fn peaks(
     if let Some(peaks) = db::waveform(db, file_id, stamp)? {
         return Ok(peaks);
     }
-    let (peaks, measures) = waveform::compute(path)?;
-    db::save_waveform(db, file_id, stamp, &peaks, measures)?;
-    Ok(peaks)
+    Ok(measure_and_save(db, file_id, stamp, path)?.0)
 }
 
 #[cfg(test)]

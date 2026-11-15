@@ -121,6 +121,27 @@ withApp("a sample played reaches its end through the audio thread", async (app) 
   assert.equal(await app.run(statusText), "3 sample(s)");
 });
 
+withApp("a region of the waveform plays alone and ends where it does, in the audio thread", async (app) => {
+  await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
+  await app.click("#autoplay");
+  // The bass loop's two seconds: a steady tone, which Rust measures as one
+  // region.
+  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.waitFor("return peaks.length", 1024);
+  await app.waitFor("return attacks.path === samples[selected].path", true);
+  assert.deepEqual(await app.run("return attacks.seconds"), []);
+  // Cut in two by hand, the second half played: from 1 s to 1.4 s.
+  await app.run(
+    "attacks = { path: samples[selected].path, seconds: [1, 1.4] }; window.__farthest = 0; setInterval(() => { window.__farthest = Math.max(window.__farthest, lastPosition?.seconds ?? 0); }, 10); playRegion(1);",
+  );
+  await app.waitFor('return document.getElementById("play").textContent', "⏸");
+  // Ended by itself, well before the sample's own end, and never past the
+  // region's.
+  await app.waitFor('return document.getElementById("play").textContent', "▶", 1_500);
+  const farthest = await app.run("return window.__farthest");
+  assert.ok(farthest >= 1 && farthest <= 1.45, `went to ${farthest} s`);
+});
+
 withApp("Loop switched while a sound plays: it goes on, round again, then ends", async (app) => {
   await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
   const seconds = "(lastPosition?.seconds ?? 0)";

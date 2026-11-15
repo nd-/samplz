@@ -107,14 +107,15 @@ test("L makes the sound playing a loop without starting it again, and is remembe
   await expect(page.locator("#loop")).toBeChecked();
 });
 
-test("a click on the waveform plays from that point", async ({ page }) => {
+test("a click on the waveform of a sound without an attack plays it whole", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, BASS).click();
   const wave = page.locator("#wave");
   const box = await wave.boundingBox();
   await wave.click({ position: { x: box.width / 4, y: box.height / 2 } });
-  // A quarter of a 2 s loop.
-  expect((await lastPlay(page)).start).toBeCloseTo(0.5, 1);
+  // One region, the sample itself: from its start to its end.
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: null });
+  await expect(page.locator("#wave-region")).toBeHidden();
 });
 
 test("the playhead follows the position the audio thread reports", async ({ page }) => {
@@ -176,5 +177,6 @@ test("a sample without a tempo is left at its own", async ({ page }) => {
   await name(page, KICK).click();
   expect((await lastPlay(page)).tempo).toBe(1);
   await name(page, BASS).click();
-  expect((await lastPlay(page)).tempo).toBe(0.5);
+  // Waited for: read at once, the kick's play was sometimes still the last.
+  await expect.poll(async () => (await lastPlay(page)).tempo).toBe(0.5);
 });

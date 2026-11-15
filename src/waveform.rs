@@ -15,6 +15,10 @@ pub const POINTS: usize = 1024;
 /// The lowest and highest sample value (between -1 and 1) over a stretch of sound.
 pub type Peak = (f32, f32);
 
+/// What one decoding of a sound gives: its peaks, its measures, and where
+/// its attacks are, in seconds.
+pub type Measured = (Vec<Peak>, Measures, Vec<f32>);
+
 /// What is measured on the sound with its waveform.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Measures {
@@ -40,6 +44,12 @@ pub struct Measures {
 /// Every channel goes into the same peaks: the drawing shows the loudest
 /// channel at each moment.
 pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
+    measure(path).map(|(peaks, measures, _)| (peaks, measures))
+}
+
+/// As `compute`, with where the sound's attacks are, in seconds (see
+/// `pulse::Onsets::attacks`): what cuts the waveform into regions.
+pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
     let file = File::open(path)?;
     let decoder = crate::unless_it_panics(|| Ok(rodio::Decoder::try_from(file)?))?;
     // `get()` turns the `NonZero<u16>` returned by rodio into a plain number.
@@ -122,7 +132,7 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
         tempo: onsets.tempo(),
         timbre: timbre.finish(),
     };
-    Ok((resample(&buckets, POINTS), measures))
+    Ok((resample(&buckets, POINTS), measures, onsets.attacks()))
 }
 
 /// Integrated loudness in LUFS and sample peak in dBFS.

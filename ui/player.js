@@ -64,6 +64,7 @@ function drawRuler() {
 // the sound over that column, as in every audio editor.
 function drawWaveform() {
   drawRuler();
+  drawRegions();
   // The canvas is drawn at the screen's real resolution (twice the CSS size
   // on a Retina or HiDPI screen), otherwise the drawing looks blurry.
   const scale = window.devicePixelRatio;
@@ -100,37 +101,106 @@ function drawWaveform() {
 
 window.addEventListener("resize", drawWaveform);
 
-// A click on the waveform plays the sample from that point, whether it was
-// playing or not.
-canvas.addEventListener("click", (event) => {
-  const duration = samples[selected]?.duration_secs;
-  if (!(duration > 0)) return;
-  const fraction = event.offsetX / canvas.clientWidth;
-  play(Math.min(Math.max(fraction, 0), 1) * duration);
-});
+// Regions: the sound's attacks (measured by Rust with the waveform) cut it
+// into regions, each from an attack to the next one; a sound without a
+// clear attack is one region. A click on a region plays it alone, once,
+// whatever the Loop box says; ← and → play the one before or after, Enter
+// the same again. Space and the play button still play the whole sample.
+const waveMarks = document.getElementById("wave-marks");
+const waveRegion = document.getElementById("wave-region");
+// The attacks known, and the sample they are of: those of another sample
+// (the selection moved on) count for nothing.
+let attacks = { path: null, seconds: [] };
+// The region chosen last, and its sample.
+let chosenRegion = { path: null, index: 0 };
 
-// ← / →: the sound goes back or on by a tenth of the sample, from where it
-// is; a sample not playing starts from its beginning. Like a click on the
-// waveform, it plays from there. In a loop it goes round; otherwise it stops
-// at the last tenth, rather than at the end where nothing is left to hear.
-const seekStep = 0.1;
-
-function seekBy(direction) {
+// The regions of the selected sample, each `[start, end]` in seconds; none
+// when its length is unknown.
+function regions() {
   const sample = samples[selected];
   const duration = sample?.duration_secs;
-  if (!(duration > 0)) return;
-  let at = 0;
-  if (playingPath === sample.path && lastPosition !== null) {
-    at = lastPosition.seconds;
-    if (!paused) at += ((performance.now() - lastPosition.at) / 1000) * playSpeed();
-    at = loopBox.checked ? at % duration : Math.min(at, duration);
-  }
-  const target = at + direction * seekStep * duration;
-  play(
-    loopBox.checked
-      ? ((target % duration) + duration) % duration
-      : Math.min(Math.max(target, 0), duration * (1 - seekStep)),
+  if (!(duration > 0) || !Number.isFinite(duration)) return [];
+  const cuts =
+    attacks.path === sample.path ? attacks.seconds.filter((at) => at > 0 && at < duration) : [];
+  const edges = [0, ...cuts, duration];
+  return edges.slice(0, -1).map((start, index) => [start, edges[index + 1]]);
+}
+
+// The chosen region of the selected sample, or `null`.
+function chosenIndex() {
+  const path = samples[selected]?.path;
+  return path !== undefined && chosenRegion.path === path && chosenRegion.index < regions().length
+    ? chosenRegion.index
+    : null;
+}
+
+function drawRegions() {
+  const all = regions();
+  const duration = samples[selected]?.duration_secs;
+  waveMarks.replaceChildren(
+    ...all.slice(1).map(([start]) => {
+      const mark = document.createElement("i");
+      mark.style.left = `${(start / duration) * 100}%`;
+      return mark;
+    }),
   );
+  const chosen = chosenIndex();
+  // One region is the whole sample: nothing to tell apart.
+  waveRegion.hidden = chosen === null || all.length < 2;
+  if (!waveRegion.hidden) {
+    const [start, end] = all[chosen];
+    waveRegion.style.left = `${(start / duration) * 100}%`;
+    waveRegion.style.width = `${((end - start) / duration) * 100}%`;
+  }
+}
+
+async function loadAttacks(path) {
+  let seconds;
+  try {
+    seconds = await invoke("attacks", { path });
+  } catch {
+    // Without them the sample is one region: the waveform already told
+    // what went wrong with the file.
+    return;
+  }
+  if (samples[selected]?.path !== path) return;
+  attacks = { path, seconds };
+  drawRegions();
+}
+
+function playRegion(index) {
+  const all = regions();
+  if (all.length === 0) return;
+  const kept = Math.min(Math.max(index, 0), all.length - 1);
+  chosenRegion = { path: samples[selected].path, index: kept };
+  drawRegions();
+  // One region: the sample itself, played as Space would.
+  if (all.length === 1) play();
+  else play(all[kept][0], samples[selected], all[kept][1]);
+}
+
+canvas.addEventListener("click", (event) => {
+  const duration = samples[selected]?.duration_secs;
+  const all = regions();
+  if (all.length === 0) return;
+  const at = (Math.min(Math.max(event.offsetX / canvas.clientWidth, 0), 1) * duration);
+  const index = all.findIndex(([start, end]) => at >= start && at < end);
+  playRegion(index === -1 ? all.length - 1 : index);
+});
+
+// ← / →: the region before or after the chosen one; with none chosen yet,
+// the first one, or the last.
+function stepRegion(direction) {
+  const chosen = chosenIndex();
+  if (chosen === null) playRegion(direction > 0 ? 0 : regions().length - 1);
+  else playRegion(chosen + direction);
+}
+
+// Enter: the chosen region again, or the whole sample when none is.
+function playChosen() {
+  const chosen = chosenIndex();
+  if (chosen === null) play();
+  else playRegion(chosen);
 }
 
 // Each sound played gets a new number: the end of a sound already replaced
@@ -175,14 +245,24 @@ function playOrPause() {
   status.textContent = `${paused ? "⏸" : "▶"} ${name}`;
 }
 
+// A region is playing, rather than the whole sample: the Loop box does not
+// concern it.
+let playingRegion = false;
+// Where the region playing ends, in seconds; `null` for the whole sample.
+let playingEnd = null;
+
 // `start`: where to start, in seconds from the beginning of the sample.
 // `sample`: the current one, or another (Similar's reference, R), whose
 // position is then not drawn over the current one's waveform.
-function play(start = 0, sample = samples[selected]) {
+// `end`: where to stop, a region played alone, once; `null`: the sample's
+// end, or round again with Loop.
+function play(start = 0, sample = samples[selected], end = null) {
   if (!sample) return;
   playId += 1;
   playingPath = sample.path;
   playingSample = sample;
+  playingRegion = end !== null;
+  playingEnd = end;
   previousSpeed = playSpeed();
   paused = false;
   updatePlayButton();
@@ -190,7 +270,8 @@ function play(start = 0, sample = samples[selected]) {
   status.textContent = `▶ ${splitPath(sample.path).name}`;
   const shape = shapeFor(sample);
   const id = playId;
-  invoke("play", { path: sample.path, id, looping: loopBox.checked, start, ...shape }).catch((error) => {
+  const looping = loopBox.checked && !playingRegion;
+  invoke("play", { path: sample.path, id, looping, start, end, ...shape }).catch((error) => {
     // A newer sound may already be playing.
     if (id === playId) showStopped();
     showError(error);
@@ -233,9 +314,11 @@ function movePlayhead() {
     return;
   }
   let seconds = lastPosition.seconds + ((performance.now() - lastPosition.at) / 1000) * playSpeed();
-  seconds = loopBox.checked
-    ? seconds % playheadDuration
-    : Math.min(seconds, playheadDuration);
+  // A region stops at its end: the line, moved on the clock between two
+  // positions, must not run past it.
+  if (playingEnd !== null) seconds = Math.min(seconds, playingEnd);
+  else if (loopBox.checked) seconds %= playheadDuration;
+  else seconds = Math.min(seconds, playheadDuration);
   playhead.style.left = `${(seconds / playheadDuration) * 100}%`;
   requestAnimationFrame(movePlayhead);
 }
@@ -283,7 +366,9 @@ loopBox.addEventListener("change", () => {
   store("loop", loopBox.checked);
   // The sound playing goes on where it is: it goes round at its end, or
   // ends there.
-  if (playingPath !== null) invoke("set_looping", { looping: loopBox.checked }).catch(showError);
+  if (playingPath !== null && !playingRegion) {
+    invoke("set_looping", { looping: loopBox.checked }).catch(showError);
+  }
   loopBox.blur();
 });
 

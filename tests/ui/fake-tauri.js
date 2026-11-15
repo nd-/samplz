@@ -346,6 +346,8 @@
     play: () => null,
     stop: () => null,
     pause: () => null,
+    // `__attacksFor(path)`: where a test puts a sample's attacks, in seconds.
+    attacks: ({ path }) => window.__attacksFor?.(path) ?? [],
     set_looping: () => null,
     set_volume: () => null,
     set_playback: () => null,

@@ -12,4 +12,4 @@ invoke("sound_types")
 loadCollections();
 loadColors();
 loadTagList();
-offerSpliceFolders();
+offerSampleFolders();

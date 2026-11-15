@@ -380,7 +380,7 @@ td.distance.reference {
 /* The windows stand apart from the page behind: a light veil over it, and
    a border drawn from the text's colour, light on the dark themes and still
    seen on the light ones (`--border` was lost against the background). */
-#folders, #settings, #convert {
+#folders, #settings, #convert, #found-folders {
 	width: min(40rem, 90vw);
 	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
 	border-radius: 6px;
@@ -392,7 +392,7 @@ dialog::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 
-#folders h2 {
+#folders h2, #found-folders h2 {
 	margin-top: 0;
 	font-size: 1.1rem;
 }
@@ -417,6 +417,46 @@ dialog::backdrop {
 
 #folder-list .count, #folders .hint, .missing {
 	color: var(--muted);
+}
+
+#folders .dialog-buttons {
+	align-items: center;
+}
+
+#detect-result {
+	flex: 1;
+	margin: 0;
+}
+
+/* Each folder found: its box, the app in bold, the path under it. */
+#found-list {
+	list-style: none;
+	padding: 0;
+	display: grid;
+	gap: var(--space-4);
+}
+
+#found-list label {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0 var(--space-6);
+	align-items: baseline;
+}
+
+#found-list .path {
+	grid-column: 2;
+	overflow-wrap: anywhere;
+	color: var(--muted);
+}
+
+#found-folders .hint {
+	font-size: 0.9em;
+	color: var(--muted);
+}
+
+#found-add {
+	font-weight: 600;
+	box-shadow: inset 0 0 0 1px var(--wave);
 }
 
 /* Collections on the left, the waveform, tags and list on the right. The

@@ -567,36 +567,149 @@ pub fn similar(
         .collect())
 }
 
-/// The folders where Splice keeps the sounds it downloads, those present
-/// on this computer. Splice documents its folder as `~/Splice` on the Mac
-/// and in the user's folder on Windows, the sounds inside; its plugin keeps
-/// its own elsewhere (`~/Library/Splice/Plug-in/samples` on the Mac,
-/// `AppData/Roaming/Splice/Plug-in/samples` on Windows). There is no Splice
-/// for Linux: none is found there, unless copied by hand.
-pub fn splice_folders() -> Vec<PathBuf> {
-    let home = dirs::home_dir();
-    let mut candidates = Vec::new();
-    if let Some(home) = &home {
-        candidates.push(home.join("Splice").join("sounds"));
-        candidates.push(home.join("Splice"));
-        candidates.push(home.join("Library/Splice/Plug-in/samples"));
-    }
-    if let Some(documents) = dirs::document_dir() {
-        candidates.push(documents.join("Splice").join("sounds"));
-        candidates.push(documents.join("Splice"));
-    }
-    if let Some(config) = dirs::config_dir() {
-        candidates.push(config.join("Splice/Plug-in/samples"));
-    }
-    let mut found: Vec<PathBuf> = Vec::new();
-    for candidate in candidates {
-        // `~/Splice/sounds` rather than `~/Splice` when both are there: the
-        // latter also holds presets and projects.
-        if candidate.is_dir() && !found.iter().any(|kept| kept.starts_with(&candidate)) {
-            found.push(dunce::canonicalize(&candidate).unwrap_or(candidate));
+/// A folder where an app keeps its sounds, found on this computer: what the
+/// app offers to add to the library.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct SampleFolder {
+    /// The app, as shown to the user: "Splice", "Ableton Live"…
+    pub source: &'static str,
+    pub path: PathBuf,
+}
+
+/// The folders where sample apps and DAWs keep their sounds, those present
+/// on this computer: Splice, Ableton Live, Apple Loops, Native Instruments,
+/// Akai MPC. Each is where the app puts them by default; one moved
+/// elsewhere is not found.
+pub fn sample_folders() -> Vec<SampleFolder> {
+    sample_folders_among(sample_folder_candidates())
+}
+
+/// The candidates present, in their order: one inside a folder already
+/// kept is left out, so that `~/Splice/sounds` comes before `~/Splice`
+/// (which also holds presets and projects) and `~/Splice` is not offered too.
+fn sample_folders_among(candidates: Vec<(&'static str, PathBuf)>) -> Vec<SampleFolder> {
+    let mut found: Vec<SampleFolder> = Vec::new();
+    for (source, candidate) in candidates {
+        if !candidate.is_dir() {
+            continue;
         }
+        let path = dunce::canonicalize(&candidate).unwrap_or(candidate);
+        if found
+            .iter()
+            .any(|kept| kept.path.starts_with(&path) || path.starts_with(&kept.path))
+        {
+            continue;
+        }
+        found.push(SampleFolder { source, path });
     }
     found
+}
+
+/// The folders of `parent` whose name starts with `prefix`, each followed
+/// by `inside`: an app's folder named after its version ("Ableton Live 12
+/// Suite").
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+fn versioned(parent: &Path, prefix: &str, inside: &str) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(prefix))
+        .map(|entry| entry.path().join(inside))
+        .collect();
+    paths.sort();
+    paths
+}
+
+fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
+    let mut candidates = Vec::new();
+    let home = dirs::home_dir();
+    let documents = dirs::document_dir();
+    // Splice documents its folder as `~/Splice` on the Mac and in the
+    // user's folder on Windows, the sounds inside; its plugin keeps its own
+    // elsewhere. There is no Splice for Linux: none is found there, unless
+    // copied by hand.
+    if let Some(home) = &home {
+        candidates.push(("Splice", home.join("Splice/sounds")));
+        candidates.push(("Splice", home.join("Splice")));
+    }
+    if let Some(documents) = &documents {
+        candidates.push(("Splice", documents.join("Splice/sounds")));
+        candidates.push(("Splice", documents.join("Splice")));
+    }
+    // Ableton Live: the User Library and the packs installed, in the Music
+    // folder on the Mac, in Documents on Windows.
+    for base in [dirs::audio_dir(), documents.clone()].into_iter().flatten() {
+        candidates.push(("Ableton Live", base.join("Ableton/User Library")));
+        candidates.push(("Ableton Live", base.join("Ableton/Factory Packs")));
+    }
+    // Native Instruments: what Maschine and Komplete keep for the user.
+    if let Some(documents) = &documents {
+        candidates.push(("Native Instruments", documents.join("Native Instruments")));
+    }
+    // Akai MPC: the user's MPC folder (samples, expansions).
+    if let Some(documents) = &documents {
+        candidates.push(("Akai MPC", documents.join("MPC")));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = &home {
+            candidates.push(("Splice", home.join("Library/Splice/Plug-in/samples")));
+        }
+        // Live's own library, inside the app.
+        for core in versioned(
+            Path::new("/Applications"),
+            "Ableton Live",
+            "Contents/App-Resources/Core Library",
+        ) {
+            candidates.push(("Ableton Live", core));
+        }
+        candidates.push(("Apple Loops", PathBuf::from("/Library/Audio/Apple Loops")));
+        if let Some(home) = &home {
+            candidates.push(("Apple Loops", home.join("Library/Audio/Apple Loops")));
+        }
+        // Native Access installs the libraries and expansions under
+        // `/Users/Shared`, each named "… Library".
+        if let Ok(entries) = std::fs::read_dir("/Users/Shared") {
+            let mut libraries: Vec<PathBuf> = entries
+                .flatten()
+                .filter(|entry| entry.file_name().to_string_lossy().ends_with(" Library"))
+                .map(|entry| entry.path())
+                .collect();
+            libraries.sort();
+            for library in libraries {
+                candidates.push(("Native Instruments", library));
+            }
+        }
+        candidates.push((
+            "Akai MPC",
+            PathBuf::from("/Library/Application Support/Akai/MPC/Content"),
+        ));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(config) = dirs::config_dir() {
+            candidates.push(("Splice", config.join("Splice/Plug-in/samples")));
+        }
+        for core in versioned(
+            Path::new("C:/ProgramData/Ableton"),
+            "Live",
+            "Resources/Core Library",
+        ) {
+            candidates.push(("Ableton Live", core));
+        }
+        candidates.push((
+            "Native Instruments",
+            PathBuf::from("C:/Users/Public/Documents/Native Instruments"),
+        ));
+        candidates.push(("Akai MPC", PathBuf::from("C:/ProgramData/Akai/MPC/Content")));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // No DAW of the list keeps its sounds elsewhere on Linux.
+    }
+    candidates
 }
 
 /// The tempos a sample's name, ACID chunk and length give (see
@@ -1881,5 +1994,63 @@ mod edge_case_tests {
         assert_eq!(names, ["near.wav", "far.wav"]);
         assert!(ranked.iter().all(|(_, distance)| distance.is_finite()));
         assert!(ranked[0].1 < ranked[1].1);
+    }
+
+    #[test]
+    fn sample_folders_found_in_order_one_inside_another_left_out() {
+        let dir = TempDir::new();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        for folder in ["Splice/sounds", "Ableton/User Library", "MPC"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        let found = sample_folders_among(vec![
+            ("Splice", root.join("Splice/sounds")),
+            // The folder above the one kept: presets and projects too.
+            ("Splice", root.join("Splice")),
+            ("Ableton Live", root.join("Ableton/Factory Packs")),
+            ("Ableton Live", root.join("Ableton/User Library")),
+            ("Akai MPC", root.join("MPC")),
+            // Inside one kept: already offered with it.
+            ("Akai MPC", root.join("MPC")),
+        ]);
+        assert_eq!(
+            found,
+            [
+                SampleFolder {
+                    source: "Splice",
+                    path: root.join("Splice/sounds")
+                },
+                SampleFolder {
+                    source: "Ableton Live",
+                    path: root.join("Ableton/User Library")
+                },
+                SampleFolder {
+                    source: "Akai MPC",
+                    path: root.join("MPC")
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn versioned_folders_each_with_the_folder_inside() {
+        let dir = TempDir::new();
+        for app in [
+            "Ableton Live 11 Suite.app",
+            "Ableton Live 12 Lite.app",
+            "Other.app",
+        ] {
+            fs::create_dir(dir.path().join(app)).unwrap();
+        }
+        let found = versioned(dir.path(), "Ableton Live", "Contents/Core Library");
+        assert_eq!(
+            found,
+            [
+                dir.path()
+                    .join("Ableton Live 11 Suite.app/Contents/Core Library"),
+                dir.path()
+                    .join("Ableton Live 12 Lite.app/Contents/Core Library"),
+            ]
+        );
     }
 }

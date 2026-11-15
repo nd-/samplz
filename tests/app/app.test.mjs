@@ -140,6 +140,29 @@ withApp("Loop switched while a sound plays: it goes on, round again, then ends",
   await app.waitFor('return document.getElementById("play").textContent', "▶", 4_000);
 });
 
+test("a sample app's folder found by Rust is offered at launch, added, and not offered again", async () => {
+  const app = await startApp({ documents: ["MPC"] });
+  try {
+    const open = 'return document.getElementById("found-folders").open';
+    await app.waitFor(open, true);
+    const offered = await app.run(
+      'return [...document.querySelectorAll("#found-list label")].map((label) => label.textContent)',
+    );
+    assert.equal(offered.length, 1);
+    assert.match(offered[0], /^Akai MPC.*\/Documents\/MPC$/);
+    await app.click("#found-add");
+    await app.waitFor("return samples.length", 4);
+    assert.equal(app.cli("folders").length, 2);
+    // Followed now: nothing left to offer.
+    await app.restart();
+    await app.waitFor("return samples.length", 4);
+    assert.equal(await app.run(open), false);
+    assert.deepEqual(await app.run('return invoke("sample_folders")'), []);
+  } finally {
+    await app.close();
+  }
+});
+
 withApp("the rows' columns line up with the header in WebKitGTK", async (app) => {
   // The header is a table of its own: each of its cells must sit right
   // above the cells of the rows (a `<col>` WebKit sized otherwise would

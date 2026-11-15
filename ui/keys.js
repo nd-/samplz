@@ -74,7 +74,7 @@ function isTextEntry(element) {
 document.addEventListener("keydown", (event) => {
   // The folders window has its own keys (Esc closes it, Tab moves between
   // its buttons): the list behind must not react.
-  if (foldersDialog.open || settingsDialog.open || convertDialog.open || picker) return;
+  if (foldersDialog.open || foundDialog.open || settingsDialog.open || convertDialog.open || picker) return;
   // Typing a collection name: Enter creates it (the form's own behaviour),
   // and the list's keys must not react.
   if (event.target === collectionName) return;

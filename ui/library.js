@@ -166,31 +166,74 @@ async function addDroppedFolders(paths) {
   for (const folder of folders) await scanFolder(folder);
 }
 
-// Once, at the first launch where one is there: the Splice folders found and
-// not followed yet are offered. The answer, yes or no, is remembered.
-async function offerSpliceFolders() {
-  try {
-    if (localStorage.getItem("spliceOffered") === "true") return;
-  } catch {
-    return;
-  }
+// The folders where sample apps and DAWs keep their sounds (Splice, Ableton
+// Live, Apple Loops, Native Instruments, Akai MPC), found on this computer
+// and not followed yet, offered in a window, each with its box. At launch,
+// those left unticked once (or the window closed) are not offered again;
+// Folders… › Detect sample folders offers them all again.
+const foundDialog = document.getElementById("found-folders");
+const foundList = document.getElementById("found-list");
+
+// Returns the number of folders offered.
+async function offerSampleFolders(again = false) {
   let found;
   try {
-    found = await invoke("splice_folders");
+    found = await invoke("sample_folders");
   } catch (error) {
     showError(error);
-    return;
+    return 0;
   }
-  if (found.length === 0) return;
-  store("spliceOffered", true);
-  for (const folder of found) {
-    const add = await window.__TAURI__.dialog.ask(
-      `samplr found the folder where Splice keeps your sounds:\n${folder}\n\nAdd it to the library? Its samples stay where they are. The tempo, key and tags Splice shows stay in the Splice app: samplr works them out from the names.`,
-      { title: "Splice folder", kind: "info", okLabel: "Add", cancelLabel: "Not now" },
-    );
-    if (add) await scanFolder(folder);
-  }
+  const declined = storedJson("declinedFolders", []);
+  if (!again) found = found.filter((folder) => !declined.includes(folder.path));
+  if (found.length === 0) return 0;
+  foundList.replaceChildren(
+    ...found.map((folder) => {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = true;
+      box.value = folder.path;
+      const source = document.createElement("strong");
+      source.textContent = folder.source;
+      const path = document.createElement("span");
+      path.className = "path";
+      path.textContent = folder.path;
+      label.append(box, source, path);
+      item.append(label);
+      return item;
+    }),
+  );
+  foundDialog.returnValue = "";
+  foundDialog.showModal();
+  const answer = await new Promise((resolve) =>
+    foundDialog.addEventListener("close", () => resolve(foundDialog.returnValue), { once: true }),
+  );
+  const boxes = [...foundList.querySelectorAll("input")];
+  const chosen = answer === "add" ? boxes.filter((box) => box.checked).map((box) => box.value) : [];
+  const refused = boxes.map((box) => box.value).filter((path) => !chosen.includes(path));
+  store("declinedFolders", JSON.stringify([...new Set([...declined.filter((path) => !chosen.includes(path)), ...refused])]));
+  for (const folder of chosen) await scanFolder(folder);
+  return found.length;
 }
+
+document.getElementById("found-add").addEventListener("click", (event) => {
+  // Nothing ticked: as "Not now".
+  if (!foundList.querySelector("input:checked")) {
+    event.preventDefault();
+    foundDialog.close("cancel");
+  }
+});
+
+closeOnPressOutside(foundDialog);
+
+const detectResult = document.getElementById("detect-result");
+document.getElementById("detect-folders").addEventListener("click", async () => {
+  detectResult.textContent = "";
+  const offered = await offerSampleFolders(true);
+  if (offered === 0) detectResult.textContent = "No other sample folder found.";
+  else if (foldersDialog.open) await showFolders();
+});
 
 // The scanned folders, each with the number of samples it holds and a button
 // to remove it from the library.

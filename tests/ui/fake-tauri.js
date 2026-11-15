@@ -7,8 +7,8 @@
 // `window.__emit(name, payload)` sends an event as Rust would, and
 // `window.__answer` is what `dialog.ask` answers (true by default), each
 // question kept in `window.__asked`; `window.__chosenFolder` is what the
-// folder chooser gives (`null`: cancelled), `window.__splice` the Splice
-// folders found, `window.__ffmpeg` whether ffmpeg is installed,
+// folder chooser gives (`null`: cancelled), `window.__sampleFolders` the
+// folders of sample apps found (`{ source, path }`), `window.__ffmpeg` whether ffmpeg is installed,
 // `window.__unreadable` the paths whose file cannot be read.
 // `window.__drags` keeps each drag started towards another app, and
 // `window.__dragDrop(payload)` plays a drag over the window as Tauri
@@ -236,7 +236,9 @@
       return null;
     },
     tags: () => tagCounts(),
-    splice_folders: () => window.__splice,
+    // Those already followed left out, as Rust does.
+    sample_folders: () =>
+      window.__sampleFolders.filter((found) => !folders.some((f) => found.path.startsWith(f.path))),
     library_problems: () => window.__problems.splice(0),
     ffmpeg_available: () => window.__ffmpeg,
     reveal: () => null,
@@ -483,7 +485,7 @@
   window.__drags = [];
   let dragDrop = () => {};
   window.__dragDrop = (payload) => dragDrop({ payload });
-  window.__splice = [];
+  window.__sampleFolders = [];
   window.__emit = (name, payload) => {
     for (const handler of listeners.get(name) ?? []) handler({ event: name, payload });
   };

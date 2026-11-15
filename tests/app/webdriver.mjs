@@ -40,8 +40,10 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /// An app of its own: three samples scanned into a throwaway database, the
 /// app started through tauri-driver. `close()` stops everything and deletes
-/// the folder.
-export async function startApp() {
+/// the folder. `documents`: folders of the user's Documents, each holding a
+/// sample, Documents itself being a folder of the test (`user-dirs.dirs` in
+/// the test's `XDG_CONFIG_HOME`): what a sample app would have left there.
+export async function startApp({ documents = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "samplr-app-"));
   const samples = join(dir, "samples");
   mkdirSync(samples);
@@ -55,6 +57,17 @@ export async function startApp() {
     XDG_DATA_HOME: join(dir, "data"),
   };
   execFileSync(cliBinary, ["scan", samples], { env, stdio: "ignore" });
+  if (documents.length > 0) {
+    mkdirSync(env.XDG_CONFIG_HOME, { recursive: true });
+    writeFileSync(
+      join(env.XDG_CONFIG_HOME, "user-dirs.dirs"),
+      `XDG_DOCUMENTS_DIR="${join(dir, "Documents")}"\n`,
+    );
+    for (const folder of documents) {
+      mkdirSync(join(dir, "Documents", folder), { recursive: true });
+      writeWav(join(dir, "Documents", folder, "Hit 03.wav"), 0.5);
+    }
+  }
 
   const driver = spawn("tauri-driver", ["--port", String(port)], { env, stdio: "ignore" });
   let session = null;
@@ -169,7 +182,11 @@ export async function startApp() {
       capabilities: { alwaysMatch: { "tauri:options": { application: appBinary } } },
     });
     session = created.sessionId;
-    await app.waitFor('return document.getElementById("status").textContent', "3 sample(s)");
+    // The library listed: three samples, more once a test has added some.
+    await app.waitFor(
+      'return /^\\d+ sample\\(s\\)$/.test(document.getElementById("status").textContent)',
+      true,
+    );
     await app.settled();
   }
 

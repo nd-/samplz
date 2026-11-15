@@ -1,5 +1,5 @@
 // The folders of the library: the Folders window, removing a folder,
-// adding one with "+ Folder", and the Splice folders offered once.
+// adding one with "+ Folder", and the folders of sample apps offered.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
 openFakeLibrary();
@@ -87,20 +87,86 @@ test("a folder chooser cancelled scans nothing", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
 });
 
-test("the Splice folder is offered once, at the first launch where one is there", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    window.__splice = ["/home/me/Splice/sounds"];
-  });
-  await page.reload();
-  await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
-  expect(await asked(page)).toHaveLength(1);
-  expect((await asked(page))[0]).toContain("/home/me/Splice/sounds");
-  expect((await calls(page, "add_folder")).at(-1).folder).toBe("/home/me/Splice/sounds");
+const SPLICE = { source: "Splice", path: "/home/me/Splice/sounds" };
+const ABLETON = { source: "Ableton Live", path: "/home/me/Music/Ableton/User Library" };
+const found = (page) => page.locator("#found-folders");
+const foundBox = (page, path) => found(page).locator("label").filter({ hasText: path }).locator("input");
+const declined = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("declinedFolders")));
 
-  // Asked once, whatever the answer.
+async function launchWith(page, sampleFolders, refused) {
+  await page.addInitScript(
+    ([sampleFolders, refused]) => {
+      window.__sampleFolders = sampleFolders;
+      // Once: the script runs again at each reload, and must leave what the
+      // page stored since.
+      if (refused && localStorage.getItem("declinedFolders") === null) {
+        localStorage.setItem("declinedFolders", JSON.stringify(refused));
+      }
+    },
+    [sampleFolders, refused],
+  );
+  await page.reload();
+}
+
+test("at launch, the sample folders found are offered, each with its box, all ticked", async ({ page }) => {
+  await launchWith(page, [SPLICE, ABLETON]);
+  await expect(found(page)).toBeVisible();
+  await expect(found(page).locator("li")).toHaveCount(2);
+  await expect(found(page).locator("li").first()).toContainText("Splice");
+  await expect(foundBox(page, SPLICE.path)).toBeChecked();
+  await expect(foundBox(page, ABLETON.path)).toBeChecked();
+  await foundBox(page, ABLETON.path).uncheck();
+  await page.locator("#found-add").click();
+  await expect(found(page)).toBeHidden();
+  await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
+  expect((await calls(page, "add_folder")).map((call) => call.folder)).toEqual([SPLICE.path]);
+  expect(await declined(page)).toEqual([ABLETON.path]);
+});
+
+test("a folder refused is not offered again at launch, nor are the others after Not now", async ({ page }) => {
+  await launchWith(page, [SPLICE, ABLETON], [ABLETON.path]);
+  await expect(found(page).locator("li")).toHaveCount(1);
+  await found(page).locator(".dialog-buttons button", { hasText: "Not now" }).click();
+  await expect(found(page)).toBeHidden();
+  expect(await calls(page, "add_folder")).toHaveLength(0);
+  expect(await declined(page)).toEqual([ABLETON.path, SPLICE.path]);
+  // Nothing left to offer: no window at the next launch.
   await page.reload();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
-  expect(await asked(page)).toHaveLength(0);
+  await expect(found(page)).toBeHidden();
+});
+
+test("Detect sample folders offers again the folders refused, then lists the one added", async ({ page }) => {
+  await launchWith(page, [SPLICE, ABLETON], [SPLICE.path, ABLETON.path]);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await expect(found(page)).toBeHidden();
+  await openFolders(page);
+  await page.locator("#detect-folders").click();
+  await expect(found(page).locator("li")).toHaveCount(2);
+  await foundBox(page, SPLICE.path).uncheck();
+  await page.locator("#found-add").click();
+  await expect(folder(page, ABLETON.path)).toBeVisible();
+  // Added: no longer refused, nor offered.
+  expect(await declined(page)).toEqual([SPLICE.path]);
+  await page.locator("#detect-folders").click();
+  await expect(found(page).locator("li")).toHaveCount(1);
+  await found(page).locator(".close").click();
+  await expect(found(page)).toBeHidden();
+  await expect(dialog(page)).toBeVisible();
+});
+
+test("Detect sample folders says when there is none", async ({ page }) => {
+  await openFolders(page);
+  await page.locator("#detect-folders").click();
+  await expect(page.locator("#detect-result")).toHaveText("No other sample folder found.");
+  await expect(found(page)).toBeHidden();
+});
+
+test("nothing ticked, Add is as Not now", async ({ page }) => {
+  await launchWith(page, [SPLICE]);
+  await foundBox(page, SPLICE.path).uncheck();
+  await page.locator("#found-add").click();
+  await expect(found(page)).toBeHidden();
+  expect(await calls(page, "add_folder")).toHaveLength(0);
+  expect(await declined(page)).toEqual([SPLICE.path]);
 });

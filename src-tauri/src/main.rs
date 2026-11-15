@@ -661,15 +661,16 @@ struct Added {
     unreadable: usize,
 }
 
-/// The Splice folders found on this computer and not followed yet, to offer
-/// adding them (see `samplr::splice_folders`).
+/// The folders where sample apps and DAWs keep their sounds, found on this
+/// computer and not followed yet, to offer adding them (see
+/// `samplr::sample_folders`).
 #[tauri::command(async)]
-fn splice_folders() -> Result<Vec<PathBuf>, String> {
+fn sample_folders() -> Result<Vec<samplr::SampleFolder>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let scanned = db::folders(&db).map_err(|e| e.to_string())?;
-    Ok(samplr::splice_folders()
+    Ok(samplr::sample_folders()
         .into_iter()
-        .filter(|found| !scanned.iter().any(|folder| found.starts_with(folder)))
+        .filter(|found| !scanned.iter().any(|folder| found.path.starts_with(folder)))
         .collect())
 }
 
@@ -1033,7 +1034,7 @@ fn main() {
             set_loop,
             set_looping,
             detect_tempo,
-            splice_folders,
+            sample_folders,
             tempo_methods,
             set_sound_type,
             sound_types,

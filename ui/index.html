@@ -119,6 +119,25 @@
     </div>
     <ul id="folder-list"></ul>
     <p class="hint">Removing a folder takes its samples out of the list. Their tags are kept, and come back if the folder is added again. The audio files are not touched.</p>
+    <div class="dialog-buttons">
+      <span id="detect-result" class="hint" role="status"></span>
+      <button id="detect-folders" type="button" title="Splice, Ableton Live, Apple Loops, Native Instruments, Akai MPC: the folders where they keep their sounds">Detect sample folders</button>
+    </div>
+  </dialog>
+  <dialog id="found-folders">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2>Sample folders found</h2>
+        <button class="close" value="cancel" title="Not now (Esc)" aria-label="Not now">×</button>
+      </div>
+      <p>samplr found the folders where these apps keep their sounds. Add the ones you want to the library: their samples stay where they are.</p>
+      <ul id="found-list"></ul>
+      <p class="hint">The tempo, key and tags Splice shows stay in the Splice app: samplr works them out from the names. A folder left unticked is not offered again at the next launch; Folders… › Detect sample folders offers it again.</p>
+      <div class="dialog-buttons">
+        <button value="cancel">Not now</button>
+        <button id="found-add" value="add" autofocus>Add</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="convert">
     <form id="convert-form" method="dialog">

@@ -236,12 +236,9 @@ const loopBox = document.getElementById("loop");
 loopBox.checked = stored("loop") === "true";
 loopBox.addEventListener("change", () => {
   store("loop", loopBox.checked);
-  // A sound already playing cannot change mode: the selected one starts
-  // again in the new mode; another one, no longer selected, stops.
-  if (playingPath !== null) {
-    if (playingPath === samples[selected]?.path) play();
-    else stop();
-  }
+  // The sound playing goes on where it is: it goes round at its end, or
+  // ends there.
+  if (playingPath !== null) invoke("set_looping", { looping: loopBox.checked }).catch(showError);
   loopBox.blur();
 });
 

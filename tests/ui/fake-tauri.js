@@ -334,6 +334,7 @@
     play: () => null,
     stop: () => null,
     pause: () => null,
+    set_looping: () => null,
     set_volume: () => null,
     set_playback: () => null,
     // The collections holding every one of the samples.

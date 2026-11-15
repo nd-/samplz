@@ -6,11 +6,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod library;
+mod looping;
 mod stretch;
 
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -26,12 +28,12 @@ use library::Library;
 
 /// What the audio thread is asked to do.
 enum AudioRequest {
-    /// A sound played once or in a loop: two different decoder types, hence
-    /// the `Box<dyn Source>`, which holds either. `id` is chosen by the page
-    /// and sent back when the sound ends.
+    /// A sound played once or in a loop. `id` is chosen by the page and sent
+    /// back when the sound ends.
     Play {
         sound: Box<dyn Source + Send>,
         id: u32,
+        looping: bool,
         /// Where to start, in seconds from the beginning.
         start: f64,
         /// Sent with the sound, so that it starts already shaped.
@@ -40,6 +42,8 @@ enum AudioRequest {
     Stop,
     /// Pauses (`true`) or resumes the sound playing, where it was.
     Pause(bool),
+    /// The sound playing goes round at its end (`true`) or ends there.
+    Looping(bool),
     /// 0.0 is silence, 1.0 the file's own level.
     Volume(rodio::Float),
     Shape(Playback),
@@ -616,7 +620,7 @@ fn file_info(path: PathBuf) -> Result<FileInfo, String> {
 }
 
 /// The `playback-position` event: where the sound `id` is, in seconds of the
-/// file whatever the speed (a loop keeps counting from its first start).
+/// file whatever the speed (a loop back to zero at each round).
 #[derive(Serialize, Clone)]
 struct Position {
     id: u32,
@@ -802,28 +806,25 @@ fn play(
     // unreadable file is reported to the page.
     let error = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     let file = File::open(&path).map_err(|e| error(&e))?;
-    let sound: Box<dyn Source + Send> = if looping {
-        // Goes back to the start of the file at each end, without loading the
-        // whole sound into memory. Same settings as `Decoder::try_from(file)`.
-        let length = file.metadata().map_err(|e| error(&e))?.len();
-        let decoder = samplr::unless_it_panics(|| {
-            Ok(Decoder::builder()
-                .with_data(BufReader::new(file))
-                .with_byte_len(length)
-                .with_seekable(true)
-                .build_looped()?)
-        })
-        .map_err(|e| error(&e))?;
-        Box::new(decoder)
-    } else {
-        Box::new(samplr::unless_it_panics(|| Ok(Decoder::try_from(file)?)).map_err(|e| error(&e))?)
-    };
+    // Seekable, so that a loop goes back to the start of the file at each
+    // end, without loading the whole sound into memory. Same settings as
+    // `Decoder::try_from(file)`.
+    let length = file.metadata().map_err(|e| error(&e))?.len();
+    let decoder = samplr::unless_it_panics(|| {
+        Ok(Decoder::builder()
+            .with_data(BufReader::new(file))
+            .with_byte_len(length)
+            .with_seekable(true)
+            .build()?)
+    })
+    .map_err(|e| error(&e))?;
     let shape = Playback::new(speed, tempo, semitones);
     send(
         &audio,
         AudioRequest::Play {
-            sound,
+            sound: Box::new(decoder),
             id,
+            looping,
             start,
             shape,
         },
@@ -838,6 +839,13 @@ fn stop(audio: State<Audio>) -> Result<(), String> {
 #[tauri::command]
 fn pause(paused: bool, audio: State<Audio>) -> Result<(), String> {
     send(&audio, AudioRequest::Pause(paused))
+}
+
+/// "Play loop" switched: the sound playing goes on where it is, then goes
+/// round at its end or ends there.
+#[tauri::command]
+fn set_looping(looping: bool, audio: State<Audio>) -> Result<(), String> {
+    send(&audio, AudioRequest::Looping(looping))
 }
 
 /// Sets the preview volume, from 0.0 (silence) to 1.0 (the file's own level),
@@ -893,6 +901,8 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
     // time played, which no longer matches the file once the speed changes
     // during the sound: the position is tracked under the speed instead.
     let mut position = Arc::new(Mutex::new(Duration::ZERO));
+    // Read by the sound playing at its end: round again, or end.
+    let mut looping = Arc::new(AtomicBool::new(false));
     loop {
         // Waits for a request, but no more than 100 ms, to report the
         // position of the sound playing and notice its end.
@@ -900,6 +910,7 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
             Ok(AudioRequest::Play {
                 sound,
                 id,
+                looping: loops,
                 start,
                 shape: playback,
             }) => {
@@ -909,10 +920,12 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 player.set_speed(playback.speed);
                 position = Arc::new(Mutex::new(Duration::ZERO));
                 let shared = Arc::clone(&position);
-                let tracked = sound
-                    .track_position()
+                looping = Arc::new(AtomicBool::new(loops));
+                // The position inside the loop: seeking back to the start
+                // at each round brings it back to zero.
+                let tracked = looping::Looping::new(sound.track_position(), Arc::clone(&looping))
                     .periodic_access(Duration::from_millis(20), move |source| {
-                        *shared.lock().unwrap() = source.get_pos()
+                        *shared.lock().unwrap() = source.inner().get_pos()
                     });
                 player.append(stretch::Stretched::new(
                     Box::new(tracked),
@@ -941,6 +954,7 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                     }
                 }
             }
+            Ok(AudioRequest::Looping(loops)) => looping.store(loops, Ordering::Relaxed),
             Ok(AudioRequest::Volume(new_volume)) => {
                 volume = new_volume;
                 if let Some(player) = &current {
@@ -1017,6 +1031,7 @@ fn main() {
             set_tempo,
             set_key,
             set_loop,
+            set_looping,
             detect_tempo,
             splice_folders,
             tempo_methods,

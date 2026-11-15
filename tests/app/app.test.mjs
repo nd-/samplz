@@ -121,6 +121,25 @@ withApp("a sample played reaches its end through the audio thread", async (app) 
   assert.equal(await app.run(statusText), "3 sample(s)");
 });
 
+withApp("Loop switched while a sound plays: it goes on, round again, then ends", async (app) => {
+  await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
+  const seconds = "(lastPosition?.seconds ?? 0)";
+  // The bass loop's two seconds, played once.
+  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.waitFor(`return ${seconds} > 0.5`, true);
+  await app.click("#loop");
+  // Not started again: the position goes on from where it was.
+  const after = await app.run(`return ${seconds}`);
+  assert.ok(after > 0.5, `at ${after} s`);
+  await app.waitFor(`return ${seconds} > 1.5`, true);
+  // Round again past its end, the position back at the start.
+  await app.waitFor(`return ${seconds} < 1`, true, 3_000);
+  assert.equal(await app.run('return document.getElementById("play").textContent'), "⏸");
+  // Unchecked: the round playing ends, and so does the sound.
+  await app.click("#loop");
+  await app.waitFor('return document.getElementById("play").textContent', "▶", 4_000);
+});
+
 withApp("the rows' columns line up with the header in WebKitGTK", async (app) => {
   // The header is a table of its own: each of its cells must sit right
   // above the cells of the rows (a `<col>` WebKit sized otherwise would

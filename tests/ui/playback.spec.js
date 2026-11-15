@@ -87,11 +87,19 @@ test("with nothing playing, Space and Enter play the selection", async ({ page }
   expect(await calls(page, "play")).toHaveLength(2);
 });
 
-test("L plays the sound again as a loop, and is remembered", async ({ page }) => {
+test("L makes the sound playing a loop without starting it again, and is remembered", async ({ page }) => {
   await name(page, KICK).click();
   expect((await lastPlay(page)).looping).toBe(false);
   await page.keyboard.press("l");
   await expect(page.locator("#loop")).toBeChecked();
+  expect(await calls(page, "play")).toHaveLength(1);
+  expect(await calls(page, "set_looping")).toEqual([{ looping: true }]);
+  await page.keyboard.press("l");
+  expect(await calls(page, "set_looping")).toEqual([{ looping: true }, { looping: false }]);
+  await expect(page.locator("#play")).toHaveText("⏸");
+  // The next sound starts in the box's mode.
+  await page.keyboard.press("l");
+  await page.keyboard.press("ArrowDown");
   expect((await lastPlay(page)).looping).toBe(true);
 
   await page.reload();

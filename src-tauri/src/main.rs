@@ -669,6 +669,14 @@ fn splice_folders() -> Result<Vec<PathBuf>, String> {
         .collect())
 }
 
+/// The folders among paths dropped on the window: folders from a file
+/// manager are added to the library, files (rows of the list dragged back
+/// onto it among them) are not.
+#[tauri::command]
+fn folders_among(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    paths.into_iter().filter(|path| path.is_dir()).collect()
+}
+
 /// Adds a folder of samples, like `samplr scan`, and follows it from then
 /// on. A big folder takes a while: `(async)` keeps the window responsive
 /// meanwhile, and the page receives `scan-progress` events with the number of
@@ -1001,6 +1009,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             search,
             similar,
+            folders_among,
             waveform,
             add_tags,
             remove_tag,
@@ -1052,6 +1061,18 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_folders_dropped_are_kept() {
+        let dir = std::env::temp_dir().join(format!("samplr-drop-{}", std::process::id()));
+        let (folder, file) = (dir.join("Drums"), dir.join("kick.wav"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(&file, b"").unwrap();
+        let gone = dir.join("gone");
+        let kept = folders_among(vec![file, folder.clone(), gone]);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(kept, [folder]);
+    }
 
     #[cfg(all(unix, not(target_os = "macos")))]
     #[test]

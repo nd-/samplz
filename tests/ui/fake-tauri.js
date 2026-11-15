@@ -302,6 +302,8 @@
       return leaving.length;
     },
     // Three new samples, the progress told as a scan does.
+    // In the fake, a path without an extension is a folder.
+    folders_among: ({ paths }) => paths.filter((path) => !/\.[^/]+$/.test(path)),
     add_folder: ({ folder }) => {
       folders.push({ path: folder, found: true });
       for (let i = 1; i <= 3; i++) {

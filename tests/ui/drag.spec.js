@@ -107,3 +107,52 @@ test("a drop elsewhere than on a collection adds nothing", async ({ page }) => {
   ]);
   expect(await calls(page, "add_to_collection")).toHaveLength(0);
 });
+
+test("a folder dropped on the list is added to the library, the list outlined meanwhile", async ({ page }) => {
+  const list = page.locator("#list");
+  const paths = ["/elsewhere/New pack"];
+  await dragOver(page, "enter", list, paths);
+  await dragOver(page, "over", list, paths);
+  await expect(list).toHaveClass(/folder-drop/);
+  await dragOver(page, "drop", list, paths);
+  await expect(list).not.toHaveClass(/folder-drop/);
+  await expect.poll(() => calls(page, "add_folder")).toEqual([{ folder: "/elsewhere/New pack" }]);
+  await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
+});
+
+test("files dropped on the list are left alone, rows of the list among them", async ({ page }) => {
+  const list = page.locator("#list");
+  const paths = ["/lib/Drums/Kick 1.wav", "/elsewhere/kick.wav"];
+  await dragOver(page, "enter", list, paths);
+  await dragOver(page, "over", list, paths);
+  await expect.poll(() => calls(page, "folders_among")).toHaveLength(1);
+  await expect(list).not.toHaveClass(/folder-drop/);
+  await dragOver(page, "drop", list, paths);
+  await expect.poll(() => calls(page, "folders_among")).toHaveLength(2);
+  expect(await calls(page, "add_folder")).toEqual([]);
+});
+
+test("a folder dropped on a collection is not added to the library", async ({ page }) => {
+  const item = await createCollection(page, "packs");
+  const paths = ["/elsewhere/New pack"];
+  await dragOver(page, "enter", item, paths);
+  await dragOver(page, "over", item, paths);
+  await expect(page.locator("#list")).not.toHaveClass(/folder-drop/);
+  await dragOver(page, "drop", item, paths);
+  await expect.poll(() => calls(page, "add_to_collection")).toHaveLength(1);
+  expect(await calls(page, "add_folder")).toEqual([]);
+});
+
+test("a folder dropped while another is scanned waits to be dropped again", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__delay = (command) => (command === "add_folder" ? 500 : 0);
+  });
+  const list = page.locator("#list");
+  await dragOver(page, "drop", list, ["/elsewhere/First"]);
+  await expect.poll(() => calls(page, "add_folder")).toHaveLength(1);
+  await dragOver(page, "drop", list, ["/elsewhere/Second"]);
+  await expect(page.locator("#error-box")).toContainText("/elsewhere/First is still being scanned");
+  await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
+  expect(await calls(page, "add_folder")).toEqual([{ folder: "/elsewhere/First" }]);
+  await page.locator("#error-close").click();
+});

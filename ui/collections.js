@@ -412,18 +412,25 @@ function setDropTarget(item) {
   dropTarget?.classList.add("drop-target");
 }
 
+// Elsewhere on the window, folders from a file manager are added to the
+// library, the list outlined while they are over it (`library.js`).
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent((event) => {
   const { type } = event.payload;
+  if (type === "enter") draggingFolders(event.payload.paths);
   if (type === "leave") {
     setDropTarget(null);
+    showFolderDrop(false);
     return;
   }
   const item = collectionUnder(event.payload.position);
   if (type !== "drop") {
     setDropTarget(item);
+    showFolderDrop(item === null);
     return;
   }
   setDropTarget(null);
+  showFolderDrop(false);
   const collection = collections.find((c) => String(c.id) === item?.dataset.id);
   if (collection) addToCollection(collection, event.payload.paths);
+  else if (item === null) addDroppedFolders(event.payload.paths);
 });

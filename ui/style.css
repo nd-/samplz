@@ -602,6 +602,12 @@ td.distance.reference {
 	background: var(--selected);
 }
 
+/* Folders from a file manager over the list: dropped, they are added. */
+#list.folder-drop {
+	outline: 2px solid var(--signal);
+	outline-offset: -2px;
+}
+
 /* The collection under the cursor while dragging samples. */
 #collection-list li.drop-target {
 	outline: 2px solid var(--signal);

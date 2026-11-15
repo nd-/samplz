@@ -117,6 +117,41 @@ async function scanFolder(folder) {
 
 addFolderButton.addEventListener("click", addFolder);
 
+// Folders dropped on the window (not on a collection) are added like those
+// chosen with "+ Folder". Whether a path is a folder only Rust can tell: it
+// is asked when the drag comes in, to outline the list, and again at the
+// drop. Files dropped there, rows of the list among them, are left alone.
+let foldersDragged = false;
+
+async function draggingFolders(paths) {
+  foldersDragged = false;
+  try {
+    foldersDragged = (await invoke("folders_among", { paths })).length > 0;
+  } catch {
+    // No outline: the drop still asks.
+  }
+}
+
+function showFolderDrop(on) {
+  listBox.classList.toggle("folder-drop", on && foldersDragged);
+}
+
+async function addDroppedFolders(paths) {
+  let folders;
+  try {
+    folders = await invoke("folders_among", { paths });
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  if (folders.length === 0) return;
+  if (scanning !== null) {
+    showError(`${scanning} is still being scanned: drop the folder again once it is done.`);
+    return;
+  }
+  for (const folder of folders) await scanFolder(folder);
+}
+
 // Once, at the first launch where one is there: the Splice folders found and
 // not followed yet are offered. The answer, yes or no, is remembered.
 async function offerSpliceFolders() {

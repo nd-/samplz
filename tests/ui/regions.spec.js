@@ -125,3 +125,100 @@ test("in a text box or on a slider, the arrows are their own", async ({ page }) 
   await page.keyboard.press("ArrowLeft");
   expect(await calls(page, "play")).toHaveLength(played);
 });
+
+// Presses the waveform at `from` of its width, moves to each of `to`, and
+// releases there unless `hold`.
+async function dragAlong(page, from, to, { hold = false } = {}) {
+  const box = await page.locator("#wave").boundingBox();
+  const at = (fraction) => [box.x + box.width * fraction, box.y + box.height / 2];
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  for (const fraction of to) await page.mouse.move(...at(fraction), { steps: 3 });
+  if (!hold) await page.mouse.up();
+}
+
+test("pressed and dragged along, the regions next to it are chosen, and play on release", async ({ page }) => {
+  await dragAlong(page, 0.3, [0.6], { hold: true });
+  // Lit as the pointer goes, nothing played before the release.
+  expect(await lit(page)).toEqual([0.25, 0.75]);
+  expect(await calls(page, "play")).toHaveLength(0);
+  await page.mouse.up();
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5, looping: false });
+
+  // From a region not chosen, back the other way and past the start of the
+  // waveform: down to the first one.
+  await dragAlong(page, 0.9, [0.1, -0.2]);
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 2 });
+  expect(await lit(page)).toEqual([0, 1]);
+
+  // Enter plays the same regions again.
+  await page.keyboard.press("Enter");
+  expect(await calls(page, "play")).toHaveLength(3);
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 2 });
+});
+
+test("Shift+click chooses up to the region clicked; ← and → leave from the ends", async ({ page }) => {
+  await clickAt(page, 0.3);
+  const box = await page.locator("#wave").boundingBox();
+  await page.locator("#wave").click({ position: { x: box.width * 0.9, y: 10 }, modifiers: ["Shift"] });
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 2 });
+  await page.locator("#wave").click({ position: { x: box.width * 0.1, y: 10 }, modifiers: ["Shift"] });
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 1 });
+  // → : the region after the last one chosen, alone.
+  await page.keyboard.press("ArrowRight");
+  expect(await lastPlay(page)).toMatchObject({ start: 1, end: 1.5 });
+  await dragAlong(page, 0.3, [0.6]);
+  await page.keyboard.press("ArrowLeft");
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 0.5 });
+});
+
+test("a click on one of several regions chosen keeps that one alone", async ({ page }) => {
+  await dragAlong(page, 0.1, [0.9]);
+  expect(await lit(page)).toEqual([0, 1]);
+  await clickAt(page, 0.6);
+  expect(await lastPlay(page)).toMatchObject({ start: 1, end: 1.5 });
+  expect(await lit(page)).toEqual([0.5, 0.75]);
+});
+
+test("the regions chosen, dragged out of the waveform, go to another app as a file of their own", async ({ page }) => {
+  await dragAlong(page, 0.3, [0.6]);
+  const played = (await calls(page, "play")).length;
+  // Pressed on the regions chosen, then out by the top of the waveform.
+  const box = await page.locator("#wave").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height / 2, { steps: 2 });
+  // Still over the waveform: nothing dragged yet, the regions as they were.
+  expect(await page.evaluate(() => window.__drags.length)).toBe(0);
+  expect(await lit(page)).toEqual([0.25, 0.75]);
+  await page.mouse.move(box.x + box.width * 0.45, box.y - 60, { steps: 3 });
+  await expect.poll(() => page.evaluate(() => window.__drags.length)).toBe(1);
+  await page.mouse.up();
+
+  expect((await calls(page, "region_file")).at(-1)).toEqual({
+    path: "/lib/Loops/Bass 1 120BPM Am.wav",
+    start: 0.5,
+    end: 1.5,
+  });
+  const drag = await page.evaluate(() => window.__drags[0]);
+  expect(drag.item).toEqual(["/home/me/.cache/samplr/regions/Bass 1 120BPM Am 0.500-1.500.wav"]);
+  expect(drag.mode).toBe("copy");
+  // Dragged, not played, and still chosen.
+  expect(await calls(page, "play")).toHaveLength(played);
+  expect(await lit(page)).toEqual([0.25, 0.75]);
+});
+
+test("without ffmpeg, dragging regions out says so", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__ffmpeg = false;
+  });
+  await clickAt(page, 0.3);
+  const box = await page.locator("#wave").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3, box.y - 60, { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator("#error-text")).toContainText("ffmpeg was not found");
+  expect(await page.evaluate(() => window.__drags.length)).toBe(0);
+  await page.locator("#error-close").click();
+});

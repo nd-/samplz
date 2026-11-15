@@ -777,6 +777,16 @@ fn attacks(path: PathBuf) -> Result<Vec<f32>, String> {
     samplr::attacks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
+/// The part of a sample of the database from `start` to `end` seconds, cut
+/// into a file of its own, whose path is returned: the regions of the
+/// waveform dragged out of the app (see `samplr::region_file`).
+#[tauri::command(async)]
+fn region_file(path: PathBuf, start: f64, end: f64) -> Result<PathBuf, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    file_id(&db, &path)?;
+    samplr::region_file(&path, start, end).map_err(|e| e.to_string())
+}
+
 /// Adds tags to samples and returns, for each sample in the same order, all
 /// its tags in alphabetical order.
 #[tauri::command(async)]
@@ -1070,6 +1080,7 @@ fn main() {
         // `receiver`.
         .setup(move |app| {
             let handle = app.handle().clone();
+            samplr::clear_region_files();
             thread::spawn(move || audio_thread(receiver, handle));
             library::start(app.handle().clone());
             Ok(())
@@ -1084,6 +1095,7 @@ fn main() {
             folders_among,
             waveform,
             attacks,
+            region_file,
             add_tags,
             remove_tag,
             set_favorite,

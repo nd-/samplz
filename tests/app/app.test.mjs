@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { startApp, writeWav } from "./webdriver.mjs";
 
@@ -132,7 +132,7 @@ withApp("a region of the waveform plays alone and ends where it does, in the aud
   assert.deepEqual(await app.run("return attacks.seconds"), []);
   // Cut in two by hand, the second half played: from 1 s to 1.4 s.
   await app.run(
-    "attacks = { path: samples[selected].path, seconds: [1, 1.4] }; window.__farthest = 0; setInterval(() => { window.__farthest = Math.max(window.__farthest, lastPosition?.seconds ?? 0); }, 10); playRegion(1);",
+    "attacks = { path: samples[selected].path, seconds: [1, 1.4] }; window.__farthest = 0; setInterval(() => { window.__farthest = Math.max(window.__farthest, lastPosition?.seconds ?? 0); }, 10); chooseRegions(1, 1); playChosen();",
   );
   await app.waitFor('return document.getElementById("play").textContent', "⏸");
   // Ended by itself, well before the sample's own end, and never past the
@@ -391,3 +391,31 @@ withApp("the background pass measures every sample's loudness by itself", async 
   const pass = app.cli("waveforms");
   assert.deepEqual([pass.computed, pass.up_to_date], [0, 3]);
 });
+
+withApp(
+  "the regions chosen are cut by ffmpeg into a file of their own, the sample untouched",
+  async (app) => {
+    await app.click("#autoplay");
+    await app.click(`${row(0)} td:nth-child(2)`);
+    await app.waitFor("return attacks.path === samples[selected].path", true);
+    // The native drag is out of WebDriver's reach: the file the page asks
+    // for before it, as it asks.
+    await app.run(
+      "attacks = { path: samples[selected].path, seconds: [0.5, 1.25] }; chooseRegions(1, 1); window.__file = null; prepareRegionFile().then((file) => { window.__file = file; });",
+    );
+    await app.waitFor("return window.__file !== null", true);
+    const file = await app.run("return window.__file");
+    assert.match(file, /cache.samplr.regions.Bass Loop 120BPM Am 0\.500-1\.250\.wav$/);
+    assert.ok(file.startsWith(app.dir), "in the test's own cache folder");
+    // 0.75 s of 16-bit mono at 44.1 kHz, after its 44 bytes of header or so.
+    const bytes = statSync(file).size;
+    assert.ok(Math.abs(bytes - 0.75 * 44_100 * 2) < 200, `${bytes} bytes`);
+    assert.equal(app.cli("list").length, 3);
+    // Not one of the library's samples: refused.
+    const refused = await app.run(
+      'return invoke("region_file", { path: "/etc/hostname", start: 0, end: 1 }).then(() => "cut", () => "refused")',
+    );
+    assert.equal(refused, "refused");
+  },
+  { skip: !ffmpegFound && "ffmpeg is not installed" },
+);

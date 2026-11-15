@@ -92,6 +92,41 @@ pub fn convert(
     Ok(target)
 }
 
+/// Writes the part of `source` from `start` to `end` seconds as a WAV at
+/// `target`, replacing what is there: regions of the waveform dragged out
+/// of the app. `source_bits`: 24 bits for a source above 16, 16 otherwise.
+pub fn cut(
+    source: &Path,
+    start: f64,
+    end: f64,
+    target: &Path,
+    source_bits: Option<u32>,
+) -> Result<(), Box<dyn Error>> {
+    if !(start.is_finite() && end.is_finite() && start >= 0.0 && end > start) {
+        return Err(format!("no sound between {start} and {end} seconds").into());
+    }
+    let ffmpeg = ffmpeg().ok_or("ffmpeg was not found: install it to drag regions out")?;
+    let codec = match source_bits {
+        Some(bits) if bits > 16 => "pcm_s24le",
+        _ => "pcm_s16le",
+    };
+    // `-ss` and `-to` after `-i`: cut to the sample, by decoding from the
+    // start, rather than at the nearest packet.
+    let output = Command::new(ffmpeg)
+        .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i"])
+        .arg(source)
+        .args(["-ss", &format!("{start:.6}"), "-to", &format!("{end:.6}")])
+        .args(["-vn", "-c:a", codec, "-f", "wav"])
+        .arg(target)
+        .output()?;
+    if !output.status.success() {
+        let _ = fs::remove_file(target);
+        let message = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("ffmpeg failed: {}", message.trim()).into());
+    }
+    Ok(())
+}
+
 /// Where the copy of `source` goes: same name, the new extension, " mono"
 /// added when mixed down. Refused when a file is already there.
 fn target(source: &Path, options: &Options) -> Result<PathBuf, Box<dyn Error>> {
@@ -306,5 +341,46 @@ mod tests {
         // No `.part` left behind.
         let files = fs::read_dir(dir.path()).unwrap().count();
         assert_eq!(files, 2);
+    }
+
+    /// Runs the real ffmpeg; skipped, saying so, where it is not installed.
+    #[test]
+    fn cuts_a_part_of_the_sound_with_ffmpeg() {
+        if ffmpeg().is_none() {
+            eprintln!("ffmpeg not found: cutting not tested");
+            return;
+        }
+        let dir = TempDir::new();
+        let source = dir.path().join("loop.wav");
+        // Two seconds, mono, 44.1 kHz.
+        let samples: Vec<i16> = (0..88_200).map(|i| ((i % 100) * 300) as i16).collect();
+        write_sound(&source, 1, &samples);
+        let target = dir.path().join("part.wav");
+
+        cut(&source, 0.5, 1.25, &target, Some(16)).unwrap();
+        let info = crate::read_info(&target).unwrap();
+        assert_eq!(
+            (info.channels, info.bits, info.sample_rate),
+            (Some(1), Some(16), Some(44_100))
+        );
+        let seconds = info.duration_secs.unwrap();
+        assert!((seconds - 0.75).abs() < 0.001, "{seconds} s");
+        // Again, over the file already there; the original untouched.
+        cut(&source, 0.0, 0.1, &target, Some(24)).unwrap();
+        assert_eq!(crate::read_info(&target).unwrap().bits, Some(24));
+        assert_eq!(crate::read_info(&source).unwrap().duration_secs, Some(2.0));
+
+        for (start, end) in [
+            (1.0, 1.0),
+            (1.0, 0.5),
+            (-1.0, 1.0),
+            (0.0, f64::NAN),
+            (0.0, f64::INFINITY),
+        ] {
+            assert!(
+                cut(&source, start, end, &target, None).is_err(),
+                "{start} to {end}"
+            );
+        }
     }
 }

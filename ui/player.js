@@ -103,16 +103,21 @@ window.addEventListener("resize", drawWaveform);
 
 // Regions: the sound's attacks (measured by Rust with the waveform) cut it
 // into regions, each from an attack to the next one; a sound without a
-// clear attack is one region. A click on a region plays it alone, once,
+// clear attack is one region. A click on a region chooses it; pressed and
+// dragged along the waveform, the regions next to it too (Shift+click: up
+// to the one clicked). Released, the regions chosen play alone, once,
 // whatever the Loop box says; ← and → play the one before or after, Enter
-// the same again. Space and the play button still play the whole sample.
+// the same again. Dragged out of the waveform, the regions chosen go to
+// another app as a file of their own. Space and the play button still play
+// the whole sample.
 const waveMarks = document.getElementById("wave-marks");
 const waveRegion = document.getElementById("wave-region");
 // The attacks known, and the sample they are of: those of another sample
 // (the selection moved on) count for nothing.
 let attacks = { path: null, seconds: [] };
-// The region chosen last, and its sample.
-let chosenRegion = { path: null, index: 0 };
+// The regions chosen last, from `first` to `last`, and their sample;
+// `anchor`: the one pressed first, which Shift+click extends from.
+let chosenRegion = { path: null, first: 0, last: 0, anchor: 0 };
 
 // The regions of the selected sample, each `[start, end]` in seconds; none
 // when its length is unknown.
@@ -126,12 +131,26 @@ function regions() {
   return edges.slice(0, -1).map((start, index) => [start, edges[index + 1]]);
 }
 
-// The chosen region of the selected sample, or `null`.
-function chosenIndex() {
+// The regions chosen of the selected sample, `[first, last]`, or `null`.
+function chosenRange() {
   const path = samples[selected]?.path;
-  return path !== undefined && chosenRegion.path === path && chosenRegion.index < regions().length
-    ? chosenRegion.index
+  return path !== undefined && chosenRegion.path === path && chosenRegion.last < regions().length
+    ? [chosenRegion.first, chosenRegion.last]
     : null;
+}
+
+// Chooses the regions from `anchor` to `index`, whichever comes first.
+function chooseRegions(anchor, index) {
+  const last = regions().length - 1;
+  const clamp = (region) => Math.min(Math.max(region, 0), last);
+  const [from, to] = [clamp(anchor), clamp(index)];
+  chosenRegion = {
+    path: samples[selected].path,
+    first: Math.min(from, to),
+    last: Math.max(from, to),
+    anchor: from,
+  };
+  drawRegions();
 }
 
 function drawRegions() {
@@ -144,11 +163,11 @@ function drawRegions() {
       return mark;
     }),
   );
-  const chosen = chosenIndex();
+  const chosen = chosenRange();
   // One region is the whole sample: nothing to tell apart.
   waveRegion.hidden = chosen === null || all.length < 2;
   if (!waveRegion.hidden) {
-    const [start, end] = all[chosen];
+    const [start, end] = [all[chosen[0]][0], all[chosen[1]][1]];
     waveRegion.style.left = `${(start / duration) * 100}%`;
     waveRegion.style.width = `${((end - start) / duration) * 100}%`;
   }
@@ -168,39 +187,127 @@ async function loadAttacks(path) {
   drawRegions();
 }
 
-function playRegion(index) {
+// Enter, and a press released on the waveform: the regions chosen, from the
+// first one's start to the last one's end; the whole sample when none is.
+function playChosen() {
   const all = regions();
-  if (all.length === 0) return;
-  const kept = Math.min(Math.max(index, 0), all.length - 1);
-  chosenRegion = { path: samples[selected].path, index: kept };
-  drawRegions();
+  const chosen = chosenRange();
   // One region: the sample itself, played as Space would.
-  if (all.length === 1) play();
-  else play(all[kept][0], samples[selected], all[kept][1]);
+  if (chosen === null || all.length === 1) play();
+  else play(all[chosen[0]][0], samples[selected], all[chosen[1]][1]);
 }
 
-canvas.addEventListener("click", (event) => {
-  const duration = samples[selected]?.duration_secs;
+// ← / →: the region before the first one chosen, or after the last; with
+// none chosen yet, the first one, or the last.
+function stepRegion(direction) {
   const all = regions();
   if (all.length === 0) return;
-  const at = (Math.min(Math.max(event.offsetX / canvas.clientWidth, 0), 1) * duration);
+  const chosen = chosenRange();
+  let index = direction > 0 ? 0 : all.length - 1;
+  if (chosen !== null) index = direction > 0 ? chosen[1] + 1 : chosen[0] - 1;
+  chooseRegions(index, index);
+  playChosen();
+}
+
+// The region under the pointer, the nearest one when it is past an end of
+// the waveform.
+function regionAt(event) {
+  const box = canvas.getBoundingClientRect();
+  const duration = samples[selected]?.duration_secs;
+  const at = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * duration;
+  const all = regions();
   const index = all.findIndex(([start, end]) => at >= start && at < end);
-  playRegion(index === -1 ? all.length - 1 : index);
+  return index === -1 ? all.length - 1 : index;
+}
+
+// The press going on over the waveform: `inside`, it began on a region
+// already chosen, which is dragged out rather than chosen again.
+let regionPress = null;
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || regions().length === 0) return;
+  const index = regionAt(event);
+  const chosen = chosenRange();
+  const inside =
+    !event.shiftKey && chosen !== null && regions().length > 1 && index >= chosen[0] && index <= chosen[1];
+  regionPress = { inside, index };
+  canvas.setPointerCapture(event.pointerId);
+  if (inside) {
+    // Cut now: ready by the time the pointer leaves the waveform.
+    prepareRegionFile();
+  } else {
+    chooseRegions(event.shiftKey && chosen !== null ? chosenRegion.anchor : index, index);
+  }
 });
 
-// ← / →: the region before or after the chosen one; with none chosen yet,
-// the first one, or the last.
-function stepRegion(direction) {
-  const chosen = chosenIndex();
-  if (chosen === null) playRegion(direction > 0 ? 0 : regions().length - 1);
-  else playRegion(chosen + direction);
+canvas.addEventListener("pointermove", (event) => {
+  if (regionPress === null) return;
+  if (!regionPress.inside) {
+    chooseRegions(chosenRegion.anchor, regionAt(event));
+    return;
+  }
+  const box = canvas.getBoundingClientRect();
+  const out =
+    event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  if (!out) return;
+  // Out of the waveform: the regions chosen go to another app.
+  regionPress = null;
+  canvas.releasePointerCapture(event.pointerId);
+  dragRegions();
+});
+
+canvas.addEventListener("pointerup", () => {
+  if (regionPress === null) return;
+  // Released where it was pressed, on regions already chosen: that one
+  // alone.
+  if (regionPress.inside) chooseRegions(regionPress.index, regionPress.index);
+  regionPress = null;
+  playChosen();
+});
+
+canvas.addEventListener("pointercancel", () => {
+  regionPress = null;
+});
+
+// The regions chosen, cut by Rust into a file of their own: asked once for
+// the same regions.
+let regionFile = { key: null, file: null };
+
+function prepareRegionFile() {
+  const all = regions();
+  const chosen = chosenRange();
+  if (chosen === null) return null;
+  const path = samples[selected].path;
+  const [start, end] = [all[chosen[0]][0], all[chosen[1]][1]];
+  const key = `${path}|${start}|${end}`;
+  if (regionFile.key !== key) {
+    regionFile = { key, file: invoke("region_file", { path, start, end }) };
+    // Reported when the drag asks for it.
+    regionFile.file.catch(() => {});
+  }
+  return regionFile.file;
 }
 
-// Enter: the chosen region again, or the whole sample when none is.
-function playChosen() {
-  const chosen = chosenIndex();
-  if (chosen === null) play();
-  else playRegion(chosen);
+// The native drag (see `startDrag` in library.js), of the file cut from the
+// sample: a copy, the sample itself never moved.
+async function dragRegions() {
+  const chosen = chosenRange();
+  const prepared = prepareRegionFile();
+  if (prepared === null) return;
+  try {
+    const file = await prepared;
+    const count = chosen[1] - chosen[0] + 1;
+    const name = splitPath(samples[selected].path).name;
+    await window.__TAURI__.drag.startDrag({
+      item: [file],
+      icon: dragImage(count > 1 ? `${count} regions of ${name}` : `1 region of ${name}`),
+      mode: "copy",
+    });
+  } catch (error) {
+    // Asked again next time rather than failing the same way from memory.
+    regionFile = { key: null, file: null };
+    showError(error);
+  }
 }
 
 // Each sound played gets a new number: the end of a sound already replaced

@@ -55,6 +55,8 @@ export async function startApp({ documents = [] } = {}) {
     SAMPLR_DB: join(dir, "samplr.db"),
     XDG_CONFIG_HOME: join(dir, "config"),
     XDG_DATA_HOME: join(dir, "data"),
+    // The region files cut for a drag.
+    XDG_CACHE_HOME: join(dir, "cache"),
   };
   execFileSync(cliBinary, ["scan", samples], { env, stdio: "ignore" });
   if (documents.length > 0) {

@@ -119,6 +119,41 @@ pub fn trash_sample(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> 
     Ok(())
 }
 
+/// The folder of the regions dragged out of the app, each a file cut from
+/// its sample: in the user's own cache folder (`~/.cache/samplr/regions` on
+/// Linux, `~/Library/Caches` on Mac), emptied at each launch
+/// (`clear_region_files`). Not the system's temporary folder, which every
+/// account of the computer shares: under a name known in advance there,
+/// another account could plant a link for ffmpeg to write through.
+fn region_folder() -> Result<PathBuf, Box<dyn Error>> {
+    let cache = dirs::cache_dir().ok_or("no cache folder on this system")?;
+    Ok(cache.join("samplr").join("regions"))
+}
+
+/// Forgets the region files of the last session. The app receiving a drag
+/// has copied or imported what it wanted by then.
+pub fn clear_region_files() {
+    if let Ok(folder) = region_folder() {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// Cuts the part of a sample from `start` to `end` seconds into a WAV file
+/// of its own (through ffmpeg, see `convert::cut`), named after the sample
+/// and the times, and returns its path: what a drag of regions out of the
+/// app hands over. The sample is not touched.
+pub fn region_file(path: &Path, start: f64, end: f64) -> Result<PathBuf, Box<dyn Error>> {
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or("no file name")?;
+    let folder = region_folder()?;
+    std::fs::create_dir_all(&folder)?;
+    let target = folder.join(format!("{stem} {start:.3}-{end:.3}.wav"));
+    convert::cut(path, start, end, &target, read_info(path)?.bits)?;
+    Ok(target)
+}
+
 /// What `export_samples` did.
 #[derive(Serialize, Debug, PartialEq, Default)]
 pub struct Exported {

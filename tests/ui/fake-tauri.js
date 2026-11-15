@@ -348,6 +348,10 @@
     pause: () => null,
     // `__attacksFor(path)`: where a test puts a sample's attacks, in seconds.
     attacks: ({ path }) => window.__attacksFor?.(path) ?? [],
+    region_file: ({ path, start, end }) => {
+      if (!window.__ffmpeg) throw "ffmpeg was not found: install it to drag regions out";
+      return `/home/me/.cache/samplr/regions/${path.split("/").pop().replace(/\.[^.]+$/, "")} ${start.toFixed(3)}-${end.toFixed(3)}.wav`;
+    },
     set_looping: () => null,
     set_volume: () => null,
     set_playback: () => null,

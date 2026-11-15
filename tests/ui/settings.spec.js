@@ -55,7 +55,7 @@ test("a theme chosen applies at once and at the next start", async ({ page }) =>
 test("/ goes to the search box, its text selected; typed in a box, it is a slash", async ({ page }) => {
   await page.locator("#search").fill("kick");
   await page.locator("#autoplay").uncheck();
-  await page.locator("#samples tr[data-index] td").nth(1).click();
+  await page.locator("#samples tr[data-index] td.name").first().click();
   await page.keyboard.press("/");
   await expect(page.locator("#search")).toBeFocused();
   expect(await page.locator("#search").evaluate((box) => [box.selectionStart, box.selectionEnd])).toEqual([0, 4]);

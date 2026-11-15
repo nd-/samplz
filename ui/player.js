@@ -553,6 +553,48 @@ playButton.addEventListener("click", () => {
 function updatePlayButton() {
   const playing = playingPath !== null && !paused;
   playButton.textContent = playing ? "⏸" : "▶";
+  markPlayingRow();
+}
+
+// The row of the sample playing: its button and name in the accent, its
+// small waveform filled as it plays (`trackPlayedRow`).
+function markPlayingRow() {
+  for (let index = firstDrawn; index <= lastDrawn; index++) {
+    const row = rowElement(index);
+    if (!row) continue;
+    const playing = playingPath !== null && samples[index].path === playingPath;
+    row.classList.toggle("playing", playing);
+    row.classList.toggle("paused", playing && paused);
+    if (!playing) row.style.removeProperty("--played");
+  }
+  if (playingPath !== null && !trackingRow) {
+    trackingRow = true;
+    requestAnimationFrame(trackPlayedRow);
+  }
+}
+
+// How much of the sample playing has been heard, from 0 to 1, moved on the
+// clock between two positions, as the playhead is.
+function playedFraction() {
+  const duration = playingSample?.duration_secs;
+  if (lastPosition === null || !(duration > 0)) return 0;
+  let seconds = lastPosition.seconds;
+  if (!paused) seconds += ((performance.now() - lastPosition.at) / 1000) * playSpeed();
+  if (playingEnd !== null) seconds = Math.min(seconds, playingEnd);
+  else if (loopBox.checked) seconds %= duration;
+  return Math.min(seconds / duration, 1);
+}
+
+let trackingRow = false;
+
+function trackPlayedRow() {
+  if (playingPath === null) {
+    trackingRow = false;
+    return;
+  }
+  const row = tbody.querySelector("tr.playing");
+  row?.style.setProperty("--played", `${(1 - playedFraction()) * 100}%`);
+  requestAnimationFrame(trackPlayedRow);
 }
 
 // "Play loop": every sample played loops until the box is unchecked.

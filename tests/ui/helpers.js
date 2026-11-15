@@ -28,6 +28,13 @@ function openFakeLibrary() {
       });
     });
     await page.addInitScript({ path: path.join(__dirname, "fake-tauri.js") });
+    // Every column shown, whatever the first launch's choice: the tests look
+    // at all of them (columns.spec.js tries that choice).
+    await page.addInitScript(() => {
+      if (localStorage.getItem("hiddenColumns") === null && !sessionStorage.getItem("firstLaunch")) {
+        localStorage.setItem("hiddenColumns", "[]");
+      }
+    });
     await page.goto(pageUrl);
     await expect(page.locator("#status")).toHaveText("50 sample(s)");
     // The other startup answers (colours, tags, collections) draw the rows
@@ -48,6 +55,6 @@ async function calls(page, command) {
 }
 
 const row = (page, index) => page.locator(`#samples tr[data-index="${index}"]`);
-const name = (page, index) => row(page, index).locator("td").nth(1);
+const name = (page, index) => row(page, index).locator("td.name");
 
 module.exports = { test, expect, openFakeLibrary, calls, row, name };

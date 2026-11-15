@@ -75,6 +75,8 @@
 	--font: "Geist", system-ui, sans-serif;
 	/* Numbers, times and small labels. */
 	--font-mono: "Geist Mono", ui-monospace, monospace;
+	/* A row of the list: compact, or comfortable (Settings). */
+	--row-height: 30px;
 	font-family: var(--font);
 	font-size: 14px;
 	/* Every colour comes from these variables, each light and dark
@@ -118,6 +120,10 @@
 
 :root[data-theme="dark"] {
 	color-scheme: dark;
+}
+
+:root[data-density="comfortable"] {
+	--row-height: 40px;
 }
 
 * {
@@ -1277,8 +1283,18 @@ table {
 	border-collapse: collapse;
 }
 
+/* The columns of a fixed width: a row's play button, its small waveform
+   (112 px and its padding), its star. */
+.col-play {
+	width: 36px;
+}
+
+.col-wave {
+	width: 124px;
+}
+
 .col-star {
-	width: 2.4rem;
+	width: 32px;
 }
 
 /* Fitting a column to its content (double-click on its handle): a table
@@ -1339,10 +1355,16 @@ table.measure td {
 	background: var(--header);
 }
 
+/* The list's header, after the design: small capitals of the mono face. */
 th {
 	position: relative;
+	height: 30px;
+	box-sizing: border-box;
 	text-align: left;
-	font-weight: 600;
+	font: 500 10.5px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--muted);
 	background: var(--header);
 	border-bottom: 1px solid var(--border);
 }
@@ -1354,17 +1376,10 @@ th, td {
 	text-overflow: ellipsis;
 }
 
-/* A line between the columns, fainter in the list. Same width in both
-   tables, so that the header stays aligned with the rows. */
+/* No line between the columns, as in the design: none at all, a
+   transparent border would let the background through between the cells
+   of a selected row. */
 th, td {
-	border-right: 1px solid var(--border);
-}
-
-td {
-	border-right-color: color-mix(in srgb, var(--border) 45%, transparent);
-}
-
-th.last, td:last-child {
 	border-right: none;
 }
 
@@ -1372,8 +1387,10 @@ th[data-sort] {
 	cursor: pointer;
 }
 
-th[data-sort]:hover {
-	background: var(--hover);
+th[data-sort]:hover,
+th.sorted-ascending,
+th.sorted-descending {
+	color: var(--fg);
 }
 
 th.sorted-ascending::after {
@@ -1392,11 +1409,129 @@ td {
 
 /* Every row has the same height: the virtual list (see `drawRows` in
    main.js) places rows by computing, not by measuring each one. */
+/* Compact (30 px) or comfortable (40 px), in Settings; the line under each
+   row counted in. */
 tbody tr:not(.spacer) td {
-	height: 26px;
+	height: var(--row-height);
 	padding-top: 0;
 	padding-bottom: 0;
-	line-height: 26px;
+	line-height: var(--row-height);
+	/* Drawn as a background: a border would be split between two rows by
+	   the collapsed table, and give them heights of half a pixel off. */
+	background-image: linear-gradient(to top, color-mix(in srgb, var(--border) 70%, var(--bg)) 1px, transparent 1px);
+}
+
+/* A row's play button: round, a triangle, two bars in the accent while its
+   sample plays. */
+td.play {
+	padding: 0 0 0 var(--space-6);
+	text-overflow: clip;
+}
+
+td.play button {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+td.play button:hover {
+	background: var(--button-hover);
+}
+
+td.play button::before {
+	content: "";
+	border-left: 7px solid var(--muted);
+	border-top: 4.5px solid transparent;
+	border-bottom: 4.5px solid transparent;
+	margin-left: 2px;
+}
+
+tbody tr.playing:not(.paused) td.play button::before {
+	width: 3px;
+	height: 10px;
+	margin-left: 0;
+	border: none;
+	border-left: 3px solid var(--wave);
+	border-right: 3px solid var(--wave);
+	box-sizing: content-box;
+}
+
+/* A row's small waveform: grey, the part played over it in the accent. */
+td.wave {
+	position: relative;
+	text-overflow: clip;
+}
+
+td.wave svg {
+	position: absolute;
+	left: var(--space-6);
+	top: 50%;
+	width: 112px;
+	height: 22px;
+	transform: translateY(-50%);
+}
+
+td.wave .mini {
+	fill: light-dark(#c3c4bd, #43464d);
+}
+
+tbody tr.selected td.wave .mini {
+	fill: light-dark(#9fa199, #5a5e66);
+}
+
+td.wave .played {
+	fill: var(--wave);
+	clip-path: inset(0 var(--played, 100%) 0 0);
+}
+
+/* A tag in a row: a small chip; how many more in the mono face. */
+.tag-chip {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 3px;
+	background: var(--field);
+	color: color-mix(in srgb, var(--fg) 78%, var(--bg));
+	font-size: 11px;
+	line-height: 18px;
+}
+
+td.tags .more {
+	color: var(--muted);
+	font: 11px var(--font-mono);
+}
+
+td.type .type-dot {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 6px;
+	vertical-align: middle;
+}
+
+/* The name stands out; the numbers in the mono face. */
+td.name {
+	font-weight: 500;
+	color: color-mix(in srgb, var(--fg) 92%, var(--bg));
+}
+
+tbody tr.selected td.name {
+	color: var(--fg);
+}
+
+tbody tr.playing td.name {
+	color: var(--wave);
+}
+
+td.number, td.bpm, td.key, td.distance .percent {
+	font: 12px var(--font-mono);
+	color: color-mix(in srgb, var(--fg) 72%, var(--bg));
 }
 
 /* The empty rows above and below the rows on screen. */
@@ -1410,17 +1545,20 @@ tbody tr.spacer:hover {
 }
 
 .star {
+	padding: 0;
 	text-align: center;
+	text-overflow: clip;
 	color: var(--wave);
+	font-size: 14px;
 }
 
 td.star {
 	cursor: pointer;
 }
 
-/* Not a favorite: the empty star, faded. */
+/* Not a favorite: the empty star, grey. */
 td.star.off {
-	opacity: 0.35;
+	color: color-mix(in srgb, var(--fg) 30%, var(--bg));
 }
 
 /* No padding and no ellipsis: the × button fills its narrow cell, which
@@ -1494,16 +1632,23 @@ tbody tr {
 }
 
 /* One row in two (see `buildRow`), under the hover and the selection. */
+/* No stripes in the design: the line under each row parts them. */
 tbody tr.striped {
-	background: var(--stripe);
+	background: var(--bg);
 }
 
-tbody tr:hover {
-	background: var(--hover);
+tbody tr:hover td {
+	box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--fg) 3%, transparent);
 }
 
+/* Selected: the accent, faint; the current row (played, shown in the
+   playback bar) a little more. */
 tbody tr.selected {
-	background: var(--selected);
+	background: color-mix(in srgb, var(--wave) 8%, var(--bg));
+}
+
+tbody tr.focus {
+	background: color-mix(in srgb, var(--wave) 15%, var(--bg));
 }
 
 /* Similar: the references' names in bold, and a line under the last one
@@ -1519,12 +1664,7 @@ tbody tr.in-path td.name {
 	font-weight: 600;
 }
 
-/* With several samples selected: the current one, played and shown above. */
-/* Inner shadows rather than borders: a border could add a pixel to the
-   row's height, and shift the virtual list. */
-tbody tr.current td {
-	box-shadow: inset 0 1px var(--wave), inset 0 -1px var(--wave);
-}
+
 
 #status-box {
 	display: flex;

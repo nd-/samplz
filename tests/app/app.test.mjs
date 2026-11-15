@@ -49,7 +49,7 @@ withApp("the page loads every script and lists the library", async (app) => {
   // The last file's functions are there: every file ran.
   assert.equal(await app.run("return typeof renderSettings"), "function");
   const names = await app.run(
-    "return [...document.querySelectorAll('#samples tr[data-index] td:nth-child(2)')].map((td) => td.textContent)",
+    "return [...document.querySelectorAll('#samples tr[data-index] td.name')].map((td) => td.textContent)",
   );
   assert.deepEqual(names, ["Bass Loop 120BPM Am.wav", "Kick 01.wav", "Snare 02.wav"]);
   // Worked out by Rust from the name: tempo, key, loop.
@@ -61,10 +61,10 @@ withApp("S lists the samples sounding like the current one, measured by Rust", a
   const pressS = () =>
     app.run('document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }))');
   await app.click("#autoplay");
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   await pressS();
   await app.waitFor(statusText, "Sounds like Kick 01.wav: 2 sample(s), nearest first");
-  assert.equal(await app.run(`return document.querySelector('${row(0)} td:nth-child(2)').textContent`), "Kick 01.wav");
+  assert.equal(await app.run(`return document.querySelector('${row(0)} td.name').textContent`), "Kick 01.wav");
   assert.equal(await app.run(`return document.querySelector('${row(0)} td.distance').textContent`), "reference");
   // A distance worked out by Rust from the timbres the background pass measured.
   assert.match(await app.run(`return document.querySelector('${row(1)} td.distance').title`), /^Distance \d+\.\d\d /);
@@ -81,7 +81,7 @@ withApp("a search goes through Rust's search language", async (app) => {
   await app.type("#search", "snare");
   // The status already said 1 sample: the row tells the new answer came.
   await app.waitFor(
-    `return document.querySelector('${row(0)} td:nth-child(2)').textContent`,
+    `return document.querySelector('${row(0)} td.name').textContent`,
     "Snare 02.wav",
   );
   assert.equal(await app.run(statusText), "1 sample(s)");
@@ -89,7 +89,7 @@ withApp("a search goes through Rust's search language", async (app) => {
 
 withApp("tags typed in the page reach the database", async (app) => {
   await app.click("#autoplay");
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   await app.type("#new-tags", `Punchy dry${ENTER}`);
   await app.waitFor(
     'return [...document.querySelectorAll("#tagbar .tag")].map((chip) => chip.firstChild.textContent)',
@@ -104,7 +104,7 @@ withApp("tags typed in the page reach the database", async (app) => {
 
 withApp("the selected sample's waveform is computed by Rust", async (app) => {
   await app.click("#autoplay");
-  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.click(`${row(0)} td.name`);
   // Two seconds of sound: brought down to 1024 points.
   await app.waitFor("return peaks.length", 1024);
   const loudest = await app.run("return Math.max(...peaks.map(([low, high]) => Math.max(-low, high)))");
@@ -114,7 +114,7 @@ withApp("the selected sample's waveform is computed by Rust", async (app) => {
 withApp("a sample played reaches its end through the audio thread", async (app) => {
   // Silent: the test plays nothing aloud.
   await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   await app.waitFor('return document.getElementById("play").textContent', "⏸");
   // Half a second of sound: the end comes back from Rust.
   await app.waitFor('return document.getElementById("play").textContent', "▶", 5_000);
@@ -126,7 +126,7 @@ withApp("a region of the waveform plays alone and ends where it does, in the aud
   await app.click("#autoplay");
   // The bass loop's two seconds: a steady tone, which Rust measures as one
   // region.
-  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.click(`${row(0)} td.name`);
   await app.waitFor("return peaks.length", 1024);
   await app.waitFor("return attacks.path === samples[selected].path", true);
   assert.deepEqual(await app.run("return attacks.seconds"), []);
@@ -146,7 +146,7 @@ withApp("Loop switched while a sound plays: it goes on, round again, then ends",
   await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
   const seconds = "(lastPosition?.seconds ?? 0)";
   // The bass loop's two seconds, played once.
-  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.click(`${row(0)} td.name`);
   await app.waitFor(`return ${seconds} > 0.5`, true);
   await app.click("#loop");
   // Not started again: the position goes on from where it was.
@@ -225,7 +225,8 @@ withApp("samples exported are copied by Rust, the originals kept, nothing twice"
 withApp("the rows' columns line up with the header in WebKitGTK", async (app) => {
   // The header is a table of its own: each of its cells must sit right
   // above the cells of the rows (a `<col>` WebKit sized otherwise would
-  // shift them).
+  // shift them). Every column shown, not only those of the first launch.
+  await app.run("hiddenColumns.clear(); hiddenColumnsChanged();");
   const offsets = await app.run(`
     const heads = [...document.querySelectorAll("#list-head th")].filter((th) => !th.hidden);
     const cells = [...document.querySelector('${row(0)}').children];
@@ -241,13 +242,13 @@ withApp("the rows' columns line up with the header in WebKitGTK", async (app) =>
 });
 
 // The names in the list, in its order.
-const names = "return [...document.querySelectorAll('#samples tr[data-index] td:nth-child(2)')].map((td) => td.textContent)";
+const names = "return [...document.querySelectorAll('#samples tr[data-index] td.name')].map((td) => td.textContent)";
 const selectedNames =
-  "return [...document.querySelectorAll('#samples tr.selected td:nth-child(2)')].map((td) => td.textContent)";
+  "return [...document.querySelectorAll('#samples tr.selected td.name')].map((td) => td.textContent)";
 
 withApp("a sample added, renamed or deleted on disk follows in the list", async (app) => {
   await app.click("#autoplay");
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   // Added while the app is open: in the list after the watcher's second of
   // grouping, the selection kept.
   writeWav(join(app.samples, "Clap 03.wav"), 0.5);
@@ -256,7 +257,7 @@ withApp("a sample added, renamed or deleted on disk follows in the list", async 
   await app.settled();
 
   // Renamed: the same sample, its tags kept.
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   await app.type("#new-tags", `clap${ENTER}`);
   await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
   renameSync(join(app.samples, "Clap 03.wav"), join(app.samples, "Clap 04.wav"));
@@ -272,11 +273,11 @@ withApp("a sample added, renamed or deleted on disk follows in the list", async 
 
 withApp("a file renamed from the row menu, on disk and in the database", async (app) => {
   await app.click("#autoplay");
-  await app.click(`${row(1)} td:nth-child(2)`);
+  await app.click(`${row(1)} td.name`);
   await app.type("#new-tags", `kick${ENTER}`);
   await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
 
-  await app.menu(`${row(1)} td:nth-child(2)`, "Rename file");
+  await app.menu(`${row(1)} td.name`, "Rename file");
   // The name without its extension, which is kept.
   assert.equal(await app.run('return document.querySelector("#context-menu input[title]").value'), "Kick 01");
   await app.clear("#context-menu input[title]");
@@ -298,11 +299,11 @@ withApp(
   "a sample converted by ffmpeg, the copy next to it with its tags",
   async (app) => {
     await app.click("#autoplay");
-    await app.click(`${row(1)} td:nth-child(2)`);
+    await app.click(`${row(1)} td.name`);
     await app.type("#new-tags", `kick${ENTER}`);
     await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
 
-    await app.menu(`${row(1)} td:nth-child(2)`, "Convert file(s)");
+    await app.menu(`${row(1)} td.name`, "Convert file(s)");
     await app.waitFor('return document.getElementById("convert").open', true);
     await app.run(
       'const format = document.getElementById("convert-format"); format.value = "flac"; format.dispatchEvent(new Event("change"));',
@@ -332,7 +333,7 @@ const drawnColour = `
 
 withApp("the waveform is drawn in the theme's colour", async (app) => {
   await app.click("#autoplay");
-  await app.click(`${row(0)} td:nth-child(2)`);
+  await app.click(`${row(0)} td.name`);
   await app.waitFor("return peaks.length", 1024);
   // The System theme writes its colour as light-dark(), which a canvas
   // does not read: once drawn black. The accent, light or dark (style.css).
@@ -355,18 +356,18 @@ withApp("the app's choices are found again at the next launch", async (app) => {
   );
   await app.run('const v = document.getElementById("volume"); v.value = 30; v.dispatchEvent(new Event("input"));');
   await app.click("#loop");
-  // The Codec column hidden from the header's menu.
+  // The Key column (shown at the first launch) hidden from the header's menu.
   await app.run(
     `document.querySelector("#list-head th").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 100 }));
-     [...document.querySelectorAll("#context-menu button")].find((b) => b.textContent.includes("Codec")).click();`,
+     [...document.querySelectorAll("#context-menu button")].find((b) => b.textContent.trim() === "✓Key").click();`,
   );
-  await app.waitFor('return document.querySelector(\'th[data-sort="codec"]\').hidden', true);
+  await app.waitFor('return document.querySelector(\'th[data-sort="key"]\').hidden', true);
 
   await app.restart();
   assert.equal(await app.run("return document.documentElement.dataset.theme"), "dark");
   assert.equal(await app.run('return document.getElementById("volume").value'), "30");
   assert.equal(await app.run('return document.getElementById("loop").checked'), true);
-  assert.equal(await app.run('return document.querySelector(\'th[data-sort="codec"]\').hidden'), true);
+  assert.equal(await app.run('return document.querySelector(\'th[data-sort="key"]\').hidden'), true);
   // Not the window's size: tauri-plugin-window-state saves it when Tauri
   // closes the window, which WebDriver cannot ask for (its own close goes
   // round Tauri, and the page may not close the window).
@@ -379,6 +380,8 @@ withApp("the background pass measures every sample's loudness by itself", async 
   const loudness = await app.run("return samples.map((sample) => sample.lufs)");
   // A tone at a quarter of full scale: about -16 LUFS.
   for (const lufs of loudness) assert.ok(lufs > -20 && lufs < -12, `${lufs} LUFS`);
+  // The LUFS column is hidden at the first launch: shown.
+  await app.run("hiddenColumns.delete('lufs'); hiddenColumnsChanged();");
   const shown = await app.run(
     `const column = [...document.querySelectorAll("#list-head th")].filter((th) => !th.hidden).findIndex((th) => th.dataset.sort === "lufs");
      return document.querySelector('${row(0)}').children[column].textContent`,
@@ -400,7 +403,7 @@ withApp(
   "the regions chosen are cut by ffmpeg into a file of their own, the sample untouched",
   async (app) => {
     await app.click("#autoplay");
-    await app.click(`${row(0)} td:nth-child(2)`);
+    await app.click(`${row(0)} td.name`);
     await app.waitFor("return attacks.path === samples[selected].path", true);
     // The native drag is out of WebDriver's reach: the file the page asks
     // for before it, as it asks.

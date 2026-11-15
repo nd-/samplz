@@ -143,7 +143,7 @@ function renderTypes() {
       const item = sideItem(family.label, counts.get(family.id), active, () =>
         searchType(active ? "" : family.id),
       );
-      const dot = document.createElement("i");
+      const dot = document.createElement("span");
       dot.className = "type-dot";
       dot.style.background = familyColor(family.id);
       item.querySelector(".name").before(dot);

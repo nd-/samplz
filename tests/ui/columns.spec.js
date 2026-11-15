@@ -1,6 +1,6 @@
 // The list's columns: the header's menu, the column taking the width left,
 // sorting by the other columns, and the stripes.
-const { test, expect, openFakeLibrary, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
 
 openFakeLibrary();
 
@@ -34,14 +34,27 @@ test("the header's menu: Name always shown, several switched in a row", async ({
 });
 
 test("the last header shown has no line after it", async ({ page }) => {
-  await expect(header(page, "folder")).toHaveClass(/last/);
+  await expect(header(page, "favorite")).toHaveClass(/last/);
   await openColumnMenu(page);
-  await entry(page, "Folder").click();
-  await expect(header(page, "tags")).toHaveClass(/last/);
-  // Folder shown again: the line comes back after Tags.
-  await entry(page, "Folder").click();
+  await entry(page, "Favorite").click();
   await expect(header(page, "folder")).toHaveClass(/last/);
-  await expect(header(page, "tags")).not.toHaveClass(/last/);
+  // The star shown again: the line comes back after Folder.
+  await entry(page, "Favorite").click();
+  await expect(header(page, "favorite")).toHaveClass(/last/);
+  await expect(header(page, "folder")).not.toHaveClass(/last/);
+});
+
+test("at the first launch, the columns of the design; the others a right-click away", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.removeItem("hiddenColumns");
+    sessionStorage.setItem("firstLaunch", "yes");
+  });
+  await page.reload();
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  const shown = await page.locator("#list-head th:not([hidden])").evaluateAll((headers) =>
+    headers.map((header) => header.dataset.sort ?? header.dataset.col),
+  );
+  expect(shown).toEqual(["play", "wave", "name", "length", "bpm", "key", "type", "tags", "favorite"]);
 });
 
 test("Folder hidden, Name takes the width left, its handle gone", async ({ page }) => {
@@ -126,6 +139,60 @@ test("RMS and Crest: the level and how sparse the sound is, sortable, in the too
   expect(values).toEqual([...values].sort((a, b) => a - b));
   expect(values[0]).toBe(4);
 
-  await page.locator('#samples tr[data-index="0"] td').nth(1).click();
+  await page.locator('#samples tr[data-index="0"] td.name').click();
   await expect(page.locator("#info-list")).toContainText(/RMS -?\d+\.\d dBFS, crest \d+\.\d dB/);
+});
+
+test("a row's play button plays or stops its sample, the selection left alone", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await page.locator('#samples tr[data-index="0"] td.name').click();
+  const button = page.locator('#samples tr[data-index="5"] td.play button');
+  await button.click();
+  expect((await calls(page, "play")).at(-1)).toMatchObject({ path: "/lib/Drums/Kick 6.wav", start: 0 });
+  await expect(page.locator('#samples tr[data-index="5"]')).toHaveClass(/playing/);
+  await expect(page.locator('#samples tr[data-index="0"]')).toHaveClass(/selected/);
+  await expect(page.locator('#samples tr[data-index="5"]')).not.toHaveClass(/selected/);
+  await button.click();
+  expect(await calls(page, "stop")).toHaveLength(1);
+  await expect(page.locator('#samples tr[data-index="5"]')).not.toHaveClass(/playing/);
+});
+
+test("each row's small waveform, asked in one go, none for a sample not measured", async ({ page }) => {
+  const shapes = page.locator("#samples tr[data-index] td.wave svg.mini:not(.played)");
+  await expect.poll(() => shapes.count()).toBeGreaterThan(10);
+  // Kicks 1 and 2 are not measured in the fake library.
+  await expect(page.locator('#samples tr[data-index="0"] td.wave svg')).toHaveCount(0);
+  await expect(page.locator('#samples tr[data-index="2"] td.wave svg.mini:not(.played) path')).toHaveAttribute("d", /^M/);
+  const asked = await calls(page, "mini_waveforms");
+  expect(asked.length).toBeLessThanOrEqual(2);
+  expect(asked[0].bars).toBe(46);
+  expect(asked[0].paths.length).toBeGreaterThan(10);
+});
+
+test("rows compact or comfortable, remembered", async ({ page }) => {
+  const height = () => page.locator('#samples tr[data-index="0"]').evaluate((tr) => tr.getBoundingClientRect().height);
+  expect(await height()).toBe(30);
+  await page.locator("#show-settings").click();
+  await page.locator("#density").selectOption("comfortable");
+  await page.keyboard.press("Escape");
+  expect(await height()).toBe(40);
+  // The list still reaches every row at its new height.
+  await page.locator("#list").evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+  });
+  await expect(page.locator('#samples tr[data-index="49"]')).toBeInViewport();
+  await page.reload();
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  expect(await height()).toBe(40);
+});
+
+test("two tags at most in a row, then how many more", async ({ page }) => {
+  await page.evaluate(() => {
+    for (const tag of ["dry", "punchy", "808", "lofi"]) window.__library.tag("/lib/Drums/Kick 1.wav", tag);
+    window.__emit("library-changed", null);
+  });
+  const tags = page.locator('#samples tr[data-index="0"] td.tags');
+  await expect(tags.locator(".tag-chip")).toHaveCount(2);
+  await expect(tags.locator(".more")).toHaveText(" +2");
+  await expect(tags).toHaveAttribute("title", /dry/);
 });

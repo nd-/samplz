@@ -91,7 +91,7 @@ test("S on a neighbour replaces the reference, × gives the list back", async ({
   await expect(page.locator('th[data-sort="name"]')).toHaveClass(/sorted-ascending/);
   // The reference left last is the current sample of the list given back.
   await expect(page.locator("#samples tr.selected")).toHaveCount(1);
-  await expect(page.locator("#samples tr.selected td").nth(1)).toHaveText("Kick 2.wav");
+  await expect(page.locator("#samples tr.selected td.name")).toHaveText("Kick 2.wav");
 });
 
 test("the references' names are in bold, a line under the last one", async ({ page }) => {
@@ -101,15 +101,17 @@ test("the references' names are in bold, a line under the last one", async ({ pa
   await page.keyboard.press("Shift+S");
   await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
   // The two references; no other row.
-  await expect(page.locator("#samples tr.in-path td:nth-child(2)")).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  await expect(page.locator("#samples tr.in-path td.name")).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
   await expect(name(page, 0)).toHaveCSS("font-weight", "600");
   await expect(name(page, 1)).toHaveCSS("font-weight", "600");
   await expect(name(page, 2)).toHaveText("Kick 1.wav");
-  await expect(name(page, 2)).toHaveCSS("font-weight", "400");
+  await expect(name(page, 2)).toHaveCSS("font-weight", "500");
   // The line under the last reference only.
-  await expect(page.locator("#samples tr.last-reference td:nth-child(2)")).toHaveText(["Kick 2.wav"]);
-  await expect(name(page, 1)).toHaveCSS("background-image", /linear-gradient/);
-  await expect(name(page, 0)).toHaveCSS("background-image", "none");
+  await expect(page.locator("#samples tr.last-reference td.name")).toHaveText(["Kick 2.wav"]);
+  // Every row has its fine line; the last reference's is the muted text's.
+  const line = (index) => name(page, index).evaluate((td) => getComputedStyle(td).backgroundImage);
+  expect(await line(1)).not.toEqual(await line(0));
+  expect(await line(0)).toEqual(await line(2));
   // Every row keeps the list's own height.
   const heights = await page.$$eval("#samples tr[data-index]", (rows) => [...new Set(rows.map((tr) => tr.getBoundingClientRect().height))]);
   expect(heights).toHaveLength(1);
@@ -337,7 +339,7 @@ test("each reference has its ×, dropping it alone, the others kept in their ord
   expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 3.wav", "/lib/Drums/Kick 1.wav"]);
 
   // S on the first reference's row drops it too.
-  await page.locator("#samples tr.in-path", { hasText: "Kick 3.wav" }).locator("td").nth(1).click();
+  await page.locator("#samples tr.in-path", { hasText: "Kick 3.wav" }).locator("td.name").click();
   await page.keyboard.press("s");
   await expect(steps(page)).toHaveText(["Kick 1.wav"]);
   expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 1.wav"]);

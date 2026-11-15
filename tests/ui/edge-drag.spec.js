@@ -88,6 +88,8 @@ test.describe("the threshold", () => {
 
 test.describe("where a drag starts", () => {
   test("from the ★ cell, the row is dragged and its favorite left alone", async ({ page }) => {
+    // At the row's end, past the window's edge with every column shown.
+    await row(page, 4).locator("td.star").scrollIntoViewIfNeeded();
     await pullFrom(page, row(page, 4).locator("td.star"), 40);
     expect((await drags(page)).map((d) => d.item)).toEqual([["/lib/Drums/Kick 5.wav"]]);
     expect(await calls(page, "set_favorite")).toHaveLength(0);

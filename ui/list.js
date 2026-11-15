@@ -35,12 +35,15 @@ function spacer(height) {
 function columnCells(sample) {
   const { folder, name } = splitPath(sample.path);
   return {
-    favorite: () => {
-      const star = cell(sample.favorite ? "★" : "☆", "star");
-      star.classList.toggle("off", !sample.favorite);
-      star.title = shortcut("Favorite (Ctrl+D)");
-      return star;
+    play: () => {
+      const td = cell("", "play");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = "Play or stop this sample, the selection unchanged";
+      td.append(button);
+      return td;
     },
+    wave: () => miniWaveCell(sample),
     name: () => cell(name, "name"),
     distance: () => distanceCell(sample),
     length: () => {
@@ -60,6 +63,12 @@ function columnCells(sample) {
     collections: () => collectionsCell(sample.collections),
     tags: () => tagsCell(sample.tags),
     folder: () => cell(folder, "folder"),
+    favorite: () => {
+      const star = cell(sample.favorite ? "★" : "☆", "star");
+      star.classList.toggle("off", !sample.favorite);
+      star.title = shortcut("Favorite (Ctrl+D)");
+      return star;
+    },
   };
 }
 
@@ -70,10 +79,15 @@ function buildRow(index) {
   tr.title = sample.path;
   if (selectedPaths.has(sample.path)) tr.classList.add("selected");
   if (index === selected && selectedPaths.size > 1) tr.classList.add("current");
+  if (index === selected) tr.classList.add("focus");
   // Similar: the references followed, in the path's colour.
   if (similarPath.some((step) => step.includes(sample.path))) tr.classList.add("in-path");
   if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
     tr.classList.add("last-reference");
+  }
+  if (sample.path === playingPath) {
+    tr.classList.add("playing");
+    if (paused) tr.classList.add("paused");
   }
   // One row in two slightly darker, after the sample's place in the list:
   // the table's own children alternate differently as the virtual list
@@ -169,6 +183,88 @@ function render() {
   status.textContent = listStatus();
 }
 
+// The small waveform of a row: `miniBars` bars, each the loudest of its
+// stretch of the cached peaks, asked of Rust for the rows drawn, in one go
+// (`mini_waveforms`), and kept by path. An empty array: never measured yet
+// (forgotten at the next refresh, the background pass may have measured
+// it). Drawn as SVG, coloured by the stylesheet: a grey shape, and over it
+// the same in the accent, cut to the part played (`--played`).
+const miniBars = 46;
+const miniWidth = 112;
+const miniHeight = 22;
+const miniWaves = new Map();
+const miniWanted = new Set();
+let miniRequest = null;
+
+function miniWaveCell(sample) {
+  const td = cell("", "wave");
+  const bars = miniWaves.get(sample.path);
+  if (bars === undefined) wantMiniWave(sample.path);
+  else fillMiniWave(td, bars);
+  return td;
+}
+
+function fillMiniWave(td, bars) {
+  if (bars.length === 0) {
+    td.replaceChildren();
+    return;
+  }
+  // One path for every bar: a rectangle each, centred on the middle line,
+  // its height `p^0.8` of the cell's so that quiet sounds still show.
+  const step = miniWidth / bars.length;
+  const width = step * 0.6;
+  const d = bars
+    .map((p, i) => {
+      const height = Math.max(1, p ** 0.8 * miniHeight);
+      const x = i * step + (step - width) / 2;
+      const y = (miniHeight - height) / 2;
+      return `M${x.toFixed(1)} ${y.toFixed(1)}h${width.toFixed(1)}v${height.toFixed(1)}h${(-width).toFixed(1)}z`;
+    })
+    .join("");
+  const shape = (className) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${miniWidth} ${miniHeight}`);
+    svg.setAttribute("class", className);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+    return svg;
+  };
+  td.replaceChildren(shape("mini"), shape("mini played"));
+}
+
+function wantMiniWave(path) {
+  miniWanted.add(path);
+  // Every row of a draw asked together, once it is done.
+  miniRequest ??= setTimeout(loadMiniWaves, 0);
+}
+
+async function loadMiniWaves() {
+  const paths = [...miniWanted];
+  miniWanted.clear();
+  miniRequest = null;
+  if (paths.length === 0) return;
+  let found;
+  try {
+    found = await invoke("mini_waveforms", { paths, bars: miniBars });
+  } catch {
+    // No small waveforms: the rows stay as they are, the list usable.
+    return;
+  }
+  paths.forEach((path, i) => miniWaves.set(path, found[i]));
+  const wanted = new Set(paths);
+  for (let index = firstDrawn; index <= lastDrawn; index++) {
+    if (!wanted.has(samples[index]?.path)) continue;
+    const td = rowElement(index)?.querySelector("td.wave");
+    if (td) fillMiniWave(td, miniWaves.get(samples[index].path));
+  }
+}
+
+// After a refresh: the samples not measured then may be now.
+function forgetUnmeasuredMiniWaves() {
+  for (const [path, bars] of miniWaves) if (bars.length === 0) miniWaves.delete(path);
+}
+
 // What the status line says of the list when nothing else is going on.
 function listStatus() {
   return similarOn() ? similarStatus() : `${samples.length} sample(s)`;
@@ -185,8 +281,14 @@ tbody.addEventListener("click", (event) => {
   const index = rowIndex(event);
   // A tempo or a key being edited: clicking in its box selects nothing.
   if (index < 0 || event.target instanceof HTMLInputElement) return;
-  // The star only toggles the favorite: the row is not selected, nothing
+  // A row's play button plays or stops that sample, the selection left as it
+  // is. The star only toggles the favorite: the row is not selected, nothing
   // plays. The same for the × of a collection.
+  if (event.target.closest("td.play button")) {
+    if (samples[index].path === playingPath) stop();
+    else play(0, samples[index]);
+    return;
+  }
   if (event.target.closest("td.star")) {
     toggleFavorite(index);
     return;
@@ -252,7 +354,7 @@ const columnGroups = tables.map((table) => {
 // Columns hidden through the header's right-click menu, remembered on this
 // computer. Name is always shown.
 const columnLabels = {
-  favorite: "★ Favorite",
+  wave: "Waveform",
   name: "Name",
   length: "Length",
   bpm: "BPM",
@@ -267,12 +369,17 @@ const columnLabels = {
   collections: "Collections",
   tags: "Tags",
   folder: "Folder",
+  favorite: "★ Favorite",
 };
-const hiddenColumns = new Set(storedJson("hiddenColumns", []));
+// Shown at first: those of the design; the others are a right-click away.
+const defaultHidden = ["loop", "lufs", "rms", "crest", "channels", "codec", "collections", "folder"];
+const hiddenColumns = new Set(storedJson("hiddenColumns", defaultHidden));
 hiddenColumns.delete("name");
 
-// Distance is shown in Similar only, and cannot be hidden there.
+// Distance is shown in Similar only, and cannot be hidden there; the play
+// button is always there.
 function columnShown(key) {
+  if (key === "play") return true;
   return key === "distance" ? similarOn() : !hiddenColumns.has(key);
 }
 
@@ -288,6 +395,7 @@ function restColumn() {
 function applyColumns() {
   removeHeader.hidden = currentCollection === null;
   for (const header of sortHeaders) header.hidden = !columnShown(header.dataset.sort);
+  for (const header of document.querySelectorAll("th[data-col]")) header.hidden = !columnShown(header.dataset.col);
   for (const [group, columns] of columnGroups) {
     group.replaceChildren(
       ...columns.filter((column) =>
@@ -391,6 +499,7 @@ const columnWidths = { ...defaultWidths, ...storedJson("columnWidths", {}) };
 // list's edge shows long paths whole. The width is set outright: WebKit
 // ignores `min-width` on a fixed-layout table.
 const minFolderWidth = 120;
+const minNameWidth = 160;
 
 function applyColumnWidths() {
   const rest = restColumn();
@@ -402,10 +511,14 @@ function applyColumnWidths() {
     }
     if (name !== rest && columnShown(name)) total += width;
   }
-  const star = document.querySelector("th.star").offsetWidth;
-  const remove = removeHeader.hidden ? 0 : removeHeader.offsetWidth;
-  const restWidth = rest === "name" ? columnWidths.name : columnWidths.folder;
-  const needed = star + remove + total + restWidth;
+  // The columns of a fixed width, set in CSS.
+  const fixed = [...document.querySelectorAll("th.play, th.wave, th.star, th.remove")]
+    .filter((header) => !header.hidden)
+    .reduce((sum, header) => sum + header.offsetWidth, 0);
+  // Name taking the rest is not held to its own width: the columns of the
+  // design fit a window of 1100 px, as in the design.
+  const restWidth = rest === "name" ? Math.min(columnWidths.name, minNameWidth) : columnWidths.folder;
+  const needed = fixed + total + restWidth;
   for (const table of tables) table.style.width = `${Math.max(listBox.clientWidth, needed)}px`;
 }
 
@@ -586,6 +699,7 @@ function paintSelection() {
     const row = rowElement(index);
     row.classList.toggle("selected", selectedPaths.has(samples[index].path));
     row.classList.toggle("current", index === selected && selectedPaths.size > 1);
+    row.classList.toggle("focus", index === selected);
   }
 }
 

@@ -215,6 +215,14 @@ const typeOrigins = {
 function typeCell(sample) {
   const td = cell(typeLabel(sample), sample.type_source === "name" ? "type estimated" : "type");
   td.title = `${typeLabel(sample) || "No type"}, ${typeOrigins[sample.type_source] ?? "nothing in its name or folders says it"}. Double-click to change`;
+  // The family's colour, as in the left column.
+  const family = sample.sound_type?.split("/")[0];
+  if (family) {
+    const dot = document.createElement("span");
+    dot.className = "type-dot";
+    dot.style.background = familyColor(family);
+    td.prepend(dot);
+  }
   return td;
 }
 
@@ -502,21 +510,28 @@ function collectionsCell(ids) {
 }
 
 // The Tags cell of a row: coloured tags as chips, the others as text.
+// The Tags cell of a row: two chips at most, coloured like the tag when it
+// has a colour, then how many more; every tag in the tooltip.
+const tagsShown = 2;
+
 function tagsCell(tags) {
   const td = cell("", "tags");
-  tags.forEach((tag, i) => {
+  if (tags.length > 0) td.title = tags.join(" ");
+  tags.slice(0, tagsShown).forEach((tag, i) => {
     if (i > 0) td.append(" ");
+    const chip = document.createElement("span");
+    chip.textContent = tag;
     const hex = tagColor(tag);
-    if (hex) {
-      const chip = document.createElement("span");
-      chip.className = "chip";
-      chip.textContent = tag;
-      paint(chip, hex);
-      td.append(chip);
-    } else {
-      td.append(tag);
-    }
+    chip.className = hex ? "chip tag-chip" : "tag-chip";
+    if (hex) paint(chip, hex);
+    td.append(chip);
   });
+  if (tags.length > tagsShown) {
+    const more = document.createElement("span");
+    more.className = "more";
+    more.textContent = ` +${tags.length - tagsShown}`;
+    td.append(more);
+  }
   return td;
 }
 

@@ -357,6 +357,13 @@
       return { size: 2_500_000, modified: 1_700_000_000, tags };
     },
     waveform: () => Array.from({ length: 1024 }, (_, i) => [-Math.abs(Math.sin(i / 20)), Math.abs(Math.sin(i / 20))]),
+    // A decaying shape for every sample, the first two never measured.
+    mini_waveforms: ({ paths, bars }) =>
+      paths.map((path) =>
+        /Kick (1|2)\.wav$/.test(path)
+          ? []
+          : Array.from({ length: bars }, (_, i) => Math.abs(Math.sin(i / 2 + path.length)) * (1 - i / bars)),
+      ),
     play: () => null,
     stop: () => null,
     pause: () => null,

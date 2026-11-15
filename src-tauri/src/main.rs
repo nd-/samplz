@@ -778,6 +778,27 @@ fn waveform(path: PathBuf) -> Result<Vec<Peak>, String> {
     samplr::peaks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
+/// The small waveforms of the list's rows: for each path, in order, its
+/// cached peaks brought down to `bars` values from 0 to 1 (see
+/// `waveform::bars`), empty when the sample was never measured or is not in
+/// the library. Nothing is decoded: the background pass measures them.
+#[tauri::command(async)]
+fn mini_waveforms(paths: Vec<PathBuf>, bars: usize) -> Result<Vec<Vec<f32>>, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    let bars = bars.min(256);
+    Ok(paths
+        .iter()
+        .map(|path| {
+            db::file_id(&db, path)
+                .ok()
+                .flatten()
+                .and_then(|id| db::cached_peaks(&db, id).ok().flatten())
+                .map(|peaks| samplr::waveform::bars(&peaks, bars))
+                .unwrap_or_default()
+        })
+        .collect())
+}
+
 /// Where the attacks of a sample of the database are, in seconds from its
 /// start (see `samplr::attacks`): they cut its waveform into regions.
 #[tauri::command(async)]
@@ -1105,6 +1126,7 @@ fn main() {
             folders_among,
             waveform,
             attacks,
+            mini_waveforms,
             region_file,
             add_tags,
             remove_tag,

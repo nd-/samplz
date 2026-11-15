@@ -558,6 +558,20 @@ pub fn waveform(
     Ok(bytes.map(|b| waveform::from_bytes(&b)))
 }
 
+/// The cached peaks of a sample, up to date or not (the file is not looked
+/// at): what the list draws in a row, before the background pass measures
+/// it again. `None` when never measured.
+pub fn cached_peaks(db: &Connection, file_id: i64) -> Result<Option<Vec<Peak>>, Box<dyn Error>> {
+    let bytes: Option<Vec<u8>> = db
+        .query_row(
+            "SELECT peaks FROM waveforms WHERE file_id = ?1",
+            [file_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(bytes.map(|b| waveform::from_bytes(&b)))
+}
+
 /// Whether the cached waveform of a sample is up to date, without reading
 /// its peaks.
 pub fn has_waveform(

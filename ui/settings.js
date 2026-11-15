@@ -251,6 +251,18 @@ themeSelect.addEventListener("change", () => {
   drawWaveform();
 });
 
+// The list's rows: compact (30 px) or comfortable (40 px). The virtual list
+// measures a row again, and draws them at the new height.
+const densitySelect = document.getElementById("density");
+densitySelect.value = document.documentElement.dataset.density ?? "compact";
+densitySelect.addEventListener("change", () => {
+  if (densitySelect.value === "comfortable") document.documentElement.dataset.density = "comfortable";
+  else delete document.documentElement.dataset.density;
+  store("density", densitySelect.value);
+  rowHeight = 0;
+  drawRows();
+});
+
 const askCheckbox = document.getElementById("ask-before-deleting");
 askCheckbox.checked = askBeforeDeleting;
 askCheckbox.addEventListener("change", () => {

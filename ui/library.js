@@ -359,6 +359,7 @@ async function refresh({ stopIfGone = true } = {}) {
     // Read once the answer is there: a row clicked meanwhile is the one kept.
     selectedPath = samples[selected]?.path;
     samples = found;
+    forgetUnmeasuredMiniWaves();
     sortSamples();
   } catch (error) {
     showError(error);

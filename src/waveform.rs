@@ -19,6 +19,28 @@ pub type Peak = (f32, f32);
 /// its attacks are, in seconds.
 pub type Measured = (Vec<Peak>, Measures, Vec<f32>);
 
+/// A waveform brought down to `bars` values from 0 to 1, each the loudest
+/// of its stretch of peaks, low or high: the small waveform of a row of the
+/// list. Empty when there are no peaks.
+pub fn bars(peaks: &[Peak], bars: usize) -> Vec<f32> {
+    if peaks.is_empty() || bars == 0 {
+        return Vec::new();
+    }
+    (0..bars)
+        .map(|bar| {
+            let first = bar * peaks.len() / bars;
+            let last = ((bar + 1) * peaks.len() / bars)
+                .max(first + 1)
+                .min(peaks.len());
+            peaks[first..last]
+                .iter()
+                .map(|(low, high)| low.abs().max(high.abs()))
+                .fold(0.0, f32::max)
+                .min(1.0)
+        })
+        .collect()
+}
+
 /// What is measured on the sound with its waveform.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Measures {
@@ -237,6 +259,18 @@ pub fn draw(peaks: &[Peak], width: usize, rows: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bars_take_the_loudest_of_their_stretch() {
+        let peaks: Vec<Peak> = (0..8)
+            .map(|i| (-(i as f32) / 10.0, i as f32 / 20.0))
+            .collect();
+        assert_eq!(bars(&peaks, 4), [0.1, 0.3, 0.5, 0.7]);
+        // More bars than peaks: each peak repeated.
+        assert_eq!(bars(&peaks[..2], 4), [0.0, 0.0, 0.1, 0.1]);
+        assert!(bars(&[], 46).is_empty());
+        assert_eq!(bars(&[(-3.0, 2.0)], 1), [1.0]);
+    }
     use crate::test_support::{TempDir, write_sound};
 
     /// Half of full scale, as a 16-bit sample: 0.5 once decoded.

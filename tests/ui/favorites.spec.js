@@ -58,7 +58,7 @@ test("Favorites in the left column shows the favorites only, counted", async ({ 
 test("Untagged shows the samples without a tag, counted", async ({ page }) => {
   await expect(view(page, "Untagged").locator(".count")).toHaveText("50");
   await page.locator("#autoplay").uncheck();
-  await row(page, 0).locator("td").nth(1).click();
+  await row(page, 0).locator("td.name").click();
   await page.locator("#new-tags").fill("dry");
   await page.locator("#new-tags").press("Enter");
   await expect(view(page, "Untagged").locator(".count")).toHaveText("49");

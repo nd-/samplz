@@ -180,7 +180,7 @@ test.describe("sorting", () => {
       ([from, to]) =>
         [...document.querySelectorAll("#samples tr[data-index]")]
           .filter((tr) => Number(tr.dataset.index) >= from && Number(tr.dataset.index) <= to)
-          .map((tr) => tr.children[1].textContent),
+          .map((tr) => tr.querySelector("td.name").textContent),
       [from, to],
     );
 
@@ -359,6 +359,7 @@ test.describe("refreshing a large list", () => {
 
   test("Ctrl+A, then a refresh taking some selected samples away", async ({ page }) => {
     await addSamples(page, 950);
+    await page.locator("#autoplay").uncheck();
     await page.locator("#list").click();
     await page.keyboard.press("ControlOrMeta+a");
     await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 1000 samples");
@@ -392,7 +393,7 @@ test.describe("refreshing a large list", () => {
     await expect(row(page, 491)).not.toHaveClass(/selected/);
 
     // The rows drawn on the way back are selected too.
-    await scrollList(page, 250 * 26);
+    await scrollList(page, 250 * 30);
     await expect(row(page, 250)).toHaveClass(/selected/);
     await scrollList(page, 0);
     await expect(row(page, 3)).toHaveClass(/selected/);
@@ -436,7 +437,7 @@ test("the current sample of a selection removed: the others stay selected", asyn
 test.describe("the window resized", () => {
   test("taller: the rows coming into view are drawn", async ({ page }) => {
     await addSamples(page, 150);
-    await scrollList(page, 100 * 26);
+    await scrollList(page, 100 * 30);
     await expect(row(page, 100)).toBeInViewport();
     await page.setViewportSize({ width: 1400, height: 2400 });
     // The bottom of the list shows a row, not an empty spacer.

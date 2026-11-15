@@ -44,8 +44,10 @@ function drawWaveform() {
       low = Math.min(low, peaks[i][0]);
       high = Math.max(high, peaks[i][1]);
     }
-    const top = middle - high * middle;
-    const bottom = middle - low * middle;
+    // On whole pixels: with an odd height the middle falls between two
+    // rows, and silence was a blurred line two pixels high.
+    const top = Math.floor(middle - high * middle);
+    const bottom = Math.ceil(middle - low * middle);
     // At least one pixel high, so that silence shows as a line.
     context.fillRect(x, top, 1, Math.max(1, bottom - top));
   }

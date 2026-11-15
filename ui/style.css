@@ -979,16 +979,23 @@ dialog::backdrop {
 	gap: var(--space-8);
 }
 
+/* As high as the playback bar, whatever its width. */
 #wave-box {
 	flex: 1;
+	align-self: stretch;
 	min-width: 0;
 	position: relative;
 }
 
+/* Out of the flow: a canvas in it would take the height of its bitmap
+   scaled to its width (its `height` attribute times the ratio), and
+   `drawWaveform`, sizing the bitmap after it, would grow it at each draw. */
 #wave {
+	position: absolute;
+	inset: 0;
 	display: block;
 	width: 100%;
-	height: 56px;
+	height: 100%;
 	cursor: text;
 }
 

@@ -188,3 +188,21 @@ test("the height shared by collections and tags, moved and remembered", async ({
   expect(await height(collections)).toBeCloseTo(before, 0);
   expect(await stored(page, "collectionsHeight")).toBeNull();
 });
+
+test("the waveform as high as the playback bar, whatever the window's width", async ({ page }) => {
+  const size = () =>
+    page.evaluate(() => {
+      const wave = document.getElementById("wave");
+      const box = document.getElementById("wave-box").getBoundingClientRect();
+      return { height: wave.clientHeight, box: Math.round(box.height), bitmap: wave.height / devicePixelRatio };
+    });
+  await page.setViewportSize({ width: 1600, height: 800 });
+  const wide = await size();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const narrow = await size();
+  expect(wide.height).toBeGreaterThan(40);
+  expect(narrow.height).toBe(wide.height);
+  expect(wide.height).toBe(wide.box);
+  // Drawn again on resize, at its size on screen.
+  expect(narrow.bitmap).toBe(narrow.height);
+});

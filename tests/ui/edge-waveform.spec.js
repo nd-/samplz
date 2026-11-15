@@ -84,7 +84,7 @@ async function shape(page) {
   const { height, columns } = await painted(page);
   if (columns.every((column) => column === null)) return "blank";
   if (columns.every((column) => column && column[0] === 0 && column[1] === height - 1)) return "full";
-  const middle = height / 2;
+  const middle = Math.floor(height / 2);
   if (columns.every((column) => column && column[0] === middle && column[1] === middle)) return "line";
   return "mixed";
 }
@@ -155,7 +155,7 @@ test.describe("odd peaks", () => {
     // The System theme, light: --wave is #C47A08.
     const pixel = await page.evaluate(() => {
       const canvas = document.getElementById("wave");
-      return Array.from(canvas.getContext("2d").getImageData(0, canvas.height / 2, 1, 1).data);
+      return Array.from(canvas.getContext("2d").getImageData(0, Math.floor(canvas.height / 2), 1, 1).data);
     });
     expect(pixel).toEqual([0xc4, 0x7a, 0x08, 255]);
   });

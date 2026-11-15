@@ -38,6 +38,8 @@ pub fn save_sample(db: &Connection, path: &str) -> i64 {
         type_source: None,
         lufs: None,
         peak_db: None,
+        rms_db: None,
+        crest_db: None,
         codec: None,
         acid: None,
     };

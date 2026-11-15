@@ -12,7 +12,7 @@ Scan sample folders, tag them, find them again and listen to them.
 samplr is for musicians whose sample packs pile up on their disks: it finds a sound again, lets you hear it at once, and drags it into your DAW.
 
 - **Your folders, as they are.** Point samplr at your sample folders: it indexes them and follows them live. Your files never move unless you ask, so your DAW projects keep finding them, and an unplugged disk loses nothing.
-- **Worked out from your samples.** Tempo and key from the file names and the WAV files' ACID chunk, loop or one-shot, the kind of sound (Drums › Kick, Bass, Keys…), the length in bars and the loudness.
+- **Worked out from your samples.** Tempo and key from the file names and the WAV files' ACID chunk, loop or one-shot, the kind of sound (Drums › Kick, Bass, Keys…), the length in bars, the loudness and how dense or sparse the sound is.
 - **Found in one search box.** Words in the names or the tags, and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or `type:kick`.
 - **Heard right away.** The arrow keys browse and play, with the pitch and the tempo changed one without the other, to hear a loop in your track's key and tempo.
 - **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, S on one of them starts again from it, and Shift+S adds it to look for the sounds like several at once.

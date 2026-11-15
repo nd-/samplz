@@ -55,11 +55,21 @@ function loudnessCell(sample) {
   return td;
 }
 
-// "-12.9 LUFS, peak -0.2 dBFS"; for a sound too short for LUFS, the peak.
+// RMS and Crest: a level in dB, the whole loudness in the tooltip.
+function levelCell(value, sample) {
+  const td = cell(value === null || value === undefined ? "" : value.toFixed(1), "number");
+  td.title = loudnessText(sample);
+  return td;
+}
+
+// "-12.9 LUFS, peak -0.2 dBFS, RMS -16.0 dBFS, crest 15.8 dB"; for a sound
+// too short for LUFS, the others.
 function loudnessText(sample) {
   const parts = [];
   if (sample.lufs !== null) parts.push(`${sample.lufs.toFixed(1)} LUFS`);
   if (sample.peak_db !== null) parts.push(`peak ${sample.peak_db.toFixed(1)} dBFS`);
+  if (sample.rms_db != null) parts.push(`RMS ${sample.rms_db.toFixed(1)} dBFS`);
+  if (sample.crest_db != null) parts.push(`crest ${sample.crest_db.toFixed(1)} dB`);
   return parts.join(", ");
 }
 

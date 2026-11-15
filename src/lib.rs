@@ -74,6 +74,10 @@ pub struct SampleInfo {
     /// dBFS; `None` until measured, or when it cannot be (too short, silent).
     pub lufs: Option<f64>,
     pub peak_db: Option<f64>,
+    /// The RMS level in dBFS, and the crest factor in dB (peak minus RMS):
+    /// high for a sparse, punchy sound, low for a dense or compressed one.
+    pub rms_db: Option<f64>,
+    pub crest_db: Option<f64>,
     /// The codec, as symphonia names it ("pcm_s24le", "flac", "mp3"…).
     pub codec: Option<String>,
     /// The file's ACID chunk, read with the file (`read_info`) and kept in
@@ -469,6 +473,8 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         type_source: None,
         lufs: None,
         peak_db: None,
+        rms_db: None,
+        crest_db: None,
         codec,
         acid: acid::read(path),
     })

@@ -47,6 +47,9 @@
       type_source: name.startsWith("Drums/Kick") ? "name" : null,
       lufs: -12 - (i % 10),
       peak_db: -1,
+      // A loop dense, a hit sparse: crest 4 to 18 dB.
+      rms_db: loop ? -5 - (i % 3) : -11 - (i % 8),
+      crest_db: loop ? 4 + (i % 3) : 10 + (i % 8),
       codec: "pcm_s24le",
     };
   });

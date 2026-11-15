@@ -55,6 +55,8 @@ test("a column widened by its handle, remembered; a double-click fits it to its 
 });
 
 test("a column narrowed, then fitted: no cell cut short, the header included", async ({ page }) => {
+  // Every handle on screen.
+  await page.setViewportSize({ width: 2400, height: 800 });
   for (const key of ["type", "lufs", "codec"]) {
     const header = page.locator(`th[data-sort="${key}"]`);
     await drag(page, header.locator(".resizer"), -300);

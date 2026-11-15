@@ -59,9 +59,10 @@ test("Folder hidden, Name takes the width left, its handle gone", async ({ page 
 
 test("sorted by length, numbers in their order", async ({ page }) => {
   await header(page, "length").click();
+  // Length is each row's first number.
   const lengths = await page
-    .locator("#samples tr[data-index] td.number")
-    .evaluateAll((cells) => cells.filter((_, i) => i % 4 === 0).map((cell) => cell.textContent));
+    .locator("#samples tr[data-index]")
+    .evaluateAll((rows) => rows.map((row) => row.querySelector("td.number").textContent));
   const seconds = lengths.map((text) => parseFloat(text));
   expect(seconds).toEqual([...seconds].sort((a, b) => a - b));
 });
@@ -100,4 +101,31 @@ test("one row in two is striped, after its place in the list", async ({ page }) 
   });
   await expect(row(page, 49)).toHaveClass(/striped/);
   await expect(row(page, 48)).not.toHaveClass(/striped/);
+});
+
+test("RMS and Crest: the level and how sparse the sound is, sortable, in the tooltip and Info", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  // Kick 1: RMS -11, crest 10 (the fake's values).
+  const kick = page.locator('#samples tr[data-index="0"]');
+  const columnOf = (key) =>
+    page.evaluate((key) => {
+      const headers = [...document.querySelectorAll("#list-head th:not([hidden])")];
+      return headers.findIndex((th) => th.dataset.sort === key);
+    }, key);
+  const rms = await columnOf("rms");
+  const crest = await columnOf("crest");
+  await expect(kick.locator("td").nth(rms)).toHaveText("-11.0");
+  await expect(kick.locator("td").nth(crest)).toHaveText("10.0");
+  await expect(kick.locator("td").nth(crest)).toHaveAttribute("title", "-12.0 LUFS, peak -1.0 dBFS, RMS -11.0 dBFS, crest 10.0 dB");
+
+  // Sorted by crest: the densest first, the loops (4 to 6 dB).
+  await header(page, "crest").click();
+  const values = await page
+    .locator("#samples tr[data-index]")
+    .evaluateAll((rows, index) => rows.map((row) => parseFloat(row.children[index].textContent)), crest);
+  expect(values).toEqual([...values].sort((a, b) => a - b));
+  expect(values[0]).toBe(4);
+
+  await page.locator('#samples tr[data-index="0"] td').nth(1).click();
+  await expect(page.locator("#info-list")).toContainText(/RMS -?\d+\.\d dBFS, crest \d+\.\d dB/);
 });

@@ -93,12 +93,13 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 14;
+const SCHEMA_VERSION: i64 = 15;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
-/// the tempo detected too, 3 the timbre too. A row of an older version is stale: computed
-/// again, once, in the background, its loudness shown meanwhile.
-const MEASURED: i64 = 3;
+/// the tempo detected too, 3 the timbre too, 4 the RMS too. A row of an
+/// older version is stale: computed again, once, in the background, its
+/// loudness shown meanwhile.
+const MEASURED: i64 = 4;
 
 /// Brings a database created by an older samplr up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
@@ -266,6 +267,14 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         db.execute_batch(
             "ALTER TABLE waveforms ADD COLUMN timbre BLOB;
              PRAGMA user_version = 14;",
+        )?;
+    }
+    if version < 15 {
+        // The RMS level, for the crest factor, filled as the waveforms are
+        // computed again (`MEASURED`).
+        db.execute_batch(
+            "ALTER TABLE waveforms ADD COLUMN rms_db REAL;
+             PRAGMA user_version = 15;",
         )?;
     }
     db.execute_batch("COMMIT")?;
@@ -514,8 +523,8 @@ pub fn save_waveform(
 ) -> Result<(), Box<dyn Error>> {
     db.execute(
         "INSERT OR REPLACE INTO waveforms
-             (file_id, size, modified, peaks, lufs, peak_db, detected_bpm, timbre, measured)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+             (file_id, size, modified, peaks, lufs, peak_db, detected_bpm, timbre, measured, rms_db)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             file_id,
             stamp.size,
@@ -526,6 +535,7 @@ pub fn save_waveform(
             measures.tempo,
             measures.timbre.map(|timbre| timbre.to_bytes()),
             MEASURED,
+            measures.rms_db,
         ],
     )?;
     Ok(())
@@ -998,7 +1008,8 @@ pub fn search(
                 (SELECT group_concat(cf.collection_id) FROM collection_files cf
                  WHERE cf.file_id = f.id),
                 f.bpm, f.key, f.acid_beats, f.acid_root, f.acid_loop, f.looped,
-                w.lufs, w.peak_db, f.codec, f.sound_type, w.detected_bpm, f.bpm_origin
+                w.lufs, w.peak_db, f.codec, f.sound_type, w.detected_bpm, f.bpm_origin,
+                w.rms_db
          FROM files f
          LEFT JOIN waveforms w ON w.file_id = f.id AND w.measured >= 1
          WHERE f.hidden = 0",
@@ -1130,6 +1141,14 @@ pub fn search(
             type_source,
             lufs: row.get(14)?,
             peak_db: row.get(15)?,
+            rms_db: row.get(20)?,
+            crest_db: match (
+                row.get::<_, Option<f64>>(15)?,
+                row.get::<_, Option<f64>>(20)?,
+            ) {
+                (Some(peak), Some(rms)) => Some(peak - rms),
+                _ => None,
+            },
             codec: row.get(16)?,
             acid: acid_loop.map(|looped| acid::Acid {
                 beats: acid_beats.unwrap_or(0),
@@ -1190,6 +1209,8 @@ mod tests {
             type_source: None,
             lufs: None,
             peak_db: None,
+            rms_db: None,
+            crest_db: None,
             codec: None,
             acid: None,
         };
@@ -1710,6 +1731,7 @@ mod tests {
             "INSERT INTO collections (id, name, color_id) VALUES (1, 'Drums', {color}), (2, 'drums', NULL);
              INSERT INTO collection_files VALUES (1, {a}), (2, {a}), (2, {b});
              ALTER TABLE waveforms DROP COLUMN timbre;
+             ALTER TABLE waveforms DROP COLUMN rms_db;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

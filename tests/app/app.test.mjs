@@ -279,6 +279,13 @@ withApp("the background pass measures every sample's loudness by itself", async 
      return document.querySelector('${row(0)}').children[column].textContent`,
   );
   assert.equal(shown, loudness[0].toFixed(1));
+  // The tone's RMS and crest factor: a sine at a quarter of full scale is
+  // about -15 dBFS RMS, 3 dB under its peak.
+  const levels = await app.run("return samples.map((sample) => [sample.rms_db, sample.crest_db])");
+  for (const [rms, crest] of levels) {
+    assert.ok(rms > -16 && rms < -14, `${rms} dBFS RMS`);
+    assert.ok(Math.abs(crest - 3.01) < 0.1, `crest ${crest} dB`);
+  }
   // Saved: nothing left for the command line to compute.
   const pass = app.cli("waveforms");
   assert.deepEqual([pass.computed, pass.up_to_date], [0, 3]);

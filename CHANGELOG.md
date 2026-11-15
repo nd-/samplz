@@ -14,7 +14,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Hidden files and folders below a scanned folder (a disk's trash, `._*` files left by macOS) are never samples.
 - Remove a scanned folder: its samples leave the list but keep their tags, back if the folder is scanned again. The audio files are never touched.
 - Waveforms computed once and cached, in the background for the whole library, its progress shown in the status line.
-- Loudness of each sample (integrated LUFS and peak), measured with its waveform.
+- Loudness of each sample (integrated LUFS, peak and RMS), and its crest factor, dense or sparse, measured with its waveform.
 - Exact length of MP3 and OGG files, without the encoder's delay and padding.
 
 #### Tags, favorites and collections

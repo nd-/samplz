@@ -23,6 +23,10 @@ pub struct Measures {
     pub lufs: Option<f64>,
     /// Highest sample, in dBFS (0 is full scale); `None` for silence.
     pub peak_db: Option<f64>,
+    /// Root mean square of every sample, every channel together, in dBFS
+    /// (a full-scale sine is -3); `None` for silence. With the peak, the
+    /// crest factor: how far the peaks stand above the body of the sound.
+    pub rms_db: Option<f64>,
     /// The tempo it would have as a loop (see `pulse`); whether it is one is
     /// decided elsewhere.
     pub tempo: Option<u32>,
@@ -50,6 +54,8 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
     let mut onsets = crate::pulse::Onsets::new(decoder.sample_rate().get());
     let mut timbre = crate::timbre::Timbre::new(decoder.sample_rate().get());
     let mut frame_sum = 0.0;
+    let mut squares = 0.0f64;
+    let mut sample_count = 0u64;
 
     // The file length is not always known in advance (some MP3s), so the
     // peaks are built on the fly: each bucket starts by covering a single
@@ -79,6 +85,11 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
         }
 
         frame_sum += sample;
+        // A float WAV may hold values that are no sound (NaN, infinite).
+        if sample.is_finite() {
+            squares += f64::from(sample) * f64::from(sample);
+            sample_count += 1;
+        }
         // End of a frame: count it, and close the bucket once it is full.
         if index % channels == channels - 1 {
             onsets.push(frame_sum / channels as f32);
@@ -102,9 +113,12 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
     block.truncate(block.len() - block.len() % channels);
     meter.add_frames_f32(&block)?;
     let (lufs, peak_db) = loudness(&meter, channels);
+    let mean_square = squares / sample_count.max(1) as f64;
+    let rms_db = (mean_square > 0.0 && mean_square.is_finite()).then(|| 10.0 * mean_square.log10());
     let measures = Measures {
         lufs,
         peak_db,
+        rms_db,
         tempo: onsets.tempo(),
         timbre: timbre.finish(),
     };
@@ -423,6 +437,34 @@ mod tests {
         // Stored as bytes, nothing beyond -127..127.
         let bytes = to_bytes(&peaks);
         assert!(bytes.iter().all(|&b| b as i8 >= -127));
+    }
+
+    #[test]
+    fn rms_of_a_sine_a_square_and_silence() {
+        let dir = TempDir::new();
+        let crest = |samples: Vec<i16>| {
+            let path = dir.path().join("sound.wav");
+            write_sound(&path, 1, &samples);
+            let (_, measures) = compute(&path).unwrap();
+            (measures.rms_db, measures.peak_db)
+        };
+        // A sine at half scale: RMS 3 dB under its peak, -9 dBFS.
+        let sine = (0..44_100)
+            .map(|i| (16_384.0 * (i as f64 * 0.05).sin()) as i16)
+            .collect();
+        let (rms, peak) = crest(sine);
+        let (rms, peak) = (rms.unwrap(), peak.unwrap());
+        assert!((peak - rms - 3.01).abs() < 0.05, "{peak} {rms}");
+        assert!((rms + 9.03).abs() < 0.05, "{rms}");
+        // A square wave: the peak is the body, no crest.
+        let square = (0..44_100)
+            .map(|i| if i % 100 < 50 { 8_000 } else { -8_000 })
+            .collect();
+        let (rms, peak) = crest(square);
+        assert!((peak.unwrap() - rms.unwrap()).abs() < 0.01);
+        // Silence: no level.
+        let (rms, peak) = crest(vec![0; 44_100]);
+        assert_eq!((rms, peak), (None, None));
     }
 
     #[test]

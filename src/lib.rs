@@ -577,9 +577,10 @@ pub struct SampleFolder {
 }
 
 /// The folders where sample apps and DAWs keep their sounds, those present
-/// on this computer: Splice, Ableton Live, Apple Loops, Native Instruments,
-/// Akai MPC. Each is where the app puts them by default; one moved
-/// elsewhere is not found.
+/// on this computer: Splice, Ableton Live, FL Studio, Apple Loops, Logic
+/// Pro, GarageBand, Native Instruments, Akai MPC, Loopcloud. Each is where
+/// the app puts them by default; one moved elsewhere is not found, but
+/// Ableton Live's, read from its settings.
 pub fn sample_folders() -> Vec<SampleFolder> {
     sample_folders_among(sample_folder_candidates())
 }
@@ -622,38 +623,124 @@ fn versioned(parent: &Path, prefix: &str, inside: &str) -> Vec<PathBuf> {
     paths
 }
 
+/// The values of `attribute` in each `<element …>` of an XML text. Not an
+/// XML parser: enough for the flat settings files read here.
+fn attribute_values(text: &str, element: &str, attribute: &str) -> Vec<String> {
+    let (open, name) = (format!("<{element} "), format!(" {attribute}=\""));
+    let mut values = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(&open) {
+        // The tag from the space before its attributes.
+        let tag = &rest[at + open.len() - 1..];
+        let tag = &tag[..tag.find('>').unwrap_or(tag.len())];
+        if let Some(value) = tag.find(&name).map(|start| &tag[start + name.len()..])
+            && let Some(end) = value.find('"')
+        {
+            values.push(
+                value[..end]
+                    .replace("&quot;", "\"")
+                    .replace("&apos;", "'")
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&amp;", "&"),
+            );
+        }
+        rest = &rest[at + open.len()..];
+    }
+    values
+}
+
+/// The folders Ableton Live's `Library.cfg` names: the User Library, the
+/// packs, and the folders the user added to Live's browser (Places),
+/// wherever they were moved. Element names as in Live 9 and 10's files; a
+/// file without them gives nothing.
+fn ableton_library_folders(cfg: &str) -> Vec<PathBuf> {
+    let mut folders = Vec::new();
+    if let Some(start) = cfg.find("<UserLibrary>") {
+        let library = &cfg[start..];
+        let library = &library[..library.find("</UserLibrary>").unwrap_or(library.len())];
+        // The full path, or the folder holding it and its name.
+        folders.extend(
+            attribute_values(library, "DisplayName", "Value")
+                .into_iter()
+                .map(PathBuf::from),
+        );
+        let parents = attribute_values(library, "ProjectPath", "Value");
+        let names = attribute_values(library, "ProjectName", "Value");
+        if let (Some(parent), Some(name)) = (parents.first(), names.first()) {
+            folders.push(Path::new(parent).join(name));
+        }
+    }
+    folders.extend(
+        attribute_values(cfg, "PreferredFactoryPacksInstallationPath", "Value")
+            .into_iter()
+            .map(PathBuf::from),
+    );
+    folders.extend(
+        attribute_values(cfg, "UserFolderInfo", "Path")
+            .into_iter()
+            .map(PathBuf::from),
+    );
+    folders
+}
+
 fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
     let mut candidates = Vec::new();
     let home = dirs::home_dir();
     let documents = dirs::document_dir();
-    // Splice documents its folder as `~/Splice` on the Mac and in the
-    // user's folder on Windows, the sounds inside; its plugin keeps its own
-    // elsewhere. There is no Splice for Linux: none is found there, unless
-    // copied by hand.
-    if let Some(home) = &home {
-        candidates.push(("Splice", home.join("Splice/sounds")));
-        candidates.push(("Splice", home.join("Splice")));
+    let music = dirs::audio_dir();
+    // Splice documents its folder as `~/Splice` on the Mac and in Documents
+    // on Windows, the sounds inside; its plugin keeps its own elsewhere.
+    // There is no Splice for Linux: none is found there, unless copied by
+    // hand.
+    for base in [&home, &documents].into_iter().flatten() {
+        candidates.push(("Splice", base.join("Splice/sounds")));
+        candidates.push(("Splice", base.join("Splice")));
     }
-    if let Some(documents) = &documents {
-        candidates.push(("Splice", documents.join("Splice/sounds")));
-        candidates.push(("Splice", documents.join("Splice")));
+    // Ableton Live: where its settings say the User Library, the packs and
+    // the folders added to its browser are (`Library.cfg`, one per version),
+    // then their default places, in Music on the Mac, in Documents on
+    // Windows.
+    #[cfg(target_os = "macos")]
+    let live_settings = home.as_ref().map(|home| {
+        versioned(
+            &home.join("Library/Preferences/Ableton"),
+            "Live",
+            "Library.cfg",
+        )
+    });
+    #[cfg(target_os = "windows")]
+    let live_settings = dirs::config_dir()
+        .map(|config| versioned(&config.join("Ableton"), "Live", "Preferences/Library.cfg"));
+    #[cfg(target_os = "linux")]
+    let live_settings: Option<Vec<PathBuf>> = None;
+    for cfg in live_settings.into_iter().flatten() {
+        if let Ok(text) = std::fs::read_to_string(cfg) {
+            for folder in ableton_library_folders(&text) {
+                candidates.push(("Ableton Live", folder));
+            }
+        }
     }
-    // Ableton Live: the User Library and the packs installed, in the Music
-    // folder on the Mac, in Documents on Windows.
-    for base in [dirs::audio_dir(), documents.clone()].into_iter().flatten() {
+    for base in [&music, &documents].into_iter().flatten() {
         candidates.push(("Ableton Live", base.join("Ableton/User Library")));
         candidates.push(("Ableton Live", base.join("Ableton/Factory Packs")));
     }
-    // Native Instruments: what Maschine and Komplete keep for the user.
     if let Some(documents) = &documents {
+        // FL Studio: the sounds downloaded from FL Cloud, then the user's
+        // data folder.
+        candidates.push((
+            "FL Studio",
+            documents.join("Image-Line/Downloads/FL Cloud Sounds"),
+        ));
+        candidates.push(("FL Studio", documents.join("Image-Line/FL Studio")));
+        // Native Instruments: what Maschine and Komplete keep for the user.
         candidates.push(("Native Instruments", documents.join("Native Instruments")));
-    }
-    // Akai MPC: the user's MPC folder (samples, expansions).
-    if let Some(documents) = &documents {
+        // Akai MPC: the user's MPC folder.
         candidates.push(("Akai MPC", documents.join("MPC")));
     }
     #[cfg(target_os = "macos")]
     {
+        let shared = Path::new("/Library/Application Support");
         if let Some(home) = &home {
             candidates.push(("Splice", home.join("Library/Splice/Plug-in/samples")));
         }
@@ -665,33 +752,51 @@ fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
         ) {
             candidates.push(("Ableton Live", core));
         }
+        for packs in versioned(
+            Path::new("/Applications"),
+            "FL Studio",
+            "Contents/Resources/FL/Data/Patches/Packs",
+        ) {
+            candidates.push(("FL Studio", packs));
+        }
         candidates.push(("Apple Loops", PathBuf::from("/Library/Audio/Apple Loops")));
         if let Some(home) = &home {
             candidates.push(("Apple Loops", home.join("Library/Audio/Apple Loops")));
         }
+        // Logic Pro 12 keeps everything in one bundle, in Music; before,
+        // under the system's Application Support (links to another disk
+        // once relocated, which `is_dir` follows).
+        if let Some(music) = &music {
+            candidates.push(("Logic Pro", music.join("Logic Pro Library.bundle")));
+        }
+        for samples in [
+            "EXS Factory Samples",
+            "Alchemy Samples",
+            "Ultrabeat Samples",
+        ] {
+            candidates.push(("Logic Pro", shared.join("Logic").join(samples)));
+        }
+        candidates.push(("GarageBand", shared.join("GarageBand/Instrument Library")));
         // Native Access installs the libraries and expansions under
         // `/Users/Shared`, each named "… Library".
-        if let Ok(entries) = std::fs::read_dir("/Users/Shared") {
-            let mut libraries: Vec<PathBuf> = entries
-                .flatten()
-                .filter(|entry| entry.file_name().to_string_lossy().ends_with(" Library"))
-                .map(|entry| entry.path())
-                .collect();
-            libraries.sort();
-            for library in libraries {
-                candidates.push(("Native Instruments", library));
+        for library in named_library(Path::new("/Users/Shared")) {
+            candidates.push(("Native Instruments", library));
+        }
+        for version in ["MPC", "MPC 3"] {
+            for content in ["Expansions", "Content"] {
+                candidates.push(("Akai MPC", shared.join("Akai").join(version).join(content)));
             }
         }
-        candidates.push((
-            "Akai MPC",
-            PathBuf::from("/Library/Application Support/Akai/MPC/Content"),
-        ));
+        if let Some(home) = &home {
+            candidates.push(("Loopcloud", home.join("Library/Loopcloud/library")));
+        }
     }
     #[cfg(target_os = "windows")]
     {
         if let Some(config) = dirs::config_dir() {
             candidates.push(("Splice", config.join("Splice/Plug-in/samples")));
         }
+        // `Ableton/Live` or `Ableton/Live 12 Suite`: both are documented.
         for core in versioned(
             Path::new("C:/ProgramData/Ableton"),
             "Live",
@@ -699,17 +804,43 @@ fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
         ) {
             candidates.push(("Ableton Live", core));
         }
-        candidates.push((
-            "Native Instruments",
-            PathBuf::from("C:/Users/Public/Documents/Native Instruments"),
-        ));
-        candidates.push(("Akai MPC", PathBuf::from("C:/ProgramData/Akai/MPC/Content")));
-    }
-    #[cfg(target_os = "linux")]
-    {
-        // No DAW of the list keeps its sounds elsewhere on Linux.
+        for programs in [
+            "C:/Program Files/Image-Line",
+            "C:/Program Files (x86)/Image-Line",
+        ] {
+            for packs in versioned(Path::new(programs), "FL Studio", "Data/Patches/Packs") {
+                candidates.push(("FL Studio", packs));
+            }
+        }
+        for library in named_library(Path::new("C:/Users/Public/Documents")) {
+            candidates.push(("Native Instruments", library));
+        }
+        for version in ["MPC", "MPC 3"] {
+            for content in ["Expansions", "Content"] {
+                candidates.push((
+                    "Akai MPC",
+                    Path::new("C:/ProgramData/Akai").join(version).join(content),
+                ));
+            }
+        }
     }
     candidates
+}
+
+/// The folders of `parent` named "… Library": how Native Access names what
+/// it installs.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+fn named_library(parent: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    let mut libraries: Vec<PathBuf> = entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().ends_with(" Library"))
+        .map(|entry| entry.path())
+        .collect();
+    libraries.sort();
+    libraries
 }
 
 /// The tempos a sample's name, ACID chunk and length give (see
@@ -2052,5 +2183,39 @@ mod edge_case_tests {
                     .join("Ableton Live 12 Lite.app/Contents/Core Library"),
             ]
         );
+    }
+
+    #[test]
+    fn ableton_settings_name_the_library_the_packs_and_the_places() {
+        // As Live 9 and 10 write it, cut down.
+        let cfg = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Ableton MajorVersion="4">
+    <ContentLibrary>
+        <UserLibrary>
+            <LibraryProject>
+                <ProjectName Value="User Library" />
+                <DisplayName Value="/Volumes/Sons/Ableton/User Library" />
+                <ProjectPath Value="/Volumes/Sons/Ableton/" />
+            </LibraryProject>
+        </UserLibrary>
+        <PreferredFactoryPacksInstallationPath Value="/Volumes/Sons/Packs" />
+        <UserFolderInfoList>
+            <UserFolderInfo Path="/Volumes/Sons/Drums &amp; Breaks/" DisplayName="Drums" />
+            <UserFolderInfo DisplayName="Loops" Path="E:\_samples\_Loops\" />
+        </UserFolderInfoList>
+    </ContentLibrary>
+</Ableton>"#;
+        assert_eq!(
+            ableton_library_folders(cfg),
+            [
+                PathBuf::from("/Volumes/Sons/Ableton/User Library"),
+                PathBuf::from("/Volumes/Sons/Ableton/User Library"),
+                PathBuf::from("/Volumes/Sons/Packs"),
+                PathBuf::from("/Volumes/Sons/Drums & Breaks/"),
+                PathBuf::from("E:\\_samples\\_Loops\\"),
+            ]
+        );
+        assert!(ableton_library_folders("<Ableton></Ableton>").is_empty());
+        assert!(ableton_library_folders("not XML at all <UserFolderInfo").is_empty());
     }
 }

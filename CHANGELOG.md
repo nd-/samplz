@@ -46,7 +46,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Multiple selection with Ctrl, Shift and Ctrl+A; a double-click edits the tempo, key, loop or type of the whole selection.
 - Sort by any column, in natural order; resize, hide and show the columns, Folder widened past the list's edge to read long paths; a double-click on a column's edge fits it to its widest content.
 - Rename a sample's file, move it to another folder, convert it with ffmpeg (WAV, AIFF, FLAC, MP3, OGG, optionally to mono, the copy keeping the tags and collections), move it to the system's trash, or show it in the Finder or the file manager.
-- Add a folder with a progress bar, chosen with + Folder or dropped on the window; the folders where Splice, Ableton Live, Apple Loops, Native Instruments and Akai MPC keep their sounds are offered at launch, each with its box, and again from Folders… › Detect sample folders.
+- Add a folder with a progress bar, chosen with + Folder or dropped on the window; the folders where Splice, Ableton Live (wherever its library was moved), FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC and Loopcloud keep their sounds are offered at launch, each with its box, and again from Folders… › Detect sample folders.
 - Six colour themes in light and dark, named after music genres, and a System one.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - The window's size, the theme, the columns and the playback settings remembered between launches.

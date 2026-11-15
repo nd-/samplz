@@ -84,7 +84,7 @@ From the project folder:
 cargo run -p samplr-app
 ```
 
-The first build takes a few minutes, as every dependency is compiled once; the next ones a few seconds. At the first launch, add your sample folders with **+ Folder** (samplr also offers the folders of Splice, Ableton Live, Apple Loops, Native Instruments and Akai MPC it finds, each with its box; **Folders…** › **Detect sample folders** offers them again). Then the arrow keys browse and play, a double-click on a cell sets a sample's tempo, key, loop or type, and **Settings…** lists every keyboard shortcut.
+The first build takes a few minutes, as every dependency is compiled once; the next ones a few seconds. At the first launch, add your sample folders with **+ Folder** (samplr also offers the folders of Splice, Ableton Live, FL Studio, Logic Pro, Native Instruments, Akai MPC and other sample apps it finds, each with its box; **Folders…** › **Detect sample folders** offers them again). Then the arrow keys browse and play, a double-click on a cell sets a sample's tempo, key, loop or type, and **Settings…** lists every keyboard shortcut.
 
 For an optimised build, faster on a big library: `cargo build --release -p samplr-app`, then `./target/release/samplr-app`.
 

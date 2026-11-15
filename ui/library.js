@@ -167,7 +167,7 @@ async function addDroppedFolders(paths) {
 }
 
 // The folders where sample apps and DAWs keep their sounds (Splice, Ableton
-// Live, Apple Loops, Native Instruments, Akai MPC), found on this computer
+// Live, FL Studio, Logic Pro, Native Instruments, Akai MPC…), found on this computer
 // and not followed yet, offered in a window, each with its box. At launch,
 // those left unticked once (or the window closed) are not offered again;
 // Folders… › Detect sample folders offers them all again.

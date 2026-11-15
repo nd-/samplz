@@ -16,6 +16,24 @@ function cssColor(name) {
   return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// The part of the selected sample the waveform shows, in fractions of its
+// length: all of it, until the wheel zooms in (see below). Kept with the
+// sample it is of: another sample is shown whole.
+let waveView = { path: null, from: 0, to: 1 };
+
+function viewRange() {
+  return waveView.path !== null && waveView.path === samples[selected]?.path
+    ? [waveView.from, waveView.to]
+    : [0, 1];
+}
+
+// Where a fraction of the sample stands across the waveform, in percent:
+// under 0 or over 100 when out of the part shown.
+function viewPercent(fraction) {
+  const [from, to] = viewRange();
+  return ((fraction - from) / (to - from)) * 100;
+}
+
 // The steps between two times written on the ruler, in seconds: the first
 // one leaving them room.
 const rulerSteps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
@@ -43,21 +61,27 @@ function drawRuler() {
     waveRuler.style.backgroundImage = "none";
     return;
   }
+  // The part shown: zoomed in, finer steps over the same width.
+  const [from, to] = viewRange();
+  const [start, end] = [from * duration, to * duration];
   // Beyond the steps listed (a file declaring days of sound), whole hours
   // that still leave the labels room: never more labels than the ruler
   // holds, whatever the file says of its length.
-  const room = (duration * rulerLabelWidth) / width;
+  const room = ((end - start) * rulerLabelWidth) / width;
   const step = rulerSteps.find((step) => step >= room) ?? Math.ceil(room / 3600) * 3600;
   const labels = [];
-  for (let index = 0; index * step < duration; index++) {
+  for (let index = Math.ceil(start / step - 1e-9); index * step < end; index++) {
     const label = document.createElement("span");
-    label.style.left = `${((index * step) / duration) * 100}%`;
+    label.style.left = `${viewPercent((index * step) / duration)}%`;
     label.textContent = rulerLabel(index * step, step);
     labels.push(label);
   }
   waveRuler.replaceChildren(...labels);
+  const small = step / 5;
   waveRuler.style.backgroundImage = "linear-gradient(to right, var(--border) 1px, transparent 1px)";
-  waveRuler.style.backgroundSize = `${(step / 5 / duration) * 100}% 4px`;
+  waveRuler.style.backgroundSize = `${(small / (end - start)) * 100}% 4px`;
+  // The small ticks start at a whole one, wherever the part shown does.
+  waveRuler.style.backgroundPositionX = `${-(((start % small) / (end - start)) * width)}px`;
 }
 
 // One vertical bar per pixel column, from the lowest to the highest value of
@@ -65,6 +89,7 @@ function drawRuler() {
 function drawWaveform() {
   drawRuler();
   drawRegions();
+  placePlayhead();
   // The canvas is drawn at the screen's real resolution (twice the CSS size
   // on a Retina or HiDPI screen), otherwise the drawing looks blurry.
   const scale = window.devicePixelRatio;
@@ -79,11 +104,17 @@ function drawWaveform() {
 
   context.fillStyle = cssColor("--wave");
   const middle = height / 2;
+  // The peaks of the part shown.
+  const [from, to] = viewRange();
+  const [start, shown] = [from * peaks.length, (to - from) * peaks.length];
   for (let x = 0; x < width; x++) {
     // The peaks covered by this column: several when there are more peaks
     // than pixels, a single one, repeated, when there are fewer.
-    const first = Math.floor((x * peaks.length) / width);
-    const last = Math.max(first + 1, Math.floor(((x + 1) * peaks.length) / width));
+    const first = Math.min(Math.floor(start + (x * shown) / width), peaks.length - 1);
+    const last = Math.min(
+      Math.max(first + 1, Math.floor(start + ((x + 1) * shown) / width)),
+      peaks.length,
+    );
     let low = 0;
     let high = 0;
     for (let i = first; i < last; i++) {
@@ -159,7 +190,7 @@ function drawRegions() {
   waveMarks.replaceChildren(
     ...all.slice(1).map(([start]) => {
       const mark = document.createElement("i");
-      mark.style.left = `${(start / duration) * 100}%`;
+      mark.style.left = `${viewPercent(start / duration)}%`;
       return mark;
     }),
   );
@@ -168,8 +199,8 @@ function drawRegions() {
   waveRegion.hidden = chosen === null || all.length < 2;
   if (!waveRegion.hidden) {
     const [start, end] = [all[chosen[0]][0], all[chosen[1]][1]];
-    waveRegion.style.left = `${(start / duration) * 100}%`;
-    waveRegion.style.width = `${((end - start) / duration) * 100}%`;
+    waveRegion.style.left = `${viewPercent(start / duration)}%`;
+    waveRegion.style.width = `${viewPercent(end / duration) - viewPercent(start / duration)}%`;
   }
 }
 
@@ -214,7 +245,9 @@ function stepRegion(direction) {
 function regionAt(event) {
   const box = canvas.getBoundingClientRect();
   const duration = samples[selected]?.duration_secs;
-  const at = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * duration;
+  const [from, to] = viewRange();
+  const across = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+  const at = (from + across * (to - from)) * duration;
   const all = regions();
   const index = all.findIndex(([start, end]) => at >= start && at < end);
   return index === -1 ? all.length - 1 : index;
@@ -393,6 +426,62 @@ let playheadDuration = null;
 let lastPosition = null;
 // A single animation loop at a time, however many sounds are started.
 let animating = false;
+// Where the line is, in fractions of the sample: placed again when the part
+// of the waveform shown changes.
+let playheadAt = 0;
+
+function placePlayhead() {
+  playhead.style.left = `${viewPercent(playheadAt)}%`;
+}
+
+// The wheel over the waveform zooms on the time under the pointer, which
+// stays where it is; sideways (a touchpad, or Shift held) it moves along the
+// sound. The peaks are the 1024 kept for the whole sample: zooming stops
+// where one of them would be wider than `maxPeakWidth` pixels. A
+// double-click on the ruler shows the whole sample again.
+const waveBox = document.getElementById("wave-box");
+const maxPeakWidth = 4;
+const zoomPerWheelPixel = 0.0015;
+
+function setWaveView(from, span) {
+  const path = samples[selected]?.path;
+  if (path === undefined) return;
+  // Never past the ends, never finer than the peaks allow.
+  const finest = Math.min(1, canvas.clientWidth / (maxPeakWidth * Math.max(peaks.length, 1)));
+  const kept = Math.min(1, Math.max(span, finest));
+  const start = Math.min(Math.max(from, 0), 1 - kept);
+  waveView = { path, from: start, to: start + kept };
+  drawWaveform();
+}
+
+waveBox.addEventListener(
+  "wheel",
+  (event) => {
+    if (peaks.length === 0) return;
+    // The page never scrolls, but the wheel must not reach the list either.
+    event.preventDefault();
+    const [from, to] = viewRange();
+    const span = to - from;
+    const box = canvas.getBoundingClientRect();
+    const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (sideways) {
+      const moved = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+      setWaveView(from + (moved / box.width) * span, span);
+      return;
+    }
+    const across = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+    const under = from + across * span;
+    const zoomed = span * Math.exp(event.deltaY * zoomPerWheelPixel);
+    // Clamped first, so that the time under the pointer stays there even at
+    // the finest zoom.
+    const finest = Math.min(1, box.width / (maxPeakWidth * peaks.length));
+    const kept = Math.min(1, Math.max(zoomed, finest));
+    setWaveView(under - across * kept, kept);
+  },
+  { passive: false },
+);
+
+waveRuler.addEventListener("dblclick", () => setWaveView(0, 1));
 
 function startPlayhead(duration, start) {
   playheadDuration = duration;
@@ -426,7 +515,8 @@ function movePlayhead() {
   if (playingEnd !== null) seconds = Math.min(seconds, playingEnd);
   else if (loopBox.checked) seconds %= playheadDuration;
   else seconds = Math.min(seconds, playheadDuration);
-  playhead.style.left = `${(seconds / playheadDuration) * 100}%`;
+  playheadAt = seconds / playheadDuration;
+  placePlayhead();
   requestAnimationFrame(movePlayhead);
 }
 

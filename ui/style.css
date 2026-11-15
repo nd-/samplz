@@ -1073,6 +1073,9 @@ dialog::backdrop {
 	align-self: stretch;
 	min-width: 0;
 	position: relative;
+	/* Zoomed in, the marks, the region and the playhead out of the part
+	   shown are placed past its edges. */
+	overflow: hidden;
 }
 
 /* Out of the flow: a canvas in it would take the height of its bitmap

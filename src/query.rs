@@ -322,7 +322,7 @@ mod edge_case_tests {
         "type:drums/",
         "type:/kick",
         "loop:maybe",
-        "e\u{301} \u{301} 🥁‍🔥",
+        "e\u{301} \u{301} 🥁\u{200d}🔥",
     ];
 
     #[test]

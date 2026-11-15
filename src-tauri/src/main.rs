@@ -666,6 +666,9 @@ fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, Stri
     if let Err(error) = library.update_watched() {
         eprintln!("Watched folders not updated: {error}");
     }
+    // The pass running lists again what is left: no longer this folder's
+    // samples, which it would otherwise go on measuring and counting.
+    library.update_waveforms();
     Ok(hidden)
 }
 
@@ -680,9 +683,9 @@ fn set_folder_enabled(
 ) -> Result<(), String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::set_folder_enabled(&db, &folder, enabled).map_err(|e| e.to_string())?;
-    if enabled {
-        library.update_waveforms();
-    }
+    // On: its samples not measured meanwhile are. Off: the pass running
+    // leaves them out of what is left, and of its total.
+    library.update_waveforms();
     Ok(())
 }
 

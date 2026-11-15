@@ -441,3 +441,30 @@ withApp("a folder added while the background pass runs is counted in its total a
   // And the pass ends having measured them all, in one go.
   await app.waitFor("return window.__totals.some(([done, total]) => done === total && total > 900)", true, 120_000);
 });
+
+withApp("a folder removed or switched off while the background pass runs leaves its total at once", async (app) => {
+  for (const folder of ["first", "second", "third"]) {
+    mkdirSync(join(app.dir, folder));
+    // Half a second: long enough for a loudness, which tells the measured ones.
+    for (let i = 0; i < 500; i++) writeWav(join(app.dir, folder, `Hit ${i}.wav`), 0.5);
+  }
+  await app.run(
+    "window.__totals = []; window.__TAURI__.event.listen('measure-progress', (event) => { window.__totals.push([event.payload.done, event.payload.total]); });",
+  );
+  const folder = (name) => JSON.stringify(join(app.dir, name));
+  for (const name of ["first", "second", "third"]) {
+    await app.run(`return invoke("add_folder", { folder: ${folder(name)} }).then(() => 1)`);
+  }
+  await app.waitFor("return window.__totals.some(([, total]) => total > 1400)", true, 20_000);
+  // The third one removed, the second switched off: only the first is left
+  // to measure, and the total says so before the pass ends.
+  await app.run(`return invoke("remove_folder", { folder: ${folder("third")} })`);
+  await app.waitFor("return window.__totals.at(-1)[1] < 1100 && window.__totals.at(-1)[0] < window.__totals.at(-1)[1]", true, 20_000);
+  await app.run(`return invoke("set_folder_enabled", { folder: ${folder("second")}, enabled: false })`);
+  await app.waitFor("return window.__totals.at(-1)[1] < 600", true, 20_000);
+  // The pass ends there, without measuring what left.
+  await app.waitFor("return window.__totals.at(-1)[0] === window.__totals.at(-1)[1]", true, 60_000);
+  const measured = app.cli("list").filter((sample) => sample.lufs !== null).length;
+  assert.equal(app.cli("list").length, 503);
+  assert.equal(measured, 503);
+});

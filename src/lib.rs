@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::Serialize;
+use symphonia::core::codecs::DecoderOptions;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
@@ -29,7 +30,7 @@ use symphonia::core::probe::{Hint, ProbeResult};
 use walkdir::WalkDir;
 
 /// File extensions treated as samples.
-pub const AUDIO_EXTENSIONS: [&str; 7] = ["wav", "aif", "aiff", "flac", "mp3", "ogg", "m4a"];
+pub const AUDIO_EXTENSIONS: [&str; 8] = ["wav", "aif", "aiff", "flac", "mp3", "ogg", "m4a", "caf"];
 
 /// The info extracted from each file.
 /// `Option<T>` means "maybe a value, maybe nothing": some files do not
@@ -443,6 +444,13 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         .default_track()
         .ok_or("no audio track in the file")?;
     let params = &track.codec_params;
+    // A codec known by name but that cannot be decoded in this file (ALAC in
+    // a CAF: symphonia 0.5 does not pass its settings on) would be listed,
+    // never played nor measured. Making the decoder reads no sound.
+    unless_it_panics(|| {
+        symphonia::default::get_codecs().make(params, &DecoderOptions::default())?;
+        Ok(())
+    })?;
 
     // Duration = number of frames / sample rate.
     let duration_secs = match (params.n_frames, params.sample_rate) {

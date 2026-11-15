@@ -2,7 +2,7 @@
 // plain words, sorting with missing and equal values, answers coming out of
 // order, refreshes over a scrolled list or a large selection, ranges over
 // rows the virtual list has not drawn, and the window resized.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -75,7 +75,7 @@ test.describe("empty", () => {
       window.__TAURI__.core.invoke = (command, args) =>
         command === "search" && window.__emptyLibrary ? Promise.resolve([]) : real(command, args);
     });
-    await page.reload();
+    await reload(page);
     await expect(status(page)).toHaveText("0 sample(s)");
     await settled(page);
 
@@ -472,4 +472,18 @@ test.describe("the window resized", () => {
     await page.setViewportSize({ width: 2600, height: 800 });
     await expect.poll(() => list.evaluate((box) => box.scrollWidth <= box.clientWidth)).toBe(true);
   });
+});
+
+test("a click whose row the list redraws between press and release still selects it", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const box = await name(page, 5).boundingBox();
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  // The window made taller meanwhile: rows below come on screen and are
+  // drawn, the one pressed staying where it is.
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  await expect(page.locator('#samples tr[data-index="45"]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(row(page, 5)).toHaveClass(/selected/);
 });

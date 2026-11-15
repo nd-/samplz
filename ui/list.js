@@ -118,6 +118,41 @@ function visibleRange() {
   return [first, Math.min(samples.length - 1, first + count)];
 }
 
+// Scrolling: the rows still in range stay in the table untouched, those
+// gone out are taken out, those coming in are built, and the two spacers
+// get their new heights. A row taken out and put back (built again, or only
+// moved) between the press and the release of a click lost that click: a
+// list scrolled to the row clicked, the redraw of the next frame falling
+// between the two. Returns false when nothing drawn can be kept.
+function scrollRows() {
+  const drawn = [...tbody.querySelectorAll("tr[data-index]")];
+  if (drawn.length === 0 || rowHeight === 0) return false;
+  const [first, last] = visibleRange();
+  const from = Math.max(0, first - overscan);
+  const to = Math.min(samples.length - 1, last + overscan);
+  // No row in common: built anew.
+  if (from > lastDrawn || to < firstDrawn) return false;
+  for (const row of drawn) {
+    const index = Number(row.dataset.index);
+    if (index >= from && index <= to) continue;
+    // A box being edited leaves with its row, saved (see `drawRows`).
+    row.querySelector("input")?.blur();
+    row.remove();
+  }
+  const [top, bottom] = [tbody.firstElementChild, tbody.lastElementChild];
+  const before = document.createDocumentFragment();
+  for (let index = from; index < firstDrawn; index++) before.append(buildRow(index));
+  top.after(before);
+  const after = document.createDocumentFragment();
+  for (let index = lastDrawn + 1; index <= to; index++) after.append(buildRow(index));
+  bottom.before(after);
+  firstDrawn = from;
+  lastDrawn = to;
+  top.firstElementChild.style.height = `${from * rowHeight}px`;
+  bottom.firstElementChild.style.height = `${Math.max(0, samples.length - 1 - to) * rowHeight}px`;
+  return true;
+}
+
 function drawRows() {
   // A box being edited leaves with its row: saved as when leaving it. WebKit
   // sends no `blur` for an element taken out of the page, Chromium does.
@@ -142,7 +177,9 @@ function drawRows() {
 // Draws again only when the rows on screen are no longer all in the table.
 function drawRowsIfNeeded() {
   const [first, last] = visibleRange();
-  if (first < firstDrawn || (last > lastDrawn && lastDrawn < samples.length - 1)) drawRows();
+  if (first < firstDrawn || (last > lastDrawn && lastDrawn < samples.length - 1)) {
+    if (!scrollRows()) drawRows();
+  }
 }
 
 let scrollPending = false;

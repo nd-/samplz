@@ -1131,9 +1131,12 @@ table.measure {
 	pointer-events: none;
 }
 
+/* With the line between the columns, which a cell alone in its row loses
+   (`td:last-child`): without it the width fitted was a pixel short. */
 table.measure th,
 table.measure td {
 	overflow: visible;
+	border-right: 1px solid transparent;
 }
 
 .col-remove {

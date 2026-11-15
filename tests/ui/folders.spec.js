@@ -154,7 +154,7 @@ test("at launch, the sample folders found are offered, each with its box, all ti
   await expect(found(page)).toBeHidden();
   await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
   expect((await calls(page, "add_folder")).map((call) => call.folder)).toEqual([SPLICE.path]);
-  expect(await declined(page)).toEqual([ABLETON.path]);
+  await expect.poll(() => declined(page)).toEqual([ABLETON.path]);
 });
 
 test("a folder refused is not offered again at launch, nor are the others after Not now", async ({ page }) => {
@@ -163,7 +163,7 @@ test("a folder refused is not offered again at launch, nor are the others after 
   await found(page).locator(".dialog-buttons button", { hasText: "Not now" }).click();
   await expect(found(page)).toBeHidden();
   expect(await calls(page, "add_folder")).toHaveLength(0);
-  expect(await declined(page)).toEqual([ABLETON.path, SPLICE.path]);
+  await expect.poll(() => declined(page)).toEqual([ABLETON.path, SPLICE.path]);
   // Nothing left to offer: no window at the next launch.
   await page.reload();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
@@ -181,7 +181,7 @@ test("Detect sample folders offers again the folders refused, then lists the one
   await page.locator("#found-add").click();
   await expect(folder(page, ABLETON.path)).toBeVisible();
   // Added: no longer refused, nor offered.
-  expect(await declined(page)).toEqual([SPLICE.path]);
+  await expect.poll(() => declined(page)).toEqual([SPLICE.path]);
   await page.locator("#detect-folders").click();
   await expect(found(page).locator("li")).toHaveCount(1);
   await found(page).locator(".close").click();
@@ -202,5 +202,5 @@ test("nothing ticked, Add is as Not now", async ({ page }) => {
   await page.locator("#found-add").click();
   await expect(found(page)).toBeHidden();
   expect(await calls(page, "add_folder")).toHaveLength(0);
-  expect(await declined(page)).toEqual([SPLICE.path]);
+  await expect.poll(() => declined(page)).toEqual([SPLICE.path]);
 });

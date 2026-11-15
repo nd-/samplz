@@ -8,7 +8,8 @@ openFakeLibrary();
 
 const trail = (page) => page.locator("#similar-trail");
 const steps = (page) => trail(page).locator("button:not(.close)");
-const close = (page) => trail(page).locator("button.close");
+// The × of the reference added last.
+const close = (page) => trail(page).locator("button.close").last();
 const distanceHeader = (page) => page.locator('th[data-sort="distance"]');
 const status = (page) => page.locator("#status");
 const lastPlayed = async (page) => (await calls(page, "play")).at(-1)?.path;
@@ -26,7 +27,7 @@ test("S lists the sounds like the current sample, nearest first, the reference a
   await similarTo(page, 2);
 
   expect((await calls(page, "similar")).at(-1)).toEqual({
-    path: "/lib/Drums/Kick 3.wav",
+    paths: ["/lib/Drums/Kick 3.wav"],
     query: "",
     favorites: false,
     collection: null,
@@ -64,7 +65,7 @@ test("the search box filters the neighbours, the reference staying first", async
   await expect(name(page, 1)).toHaveText("Snare 1.wav");
 });
 
-test("S on a neighbour follows it, × takes one step back, the last × gives the list back", async ({ page }) => {
+test("S on a neighbour replaces the reference, × gives the list back", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await page.locator("#search").fill("kick");
   await expect(status(page)).toHaveText("12 sample(s)");
@@ -76,14 +77,11 @@ test("S on a neighbour follows it, × takes one step back, the last × gives the
   await page.keyboard.press("ArrowDown");
   await expect(row(page, 1)).toHaveClass(/selected/);
   await page.keyboard.press("s");
-  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  // S replaces the reference: only Kick 2 now.
+  await expect(steps(page)).toHaveText(["Kick 2.wav"]);
   await expect(name(page, 0)).toHaveText("Kick 2.wav");
   await expect(status(page)).toHaveText("Sounds like Kick 2.wav: 30 nearest");
-
-  await close(page).click();
-  await expect(steps(page)).toHaveText(["Kick 3.wav"]);
-  await expect(name(page, 0)).toHaveText("Kick 3.wav");
-  await expect(row(page, 0)).toHaveClass(/selected/);
+  expect((await calls(page, "similar")).at(-1).paths).toEqual(["/lib/Drums/Kick 2.wav"]);
 
   await close(page).click();
   await expect(trail(page)).toBeHidden();
@@ -93,40 +91,45 @@ test("S on a neighbour follows it, × takes one step back, the last × gives the
   await expect(page.locator('th[data-sort="name"]')).toHaveClass(/sorted-ascending/);
   // The reference left last is the current sample of the list given back.
   await expect(page.locator("#samples tr.selected")).toHaveCount(1);
-  await expect(page.locator("#samples tr.selected td").nth(1)).toHaveText("Kick 3.wav");
+  await expect(page.locator("#samples tr.selected td").nth(1)).toHaveText("Kick 2.wav");
 });
 
-test("the samples of the path are shown in its colour", async ({ page }) => {
+test("the references' names are in bold, a line under the last one", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await similarTo(page, 2);
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("s");
+  await page.keyboard.press("Shift+S");
   await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
-  // Kick 2, the reference, and Kick 3, before it in the path, among its
-  // neighbours; no other row.
-  await expect(page.locator("#samples tr.in-path td:nth-child(2)")).toHaveText(["Kick 2.wav", "Kick 3.wav"]);
-  const accent = await page.evaluate(() => {
-    const probe = document.createElement("span");
-    probe.style.color = "color-mix(in srgb, var(--wave) 60%, var(--fg))";
-    document.body.append(probe);
-    return getComputedStyle(probe).color;
-  });
-  await expect(page.locator("#samples tr.in-path td:nth-child(2)").first()).toHaveCSS("color", accent);
-  await expect(name(page, 1)).toHaveText("Kick 1.wav");
-  await expect(name(page, 1)).not.toHaveCSS("color", accent);
+  // The two references; no other row.
+  await expect(page.locator("#samples tr.in-path td:nth-child(2)")).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  await expect(name(page, 0)).toHaveCSS("font-weight", "600");
+  await expect(name(page, 1)).toHaveCSS("font-weight", "600");
+  await expect(name(page, 2)).toHaveText("Kick 1.wav");
+  await expect(name(page, 2)).toHaveCSS("font-weight", "400");
+  // The line under the last reference only.
+  await expect(page.locator("#samples tr.last-reference td:nth-child(2)")).toHaveText(["Kick 2.wav"]);
+  await expect(name(page, 1)).toHaveCSS("background-image", /linear-gradient/);
+  await expect(name(page, 0)).toHaveCSS("background-image", "none");
+  // Every row keeps the list's own height.
+  const heights = await page.$$eval("#samples tr[data-index]", (rows) => [...new Set(rows.map((tr) => tr.getBoundingClientRect().height))]);
+  expect(heights).toHaveLength(1);
+  // Sorted otherwise, the references no longer head the list: no line.
+  await page.locator('th[data-sort="name"]').click();
+  await expect(page.locator("#samples tr.last-reference")).toHaveCount(0);
+  await page.locator('th[data-sort="distance"]').click();
   // Out of Similar, no row is.
   await close(page).click();
   await close(page).click();
   await expect(page.locator("#samples tr.in-path")).toHaveCount(0);
 });
 
-test("S on the reference takes it out of the path, as × does", async ({ page }) => {
+test("S on a reference drops it, as its × does", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await similarTo(page, 2);
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("s");
+  await page.keyboard.press("Shift+S");
   await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
-  // The current row is the new reference: S again steps back.
+  // The current row is the reference added last.
   await page.keyboard.press("s");
   await expect(steps(page)).toHaveText(["Kick 3.wav"]);
   await page.keyboard.press("s");
@@ -134,13 +137,13 @@ test("S on the reference takes it out of the path, as × does", async ({ page })
   await expect(status(page)).toHaveText("50 sample(s)");
 });
 
-test("a step of the path clicked goes back to it, the later ones dropped", async ({ page }) => {
+test("a reference clicked drops those added after it", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await similarTo(page, 2);
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("s");
+  await page.keyboard.press("Shift+S");
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("s");
+  await page.keyboard.press("Shift+S");
   await expect(steps(page)).toHaveCount(3);
   await steps(page).first().click();
   await expect(steps(page)).toHaveText(["Kick 3.wav"]);
@@ -227,4 +230,119 @@ test("the Distance column cannot be hidden, and is not offered in the columns me
   await expect(page.locator("#context-menu")).not.toContainText("Distance");
   await page.keyboard.press("Escape");
   await expect(distanceHeader(page)).toBeHidden();
+});
+
+const separators = (page) => trail(page).locator(".separator");
+const lastSimilar = async (page) => (await calls(page, "similar")).at(-1).paths;
+
+test("Shift+S adds the current sample to the references: sounds like both", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 3.wav", "/lib/Drums/Kick 2.wav"]);
+  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  await expect(separators(page)).toHaveText(["+"]);
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav + Kick 2.wav: 30 nearest");
+  await expect(name(page, 0)).toHaveText("Kick 3.wav");
+  await expect(name(page, 1)).toHaveText("Kick 2.wav");
+  await expect(row(page, 1).locator("td.distance")).toHaveText("reference");
+  // As far as from the reference it is least like: Kick 1 and Kick 4 both
+  // two steps from one of them.
+  await expect(name(page, 2)).toHaveText("Kick 1.wav");
+  await expect(name(page, 3)).toHaveText("Kick 4.wav");
+  await expect(row(page, 1)).toHaveClass(/selected/);
+  await expect(page.locator("#samples tr.in-path")).toHaveCount(2);
+
+  // × takes the added reference out.
+  await close(page).click();
+  await expect(steps(page)).toHaveText(["Kick 3.wav"]);
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 3.wav"]);
+});
+
+test("Shift+S on a selection, outside Similar: sounds like all of it", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 0).click();
+  await name(page, 2).click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Shift+S");
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav", "/lib/Drums/Kick 3.wav"]);
+  await expect(steps(page)).toHaveText(["Kick 1.wav", "Kick 2.wav", "Kick 3.wav"]);
+  await expect(separators(page)).toHaveText(["+", "+"]);
+  await expect(status(page)).toHaveText("Sounds like 3 samples: 30 nearest");
+  await expect(page.locator("#samples td.distance.reference")).toHaveCount(3);
+});
+
+test("S after Shift+S makes the current sample the only reference", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  await page.keyboard.press("ArrowDown");
+  await expect(row(page, 2)).toHaveClass(/selected/);
+  await page.keyboard.press("s");
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 1.wav"]);
+  await expect(steps(page)).toHaveText(["Kick 1.wav"]);
+  await expect(separators(page)).toHaveCount(0);
+});
+
+test("S on one of several references drops it; Shift+S on a reference does nothing", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  const asked = (await calls(page, "similar")).length;
+  await page.keyboard.press("Shift+S");
+  expect(await calls(page, "similar")).toHaveLength(asked);
+  await page.keyboard.press("ArrowUp");
+  await expect(row(page, 0)).toHaveClass(/selected/);
+  await page.keyboard.press("s");
+  await expect(steps(page)).toHaveText(["Kick 2.wav"]);
+});
+
+test("R plays each reference in turn", async ({ page }) => {
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => lastPlayed(page)).toBe("/lib/Drums/Kick 1.wav");
+  await page.keyboard.press("r");
+  await expect.poll(() => lastPlayed(page)).toBe("/lib/Drums/Kick 3.wav");
+  await page.keyboard.press("r");
+  await expect.poll(() => lastPlayed(page)).toBe("/lib/Drums/Kick 2.wav");
+  await page.keyboard.press("r");
+  await expect.poll(() => lastPlayed(page)).toBe("/lib/Drums/Kick 3.wav");
+});
+
+test("the row menu offers Shift+S too", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await name(page, 1).click({ button: "right" });
+  await page.locator("#context-menu button", { hasText: "Also like Kick 2.wav (Shift+S)" }).click();
+  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  await expect(separators(page)).toHaveText(["+"]);
+});
+
+test("each reference has its ×, dropping it alone, the others kept in their order", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+S");
+  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav", "Kick 1.wav"]);
+  await expect(trail(page).locator("button.close")).toHaveCount(3);
+
+  await trail(page).locator(".reference", { hasText: "Kick 2.wav" }).locator("button.close").click();
+  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 1.wav"]);
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 3.wav", "/lib/Drums/Kick 1.wav"]);
+
+  // S on the first reference's row drops it too.
+  await page.locator("#samples tr.in-path", { hasText: "Kick 3.wav" }).locator("td").nth(1).click();
+  await page.keyboard.press("s");
+  await expect(steps(page)).toHaveText(["Kick 1.wav"]);
+  expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 1.wav"]);
+
+  // The last one's ×: back to the list.
+  await close(page).click();
+  await expect(trail(page)).toBeHidden();
 });

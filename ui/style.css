@@ -321,6 +321,18 @@ header button:disabled,
 	color: var(--muted);
 }
 
+/* A reference and its ×, kept together when the path wraps. */
+#similar-trail .reference {
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
+#similar-trail .reference .close {
+	padding: var(--space-1) var(--space-2);
+	color: var(--muted);
+}
+
 /* Similar's Match column: a thin bar, longer the nearer, and its percentage. */
 td.distance .match {
 	display: flex;
@@ -1245,13 +1257,17 @@ tbody tr.selected {
 	background: var(--selected);
 }
 
-/* Similar: the samples of the path in the accent colour, greyed cells
-   included. Mixed with the text's colour: `--wave` alone is too pale to read
-   on the selection in some light themes (2.7:1 in Soul); mixed, at least
-   4.8:1 there and 5.9:1 on the background, in every theme. */
-tbody tr.in-path td,
-tbody tr.in-path td.distance .percent {
-	color: color-mix(in srgb, var(--wave) 60%, var(--fg));
+/* Similar: the references' names in bold, and a line under the last one
+   while they head the list (sorted by Match), setting them apart from their
+   neighbours. Drawn as a background rather than a border, which would make
+   the row a pixel taller than the virtual list's fixed height, and would
+   clash with the current row's inner shadows. */
+tbody tr.last-reference td {
+	background-image: linear-gradient(to top, var(--muted) 1px, transparent 1px);
+}
+
+tbody tr.in-path td.name {
+	font-weight: 600;
 }
 
 /* With several samples selected: the current one, played and shown above. */

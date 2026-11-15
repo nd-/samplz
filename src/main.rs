@@ -310,7 +310,7 @@ fn search(words: &[String], favorites_only: bool, json: bool) -> Result<(), Box<
 fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let file = dunce::canonicalize(file)?;
-    let found = samplr::query::similar(&db, &file, "", false, None, count)?;
+    let found = samplr::query::similar(&db, std::slice::from_ref(&file), "", false, None, count)?;
     // The reference itself comes first.
     let nearest: Vec<(f32, SampleInfo)> = found
         .samples

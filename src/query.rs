@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use rusqlite::Connection;
 use serde::Serialize;
@@ -131,47 +131,66 @@ pub struct Similar {
     pub unmeasured: usize,
 }
 
-/// The reference first, whatever the search, then the `count` samples the
-/// search keeps (the same as `search`'s) that sound most like it, nearest
-/// first. The reference's timbre is measured if needed; an error when it has
-/// none (silence) or is not in the library.
+/// The references first, whatever the search, then the `count` samples the
+/// search keeps (the same as `search`'s) that sound most like all of them,
+/// nearest first: with several references, a sample is as far as the one it
+/// sounds least like. Each reference's timbre is measured if needed; an
+/// error when one has none (silence) or is not in the library.
 pub fn similar(
     db: &Connection,
-    reference: &Path,
+    references: &[PathBuf],
     text: &str,
     favorites_only: bool,
     collection: Option<i64>,
     count: usize,
 ) -> Result<Similar, Box<dyn Error>> {
-    let file_id = db::require_file_id(db, reference)?;
-    let ranked = crate::similar(db, file_id, reference)?;
+    // Each reference's distance to every sample measured.
+    let mut rankings: Vec<HashMap<PathBuf, f32>> = Vec::new();
+    for reference in references {
+        let file_id = db::require_file_id(db, reference)?;
+        rankings.push(
+            crate::similar(db, file_id, reference)?
+                .into_iter()
+                .collect(),
+        );
+    }
     let mut kept: HashMap<PathBuf, SampleInfo> = search(db, text, favorites_only, collection)?
         .into_iter()
         .map(|sample| (sample.path.clone(), sample))
         .collect();
-    // Left out by the search, the reference is still shown first.
-    let own = match kept.remove(reference) {
-        Some(sample) => sample,
-        None => search(db, "", false, None)?
-            .into_iter()
-            .find(|sample| sample.path == reference)
-            .ok_or_else(|| format!("{} is not in the library", reference.display()))?,
-    };
-    let measured: HashSet<&PathBuf> = ranked.iter().map(|(path, _)| path).collect();
+    let mut samples = Vec::new();
+    for reference in references {
+        // Left out by the search, a reference is still shown first.
+        let own = match kept.remove(reference) {
+            Some(sample) => sample,
+            None => search(db, "", false, None)?
+                .into_iter()
+                .find(|sample| &sample.path == reference)
+                .ok_or_else(|| format!("{} is not in the library", reference.display()))?,
+        };
+        samples.push(Neighbour {
+            sample: own,
+            distance: 0.0,
+        });
+    }
+    let measured: HashSet<&PathBuf> = rankings
+        .first()
+        .map(|ranking| ranking.keys().collect())
+        .unwrap_or_default();
     let unmeasured = kept.keys().filter(|path| !measured.contains(path)).count();
-    let mut samples = vec![Neighbour {
-        sample: own,
-        distance: 0.0,
-    }];
-    for (path, distance) in &ranked {
-        if samples.len() > count {
-            break;
-        }
-        if let Some(sample) = kept.remove(path) {
-            samples.push(Neighbour {
-                sample,
-                distance: *distance,
-            });
+    let mut nearest: Vec<(f32, PathBuf)> = kept
+        .keys()
+        .filter_map(|path| {
+            let distances = rankings.iter().map(|ranking| ranking.get(path).copied());
+            distances
+                .collect::<Option<Vec<f32>>>()
+                .map(|all| (all.into_iter().fold(0.0, f32::max), path.clone()))
+        })
+        .collect();
+    nearest.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    for (distance, path) in nearest.into_iter().take(count) {
+        if let Some(sample) = kept.remove(&path) {
+            samples.push(Neighbour { sample, distance });
         }
     }
     Ok(Similar {

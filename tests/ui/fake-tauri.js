@@ -169,26 +169,31 @@
       },
     ],
     search,
-    // The sounds like `path`: in the fake, the nearer in the library's order,
-    // the nearer the sound, and another folder is farther. The reference
-    // first, then its 30 nearest among those the filters keep. A sample set
-    // `silent` has no timbre; one set `unmeasured` is not compared.
-    similar: ({ path, query, favorites, collection }) => {
-      const reference = shown().find((sample) => sample.path === path);
-      if (!reference) throw `${path} is not in the database`;
-      if (reference.silent) throw `${path}: silent, no timbre to compare`;
-      const order = (sample) => samples.indexOf(samples.find((s) => s.path === sample.path));
+    // The sounds like all of `paths`: in the fake, the nearer in the
+    // library's order, the nearer the sound, and another folder is farther;
+    // with several references, as far as from the farthest. The references
+    // first, then their 30 nearest among those the filters keep. A sample
+    // set `silent` has no timbre; one set `unmeasured` is not compared.
+    similar: ({ paths, query, favorites, collection }) => {
+      const references = paths.map((path) => {
+        const reference = shown().find((sample) => sample.path === path);
+        if (!reference) throw `${path} is not in the database`;
+        if (reference.silent) throw `${path}: silent, no timbre to compare`;
+        return reference;
+      });
+      const order = (sample) => samples.findIndex((s) => s.path === sample.path);
       const folder = (sample) => sample.path.slice(0, sample.path.lastIndexOf("/"));
-      const distance = (sample) =>
+      const from = (reference, sample) =>
         (folder(sample) === folder(reference) ? 0 : 1) + Math.abs(order(sample) - order(reference)) * 0.05;
-      const kept = search({ query, favorites, collection }).filter((sample) => sample.path !== path);
+      const distance = (sample) => Math.max(...references.map((reference) => from(reference, sample)));
+      const kept = search({ query, favorites, collection }).filter((sample) => !paths.includes(sample.path));
       const compared = kept.filter((sample) => !sample.unmeasured && !sample.silent);
       const nearest = compared
         .map((sample) => ({ ...sample, distance: distance(sample) }))
         .sort((a, b) => a.distance - b.distance || a.path.localeCompare(b.path))
         .slice(0, 30);
       return {
-        samples: [{ ...structuredClone(reference), distance: 0 }, ...nearest],
+        samples: [...references.map((reference) => ({ ...structuredClone(reference), distance: 0 })), ...nearest],
         unmeasured: kept.length - compared.length,
       };
     },

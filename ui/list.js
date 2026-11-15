@@ -40,7 +40,10 @@ function buildRow(index) {
   if (selectedPaths.has(sample.path)) tr.classList.add("selected");
   if (index === selected && selectedPaths.size > 1) tr.classList.add("current");
   // Similar: the references followed, in the path's colour.
-  if (similarPath.includes(sample.path)) tr.classList.add("in-path");
+  if (similarPath.some((step) => step.includes(sample.path))) tr.classList.add("in-path");
+  if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
+    tr.classList.add("last-reference");
+  }
   // One row in two slightly darker, after the sample's place in the list:
   // the table's own children alternate differently as the virtual list
   // scrolls (the spacer row comes first).
@@ -53,7 +56,7 @@ function buildRow(index) {
       star.title = shortcut("Favorite (Ctrl+D)");
       return star;
     },
-    name: () => cell(name),
+    name: () => cell(name, "name"),
     distance: () => distanceCell(sample),
     length: () => {
       const td = cell(formatDuration(sample.duration_secs), "number");
@@ -466,7 +469,13 @@ const sortValues = {
   favorite: (sample) => (sample.favorite ? 0 : 1),
   name: (sample) => splitPath(sample.path).name,
   // The nearer, the higher the match: sorted downwards, the nearest first.
-  distance: (sample) => (sample.distance === undefined ? null : -sample.distance),
+  // The references above all, in the order they were chosen.
+  distance: (sample) => {
+    const step = similarPath.at(-1) ?? [];
+    const at = step.indexOf(sample.path);
+    if (at >= 0) return step.length - at;
+    return sample.distance === undefined ? null : -sample.distance;
+  },
   folder: (sample) => splitPath(sample.path).folder,
   length: (sample) => sample.duration_secs,
   bpm: (sample) => sample.bpm,

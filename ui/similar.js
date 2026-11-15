@@ -1,9 +1,12 @@
-// Similar (the S key): the samples sounding most like the current one, in
-// place of the search's results. The references followed make a path, shown
-// before the search box: a step clicked goes back to it, × or S on the
-// reference takes the last step out, and taking out the only one gives the
-// list back as it was (search text, sort, scroll, current sample). The
-// search box, Favorites and the open collection filter the neighbours.
+// Similar: the samples sounding most like the references, in place of the
+// search's results. S makes the current sample the only reference; Shift+S
+// adds it (or the samples selected) to the references, the neighbours then
+// sounding like all of them. The references are shown before the search
+// box, in the order added, each with its ×: one clicked drops those added
+// after it, its × or S on its row drops it alone, and dropping the only one
+// gives the list back as it was (search text, sort, scroll, current
+// sample). The search box, Favorites and the open collection filter the
+// neighbours.
 
 const similarTrail = document.getElementById("similar-trail");
 // The list before Similar, given back when it closes.
@@ -11,24 +14,52 @@ let beforeSimilar = null;
 // Of the samples the filters keep, those not compared: not measured yet by
 // the background pass, or silent.
 let similarUnmeasured = 0;
+// The reference R played last, so that R goes through them one by one.
+let referencePlayed = -1;
 
+function references() {
+  return similarPath.at(-1) ?? [];
+}
+
+function isReference(path) {
+  return references().includes(path);
+}
+
+// S: the sounds like this sample alone, in place of the references; on a
+// reference, that one dropped.
 async function findSimilar(sample) {
   if (!sample) return;
-  if (sample.path === similarPath.at(-1)) {
-    await goBackSimilar(similarPath.length - 2);
+  if (isReference(sample.path)) {
+    await dropReference(sample.path);
     return;
   }
+  await showPath([[sample.path]]);
+}
+
+// Shift+S: the sounds like the references and these samples too, each
+// added as a step of its own, so that × drops them one by one; outside
+// Similar, like all of these samples.
+async function addToSimilar(chosen) {
+  const added = chosen.map((sample) => sample.path).filter((path) => !isReference(path));
+  if (added.length === 0) return;
+  const path = [...similarPath];
+  for (const reference of added) path.push([...(path.at(-1) ?? []), reference]);
+  await showPath(path);
+}
+
+async function showPath(path) {
   const opening = !similarOn();
   if (opening) {
     beforeSimilar = { query: searchBox.value, sortKey, sortAscending, scroll: listBox.scrollTop };
     // The neighbours of the whole library: the words that found the
-    // reference would keep only its own kind.
+    // references would keep only their own kind.
     searchBox.value = "";
   }
-  similarPath.push(sample.path);
+  const previous = similarPath;
+  similarPath = path;
   if (await showSimilar()) return;
   // Refused (a silent sample): nothing changes.
-  similarPath.pop();
+  similarPath = previous;
   if (opening) {
     searchBox.value = beforeSimilar.query;
     beforeSimilar = null;
@@ -36,8 +67,8 @@ async function findSimilar(sample) {
   renderSimilarTrail();
 }
 
-// The sounds like the last reference of the path, sorted nearest first, the
-// reference current. Returns false when they could not be found.
+// The sounds like the last step's references, sorted nearest first, the
+// reference added last current. Returns false when they could not be found.
 async function showSimilar() {
   let found;
   try {
@@ -48,14 +79,28 @@ async function showSimilar() {
   }
   // A newer request took over: its answer will draw the list.
   if (found === null) return true;
+  referencePlayed = -1;
   setSort("distance", false);
   showResults(found);
   renderSimilarTrail();
-  select(samples.findIndex((sample) => sample.path === similarPath.at(-1)), "single", false);
+  select(samples.findIndex((sample) => sample.path === references().at(-1)), "single", false);
   return true;
 }
 
-// Back to the step `step` of the path; before the first one, out of Similar.
+// One reference taken out, the others kept in their order; the only one,
+// out of Similar.
+async function dropReference(path) {
+  const kept = references().filter((reference) => reference !== path);
+  if (kept.length === 0) {
+    await closeSimilar();
+    return;
+  }
+  similarPath = kept.map((_, index) => kept.slice(0, index + 1));
+  await showSimilar();
+}
+
+// Back to the references of step `step`, those added after it dropped;
+// before the first one, out of Similar.
 async function goBackSimilar(step) {
   if (step < 0) {
     await closeSimilar();
@@ -81,55 +126,69 @@ async function closeSimilar() {
   if (index >= 0) select(index, "single", false);
 }
 
-// R: the reference heard again, the current row kept, to compare.
+// R: a reference heard again, the current row kept, to compare; with
+// several, each in turn.
 function playReference() {
-  const reference = samples.find((sample) => sample.path === similarPath.at(-1));
+  const all = references();
+  if (all.length === 0) return;
+  referencePlayed = (referencePlayed + 1) % all.length;
+  const reference = samples.find((sample) => sample.path === all[referencePlayed]);
   if (reference) play(0, reference);
 }
 
+const nameOf = (path) => splitPath(path).name;
+
+function namesOf(paths) {
+  return paths.length <= 2 ? paths.map(nameOf).join(" + ") : `${paths.length} samples`;
+}
+
+// Each reference a button, in the order added, joined by "+".
 function renderSimilarTrail() {
   similarTrail.hidden = !similarOn();
   const parts = [document.createTextNode("≈")];
-  similarPath.forEach((path, step) => {
-    if (step > 0) {
+  similarPath.forEach((step, index) => {
+    if (index > 0) {
       const separator = document.createElement("span");
       separator.className = "separator";
-      separator.textContent = "›";
+      separator.textContent = "+";
       parts.push(separator);
     }
-    const { name } = splitPath(path);
+    const reference = step.at(-1);
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = name;
-    button.title = `The sounds like ${name}`;
-    if (step === similarPath.length - 1) button.setAttribute("aria-current", "step");
-    button.addEventListener("click", () => goBackSimilar(step));
-    parts.push(button);
+    button.textContent = nameOf(reference);
+    button.title = `The sounds like ${step.map(nameOf).join(" and ")}`;
+    if (index === similarPath.length - 1) button.setAttribute("aria-current", "step");
+    button.addEventListener("click", () => goBackSimilar(index));
+    const drop = document.createElement("button");
+    drop.type = "button";
+    drop.className = "close";
+    drop.textContent = "×";
+    drop.title = similarPath.length > 1
+      ? `Drop ${nameOf(reference)} from the references (S on its row)`
+      : "Back to the list (S on its row)";
+    drop.addEventListener("click", () => dropReference(reference));
+    const item = document.createElement("span");
+    item.className = "reference";
+    item.append(button, drop);
+    parts.push(item);
   });
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "close";
-  close.textContent = "×";
-  const previous = similarPath.at(-2);
-  close.title = previous
-    ? `Back to the sounds like ${splitPath(previous).name} (S on the reference)`
-    : "Back to the list (S on the reference)";
-  close.addEventListener("click", () => goBackSimilar(similarPath.length - 2));
-  parts.push(close);
   similarTrail.replaceChildren(...parts);
 }
 
-// The Match cell: the reference says so; the others show how much they are
-// like it, a bar and a percentage against the farthest one listed (which
-// keeps a little), the distance itself in the tooltip.
+// The Match cell: a reference says so; the others show how much they are
+// like the references, a bar and a percentage against the farthest one
+// listed (which keeps a little), the distance itself in the tooltip.
 function distanceCell(sample) {
-  if (sample.path === similarPath.at(-1)) return cell("reference", "distance reference");
+  if (isReference(sample.path)) return cell("reference", "distance reference");
   const td = cell("", "distance");
   if (sample.distance === undefined) return td;
   const farthest = Math.max(...samples.map((s) => s.distance ?? 0));
   const match = farthest > 0 ? Math.max(0.05, 1 - sample.distance / (farthest * 1.25)) : 1;
   const percent = Math.round(match * 100);
-  td.title = `Distance ${sample.distance.toFixed(2)} from the reference's timbre (0: the same sound)`;
+  td.title = references().length > 1
+    ? `Distance ${sample.distance.toFixed(2)} from the reference it sounds least like (0: the same sound)`
+    : `Distance ${sample.distance.toFixed(2)} from the reference's timbre (0: the same sound)`;
   const bar = document.createElement("span");
   bar.className = "bar";
   const fill = document.createElement("i");
@@ -146,24 +205,30 @@ function distanceCell(sample) {
 }
 
 function similarStatus() {
-  const reference = splitPath(similarPath.at(-1)).name;
+  const all = references();
   const unmeasured = similarUnmeasured > 0
     ? ` · ${similarUnmeasured} not measured yet, left out`
     : "";
-  return `Sounds like ${reference}: ${samples.length - 1} nearest${unmeasured}`;
+  return `Sounds like ${namesOf(all)}: ${samples.length - all.length} nearest${unmeasured}`;
 }
 
-// The row menu's item: for the current sample, as S.
-function similarButton() {
+// The row menu's items, as S and Shift+S.
+function similarButtons() {
   const sample = samples[selected];
-  if (sample?.path === similarPath.at(-1)) {
-    const label = similarPath.length > 1 ? "Back to the previous sounds (S)" : "Back to the list (S)";
-    return menuButton(label, () => findSimilar(sample));
+  if (!sample) return [];
+  const buttons = [];
+  if (isReference(sample.path)) {
+    const label = similarPath.length > 1 ? `Drop ${nameOf(sample.path)} from the references (S)` : "Back to the list (S)";
+    buttons.push(menuButton(label, () => findSimilar(sample)));
+  } else {
+    buttons.push(menuButton(`Find sounds like ${nameOf(sample.path)} (S)`, () => findSimilar(sample)));
   }
-  const button = menuButton(
-    `Find sounds like ${sample ? splitPath(sample.path).name : "it"} (S)`,
-    () => findSimilar(sample),
-  );
-  button.disabled = !sample;
-  return button;
+  const chosen = selectedSamples().filter((s) => !isReference(s.path));
+  if (chosen.length > 0 && (similarOn() || chosen.length > 1)) {
+    const label = similarOn()
+      ? `Also like ${namesOf(chosen.map((s) => s.path))} (Shift+S)`
+      : `Find sounds like these ${chosen.length} samples (Shift+S)`;
+    buttons.push(menuButton(label, () => addToSimilar(chosen)));
+  }
+  return buttons;
 }

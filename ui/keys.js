@@ -15,7 +15,7 @@ async function fetchSamples() {
   };
   // Similar: the same filters, applied to the sounds like the reference.
   if (similarOn()) {
-    const found = await invoke("similar", { path: similarPath.at(-1), ...filters });
+    const found = await invoke("similar", { paths: similarPath.at(-1), ...filters });
     if (request !== searchRequest) return null;
     similarUnmeasured = found.unmeasured;
     return found.samples;
@@ -181,7 +181,10 @@ document.addEventListener("keydown", (event) => {
       if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      findSimilar(samples[selected]);
+      // Shift+S adds to the references (their sounds alike, all of them);
+      // S makes the current sample the only one.
+      if (event.shiftKey) addToSimilar(selectedSamples());
+      else findSimilar(samples[selected]);
       break;
     case "r":
     case "R":

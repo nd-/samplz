@@ -128,8 +128,9 @@ let selectedPaths = new Set();
 // Where a Shift+click or Shift+arrow range starts.
 let anchor = -1;
 let peaks = [];
-// Similar (the S key, `similar.js`): the paths of the references followed,
-// the last one shown; empty when the list shows the search's results.
+// Similar (S and Shift+S, `similar.js`): the steps followed, each the paths
+// of its references, the last one shown; empty when the list shows the
+// search's results.
 let similarPath = [];
 
 function similarOn() {

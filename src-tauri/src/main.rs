@@ -90,17 +90,18 @@ fn search(
     samplr::query::search(&db, &query, favorites, collection).map_err(|e| e.to_string())
 }
 
-/// The samples sounding most like `path` (Similar, the S key), with the same
-/// filters as `search`: the reference first, then its nearest `count`.
+/// The samples sounding most like all of `paths` (Similar: S, Shift+S adding
+/// references), with the same filters as `search`: the references first,
+/// then their nearest `SIMILAR_COUNT`.
 #[tauri::command(async)]
 fn similar(
-    path: PathBuf,
+    paths: Vec<PathBuf>,
     query: String,
     favorites: bool,
     collection: Option<i64>,
 ) -> Result<samplr::query::Similar, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::similar(&db, &path, &query, favorites, collection, SIMILAR_COUNT)
+    samplr::query::similar(&db, &paths, &query, favorites, collection, SIMILAR_COUNT)
         .map_err(|e| e.to_string())
 }
 

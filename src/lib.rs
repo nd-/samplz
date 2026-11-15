@@ -1704,7 +1704,8 @@ mod edge_case_tests {
         write_wav(&unmeasured);
         db::save(&db, &read_info(&unmeasured).unwrap()).unwrap();
 
-        let all = query::similar(&db, &reference, "", false, None, 10).unwrap();
+        let all =
+            query::similar(&db, std::slice::from_ref(&reference), "", false, None, 10).unwrap();
         assert_eq!(
             names(&all),
             [
@@ -1723,12 +1724,55 @@ mod edge_case_tests {
         assert_eq!(all.unmeasured, 1);
 
         // The search keeps the neighbours; `count` of them at most.
-        let kicks = query::similar(&db, &reference, "kick", false, None, 1).unwrap();
+        let kicks = query::similar(
+            &db,
+            std::slice::from_ref(&reference),
+            "kick",
+            false,
+            None,
+            1,
+        )
+        .unwrap();
         assert_eq!(names(&kicks), ["kick 1.wav", "kick near.wav"]);
         // Left out by the search, the reference still comes first.
-        let snares = query::similar(&db, &reference, "snare", false, None, 10).unwrap();
+        let snares = query::similar(
+            &db,
+            std::slice::from_ref(&reference),
+            "snare",
+            false,
+            None,
+            10,
+        )
+        .unwrap();
         assert_eq!(names(&snares), ["kick 1.wav", "snare near.wav"]);
         assert_eq!(snares.unmeasured, 0);
+    }
+
+    #[test]
+    fn similar_to_several_references_is_near_all_of_them() {
+        let dir = TempDir::new();
+        let db = memory_db();
+        let (low, high) = (dir.path().join("low.wav"), dir.path().join("high.wav"));
+        with_timbre(&db, &low, Some(ramp(0.0)));
+        with_timbre(&db, &high, Some(ramp(4.0)));
+        with_timbre(&db, &dir.path().join("near low.wav"), Some(ramp(0.5)));
+        with_timbre(&db, &dir.path().join("between.wav"), Some(ramp(2.0)));
+        with_timbre(&db, &dir.path().join("near high.wav"), Some(ramp(3.5)));
+
+        let both = [low.clone(), high.clone()];
+        let found = query::similar(&db, &both, "", false, None, 10).unwrap();
+        // Each a sound as far as from the reference it is least like: the one
+        // between them first, the references at the top in their order.
+        assert_eq!(names(&found)[..3], ["low.wav", "high.wav", "between.wav"]);
+        assert_eq!(found.samples[1].distance, 0.0);
+        let between = found.samples[2].distance;
+        let alone = query::similar(&db, std::slice::from_ref(&low), "", false, None, 10).unwrap();
+        let near_low = alone
+            .samples
+            .iter()
+            .find(|n| n.sample.path.ends_with("near low.wav"));
+        // Alone, "near low" is nearer than "between" is to both.
+        assert!(near_low.unwrap().distance < between);
     }
 
     #[test]
@@ -1737,9 +1781,9 @@ mod edge_case_tests {
         let db = memory_db();
         let silent = dir.path().join("silent.wav");
         with_timbre(&db, &silent, None);
-        assert!(query::similar(&db, &silent, "", false, None, 10).is_err());
+        assert!(query::similar(&db, std::slice::from_ref(&silent), "", false, None, 10).is_err());
         let unknown = dir.path().join("unknown.wav");
-        assert!(query::similar(&db, &unknown, "", false, None, 10).is_err());
+        assert!(query::similar(&db, std::slice::from_ref(&unknown), "", false, None, 10).is_err());
     }
 
     #[test]

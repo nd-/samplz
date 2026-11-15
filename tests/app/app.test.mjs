@@ -63,7 +63,7 @@ withApp("S lists the samples sounding like the current one, measured by Rust", a
   await app.click("#autoplay");
   await app.click(`${row(1)} td:nth-child(2)`);
   await pressS();
-  await app.waitFor(statusText, "Sounds like Kick 01.wav: 2 nearest");
+  await app.waitFor(statusText, "Sounds like Kick 01.wav: 2 sample(s), nearest first");
   assert.equal(await app.run(`return document.querySelector('${row(0)} td:nth-child(2)').textContent`), "Kick 01.wav");
   assert.equal(await app.run(`return document.querySelector('${row(0)} td.distance').textContent`), "reference");
   // A distance worked out by Rust from the timbres the background pass measured.

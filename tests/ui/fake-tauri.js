@@ -172,7 +172,7 @@
     // The sounds like all of `paths`: in the fake, the nearer in the
     // library's order, the nearer the sound, and another folder is farther;
     // with several references, as far as from the farthest. The references
-    // first, then their 30 nearest among those the filters keep. A sample
+    // first, then all those the filters keep, nearest first. A sample
     // set `silent` has no timbre; one set `unmeasured` is not compared.
     similar: ({ paths, query, favorites, collection }) => {
       const references = paths.map((path) => {
@@ -190,8 +190,7 @@
       const compared = kept.filter((sample) => !sample.unmeasured && !sample.silent);
       const nearest = compared
         .map((sample) => ({ ...sample, distance: distance(sample) }))
-        .sort((a, b) => a.distance - b.distance || a.path.localeCompare(b.path))
-        .slice(0, 30);
+        .sort((a, b) => a.distance - b.distance || a.path.localeCompare(b.path));
       return {
         samples: [...references.map((reference) => ({ ...structuredClone(reference), distance: 0 })), ...nearest],
         unmeasured: kept.length - compared.length,

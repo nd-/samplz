@@ -32,7 +32,7 @@ test("S lists the sounds like the current sample, nearest first, the reference a
     favorites: false,
     collection: null,
   });
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 49 sample(s), nearest first");
   await expect(name(page, 0)).toHaveText("Kick 3.wav");
   await expect(row(page, 0)).toHaveClass(/selected/);
   await expect(row(page, 0).locator("td.distance")).toHaveText("reference");
@@ -59,7 +59,7 @@ test("the search box filters the neighbours, the reference staying first", async
   await similarTo(page, 2);
   await expect(steps(page)).toHaveText(["Kick 3.wav"]);
   await page.locator("#search").fill("snare");
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 12 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 12 sample(s), nearest first");
   expect((await calls(page, "similar")).at(-1).query).toBe("snare");
   await expect(name(page, 0)).toHaveText("Kick 3.wav");
   await expect(name(page, 1)).toHaveText("Snare 1.wav");
@@ -80,7 +80,7 @@ test("S on a neighbour replaces the reference, × gives the list back", async ({
   // S replaces the reference: only Kick 2 now.
   await expect(steps(page)).toHaveText(["Kick 2.wav"]);
   await expect(name(page, 0)).toHaveText("Kick 2.wav");
-  await expect(status(page)).toHaveText("Sounds like Kick 2.wav: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 2.wav: 49 sample(s), nearest first");
   expect((await calls(page, "similar")).at(-1).paths).toEqual(["/lib/Drums/Kick 2.wav"]);
 
   await close(page).click();
@@ -165,7 +165,7 @@ test("a sound ending leaves Similar's status line, not the plain count", async (
   await page.keyboard.press("ArrowDown");
   await expect(status(page)).toHaveText("▶ Kick 2.wav");
   await page.keyboard.press("Escape");
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 49 sample(s), nearest first");
 });
 
 test("R outside Similar does nothing", async ({ page }) => {
@@ -200,7 +200,7 @@ test("samples not measured yet are counted in the status line", async ({ page })
   await library(page, "set", "/lib/Drums/Kick 5.wav", { unmeasured: true });
   await library(page, "set", "/lib/Pads/Pad 1.wav", { unmeasured: true });
   await similarTo(page, 2);
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 30 nearest · 2 not measured yet, left out");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 47 sample(s), nearest first · 2 not measured yet, left out");
 });
 
 test("the row menu finds the sounds like the current sample, then steps back", async ({ page }) => {
@@ -215,7 +215,7 @@ test("the row menu finds the sounds like the current sample, then steps back", a
 
 test("a change on disk keeps the neighbours shown", async ({ page }) => {
   await similarTo(page, 2);
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 49 sample(s), nearest first");
   await library(page, "remove", "/lib/Drums/Kick 2.wav");
   await page.evaluate(() => window.__emit("library-changed"));
   // The fake's distances follow the library's order: Kick 1 comes nearer.
@@ -243,7 +243,7 @@ test("Shift+S adds the current sample to the references: sounds like both", asyn
   expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 3.wav", "/lib/Drums/Kick 2.wav"]);
   await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
   await expect(separators(page)).toHaveText(["+"]);
-  await expect(status(page)).toHaveText("Sounds like Kick 3.wav + Kick 2.wav: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav + Kick 2.wav: 48 sample(s), nearest first");
   await expect(name(page, 0)).toHaveText("Kick 3.wav");
   await expect(name(page, 1)).toHaveText("Kick 2.wav");
   await expect(row(page, 1).locator("td.distance")).toHaveText("reference");
@@ -268,7 +268,7 @@ test("Shift+S on a selection, outside Similar: sounds like all of it", async ({ 
   expect(await lastSimilar(page)).toEqual(["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav", "/lib/Drums/Kick 3.wav"]);
   await expect(steps(page)).toHaveText(["Kick 1.wav", "Kick 2.wav", "Kick 3.wav"]);
   await expect(separators(page)).toHaveText(["+", "+"]);
-  await expect(status(page)).toHaveText("Sounds like 3 samples: 30 nearest");
+  await expect(status(page)).toHaveText("Sounds like 3 samples: 47 sample(s), nearest first");
   await expect(page.locator("#samples td.distance.reference")).toHaveCount(3);
 });
 
@@ -345,4 +345,14 @@ test("each reference has its ×, dropping it alone, the others kept in their ord
   // The last one's ×: back to the list.
   await close(page).click();
   await expect(trail(page)).toBeHidden();
+});
+
+test("the whole library is listed, the farthest sound at the end with the lowest match", async ({ page }) => {
+  await similarTo(page, 2);
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 49 sample(s), nearest first");
+  await page.locator("#list").evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+  });
+  // Against the farthest of the whole list: it keeps a fifth.
+  await expect(row(page, 49).locator("td.distance")).toHaveText("20 %");
 });

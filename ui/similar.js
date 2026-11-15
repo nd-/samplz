@@ -183,7 +183,7 @@ function distanceCell(sample) {
   if (isReference(sample.path)) return cell("reference", "distance reference");
   const td = cell("", "distance");
   if (sample.distance === undefined) return td;
-  const farthest = Math.max(...samples.map((s) => s.distance ?? 0));
+  const farthest = farthestDistance();
   const match = farthest > 0 ? Math.max(0.05, 1 - sample.distance / (farthest * 1.25)) : 1;
   const percent = Math.round(match * 100);
   td.title = references().length > 1
@@ -204,12 +204,23 @@ function distanceCell(sample) {
   return td;
 }
 
+// Worked out once per list rather than for each row drawn: the list holds
+// the whole library. Sorting keeps the same list.
+let farthestKnown = { list: null, distance: 0 };
+
+function farthestDistance() {
+  if (farthestKnown.list !== samples) {
+    farthestKnown = { list: samples, distance: Math.max(0, ...samples.map((s) => s.distance ?? 0)) };
+  }
+  return farthestKnown.distance;
+}
+
 function similarStatus() {
   const all = references();
   const unmeasured = similarUnmeasured > 0
     ? ` · ${similarUnmeasured} not measured yet, left out`
     : "";
-  return `Sounds like ${namesOf(all)}: ${samples.length - all.length} nearest${unmeasured}`;
+  return `Sounds like ${namesOf(all)}: ${samples.length - all.length} sample(s), nearest first${unmeasured}`;
 }
 
 // The row menu's items, as S and Shift+S.

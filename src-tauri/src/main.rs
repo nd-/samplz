@@ -92,7 +92,10 @@ fn search(
 
 /// The samples sounding most like all of `paths` (Similar: S, Shift+S adding
 /// references), with the same filters as `search`: the references first,
-/// then their nearest `SIMILAR_COUNT`.
+/// then every sample measured, nearest first. The whole library: ranking it
+/// is needed anyway, and the list draws only the rows on screen (0.27 s for
+/// 3359 samples in a debug build, 0.15 s for 30); the Match column shows
+/// where the sounds stop being alike.
 #[tauri::command(async)]
 fn similar(
     paths: Vec<PathBuf>,
@@ -101,13 +104,9 @@ fn similar(
     collection: Option<i64>,
 ) -> Result<samplr::query::Similar, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::similar(&db, &paths, &query, favorites, collection, SIMILAR_COUNT)
+    samplr::query::similar(&db, &paths, &query, favorites, collection, usize::MAX)
         .map_err(|e| e.to_string())
 }
-
-/// How many neighbours Similar lists: enough to browse with the arrows, few
-/// enough that the last ones still sound alike.
-const SIMILAR_COUNT: usize = 30;
 
 /// The tempos a sample can be given by hand.
 const TEMPOS: std::ops::RangeInclusive<u32> = samplr::analysis::MANUAL_TEMPOS;

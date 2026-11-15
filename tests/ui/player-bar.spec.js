@@ -44,12 +44,9 @@ test("played at another tempo, the tempo heard", async ({ page }) => {
   await expect(details(page)).toContainText("100 BPM (120) · F#m (Am) · ");
 });
 
-test("the Stop button stops, and is greyed when nothing plays", async ({ page }) => {
-  const stop = page.locator("#stop");
-  await expect(stop).toBeDisabled();
+test("no Stop button: play / pause, and Esc to stop", async ({ page }) => {
+  await expect(page.locator("#stop")).toHaveCount(0);
   await name(page, KICK).click();
-  await expect(stop).toBeEnabled();
-  await stop.click();
-  await expect(stop).toBeDisabled();
+  await page.keyboard.press("Escape");
   expect(await calls(page, "stop")).toHaveLength(1);
 });

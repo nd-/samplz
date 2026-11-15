@@ -298,10 +298,10 @@ test.describe("playhead", () => {
     expect(await left(page)).toBeLessThan(56);
   });
 
-  test("a position after Stop does not bring the line back", async ({ page }) => {
+  test("a position after Esc does not bring the line back", async ({ page }) => {
     await name(page, KICK).click();
     const { id } = await lastPlay(page);
-    await page.locator("#stop").click();
+    await page.keyboard.press("Escape");
     await emit(page, "playback-position", { id, seconds: 0.2 });
     await page.clock.runFor(50);
     await expect(page.locator("#playhead")).toBeHidden();
@@ -365,7 +365,6 @@ test.describe("playhead", () => {
     await expect(page.locator("#error-text")).toHaveText("cannot open the audio output");
     await expect(page.locator("#playhead")).toBeHidden();
     await expect(page.locator("#play")).toHaveText("▶");
-    await expect(page.locator("#stop")).toBeDisabled();
     await page.locator("#error-close").click();
   });
 });

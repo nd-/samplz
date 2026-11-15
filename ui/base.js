@@ -116,7 +116,6 @@ errorBox.addEventListener("mouseleave", () => {
 const canvas = document.getElementById("wave");
 const tagBar = document.getElementById("tagbar");
 const tagInput = document.getElementById("new-tags");
-const stopButton = document.getElementById("stop");
 
 let samples = [];
 // The current sample: the one played, whose waveform and tags are shown.

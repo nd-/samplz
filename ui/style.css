@@ -1364,8 +1364,14 @@ tbody tr.current td {
 	width: 8rem;
 }
 
+/* A fixed height: the status text changing (a sound played, paused) moved
+   the playback bar above by a pixel or so. */
 footer {
+	box-sizing: border-box;
+	height: 1.65rem;
+	flex: none;
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-8);
 	padding: var(--space-3) var(--space-6);

@@ -18,12 +18,10 @@ test("playing, then Esc stops", async ({ page }) => {
   await name(page, KICK).click();
   await expect(playButton(page)).toHaveText("⏸");
   await expect(page.locator("#status")).toHaveText("▶ Kick 1.wav");
-  await expect(page.locator("#stop")).toBeEnabled();
 
   await page.keyboard.press("Escape");
   await expect(playButton(page)).toHaveText("▶");
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
-  await expect(page.locator("#stop")).toBeDisabled();
   expect(await calls(page, "stop")).toHaveLength(1);
 });
 
@@ -40,11 +38,32 @@ test("the end of a sound already replaced is ignored", async ({ page }) => {
   await expect(playButton(page)).toHaveText("▶");
 });
 
-test("Space plays a one-shot again from the start, as a pad", async ({ page }) => {
+test("Space pauses and resumes a one-shot too, and plays it again once ended", async ({ page }) => {
   await name(page, KICK).click();
   await page.keyboard.press(" ");
+  await expect(playButton(page)).toHaveText("▶");
+  await expect(page.locator("#status")).toHaveText("⏸ Kick 1.wav");
+  await page.keyboard.press(" ");
+  await expect(playButton(page)).toHaveText("⏸");
+  expect(await calls(page, "pause")).toEqual([{ paused: true }, { paused: false }]);
+  expect(await calls(page, "play")).toHaveLength(1);
+
+  // Played to its end: Space plays it again from the start.
+  await emit(page, "playback-ended", (await lastPlay(page)).id);
+  await expect(playButton(page)).toHaveText("▶");
+  await page.keyboard.press(" ");
   expect(await calls(page, "play")).toHaveLength(2);
-  expect(await calls(page, "pause")).toHaveLength(0);
+  expect((await lastPlay(page)).start).toBe(0);
+});
+
+test("the play button pauses and resumes as Space does", async ({ page }) => {
+  await name(page, KICK).click();
+  await playButton(page).click();
+  await expect(playButton(page)).toHaveText("▶");
+  await playButton(page).click();
+  await expect(playButton(page)).toHaveText("⏸");
+  expect(await calls(page, "pause")).toEqual([{ paused: true }, { paused: false }]);
+  expect(await calls(page, "play")).toHaveLength(1);
 });
 
 test("Space pauses and resumes a loop", async ({ page }) => {

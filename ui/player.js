@@ -95,16 +95,13 @@ let playingPath = null;
 // The sound playing is paused (Space): it resumes where it was.
 let paused = false;
 
-// Space: a loop, or any sample played with Loop on, pauses and resumes; a
-// one-shot played once plays again from the start, as a pad would; nothing
-// playing, the selected sample plays.
+// Space and the play button: the sound playing pauses, a paused one goes on
+// where it was; nothing playing (or another sample's sound), the selected
+// sample plays. A one-shot played to its end plays again from the start.
+// Esc stops: there is no Stop button.
 function playOrPause() {
   const sample = samples[selected];
   if (playingPath === null || (sample && sample.path !== playingPath)) {
-    play();
-    return;
-  }
-  if (sample && !sample.looped && !loopBox.checked && !paused) {
     play();
     return;
   }
@@ -144,7 +141,6 @@ function play(start = 0, sample = samples[selected]) {
   updatePlayButton();
   startPlayhead(sample === samples[selected] ? sample.duration_secs : null, start);
   status.textContent = `▶ ${splitPath(sample.path).name}`;
-  stopButton.disabled = false;
   const shape = shapeFor(sample);
   const id = playId;
   invoke("play", { path: sample.path, id, looping: loopBox.checked, start, ...shape }).catch((error) => {
@@ -207,7 +203,6 @@ function showStopped() {
   paused = false;
   updatePlayButton();
   stopPlayhead();
-  stopButton.disabled = true;
   status.textContent = listStatus();
 }
 
@@ -219,8 +214,6 @@ function stop() {
 window.__TAURI__.event.listen("playback-ended", (event) => {
   if (event.payload === playId) showStopped();
 });
-
-stopButton.addEventListener("click", stop);
 
 const playButton = document.getElementById("play");
 playButton.addEventListener("click", () => {

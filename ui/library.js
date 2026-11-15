@@ -288,7 +288,7 @@ async function refresh({ stopIfGone = true } = {}) {
   anchor = selected;
   render();
   // While a sound plays, the status line keeps showing it.
-  if (!stopButton.disabled) status.textContent = statusText;
+  if (playingPath !== null) status.textContent = statusText;
   if (selected < 0) {
     // The selected sample left the library (folder removed, file deleted or
     // renamed): its sound stops with it. A sound that is merely outside the

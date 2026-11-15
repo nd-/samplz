@@ -67,7 +67,7 @@
   </aside>
   </div>
   <section id="player">
-    <button id="play" type="button" title="Play, pause a loop or play a one-shot again (Space; Enter plays it again)">▶</button>
+    <button id="play" type="button" title="Play or pause (Space). Enter plays from the start, Esc stops">▶</button>
     <div id="now">
       <div id="now-name"></div>
       <div id="now-details"></div>
@@ -77,7 +77,6 @@
       <div id="playhead" hidden></div>
     </div>
     <div id="player-controls">
-      <button id="stop" type="button" title="Stop playback (Esc)" disabled>■</button>
       <div id="pitch-options">
         <label class="pitch-box" title="Transpose, in semitones. Double-click to bring it back to 0">Pitch <input id="pitch" type="range" min="-24" max="24" value="0"> <output id="pitch-value"></output></label>
         <label class="pitch-box" title="Fine tuning, in cents. Double-click to bring it back to 0">Fine <input id="fine" type="range" min="-50" max="50" value="0"> <output id="fine-value"></output></label>

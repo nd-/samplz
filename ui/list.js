@@ -370,16 +370,16 @@ const defaultWidths = {
   codec: 90,
   collections: 160,
   tags: 200,
+  // Folder's least width: it takes the rest of the list's.
+  folder: 120,
 };
 const columnWidths = { ...defaultWidths, ...storedJson("columnWidths", {}) };
-// Folder had a width of its own before it took the rest.
-delete columnWidths.folder;
-
-// The table fills the list's width, Folder taking the rest, at least
-// `minFolderWidth` (Name, when Folder is hidden, at least its own width).
-// When that does not fit, the table grows wider than the list, which then
-// scrolls sideways. The width is set outright: WebKit ignores `min-width`
-// on a fixed-layout table.
+// The table fills the list's width, Folder taking the rest, at least its
+// own width (set with its handle, 120 px at least; Name, when Folder is
+// hidden, at least its own width). When that does not fit, the table grows
+// wider than the list, which then scrolls sideways: widening Folder past the
+// list's edge shows long paths whole. The width is set outright: WebKit
+// ignores `min-width` on a fixed-layout table.
 const minFolderWidth = 120;
 
 function applyColumnWidths() {
@@ -394,7 +394,7 @@ function applyColumnWidths() {
   }
   const star = document.querySelector("th.star").offsetWidth;
   const remove = removeHeader.hidden ? 0 : removeHeader.offsetWidth;
-  const restWidth = rest === "name" ? columnWidths.name : minFolderWidth;
+  const restWidth = rest === "name" ? columnWidths.name : columnWidths.folder;
   const needed = star + remove + total + restWidth;
   for (const table of tables) table.style.width = `${Math.max(listBox.clientWidth, needed)}px`;
 }
@@ -432,10 +432,13 @@ function dragHandle(handle, begin) {
 for (const handle of document.querySelectorAll("th .resizer")) {
   const name = handle.dataset.col;
   dragHandle(handle, () => {
-    const startWidth = columnWidths[name];
+    // Folder, taking the rest, starts from the width it has on screen, wider
+    // than its least one: the handle follows the pointer from there.
+    const startWidth = name === restColumn() ? handle.parentElement.offsetWidth : columnWidths[name];
+    const least = name === "folder" ? minFolderWidth : 40;
     return {
       move: (dx) => {
-        columnWidths[name] = Math.max(40, startWidth + dx);
+        columnWidths[name] = Math.max(least, startWidth + dx);
         applyColumnWidths();
       },
       end: saveColumnWidths,

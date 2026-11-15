@@ -66,6 +66,37 @@ test("columns wider than the list make it scroll sideways", async ({ page }) => 
     .toBe(300);
 });
 
+test("Folder widened by its handle past the list's edge, remembered, back to taking the rest", async ({ page }) => {
+  await page.setViewportSize({ width: 2400, height: 800 });
+  const list = page.locator("#list");
+  const sideways = () => list.evaluate((box) => box.scrollWidth > box.clientWidth);
+  const header = page.locator('th[data-sort="folder"]');
+  const handle = header.locator(".resizer");
+  await expect.poll(sideways).toBe(false);
+  // Taking the rest: as wide as what the other columns leave.
+  const rest = await width(header);
+  expect(rest).toBeGreaterThan(120);
+
+  // Narrower than the rest changes nothing: it still fills the list.
+  await drag(page, handle, -100);
+  expect(await width(header)).toBeCloseTo(rest, 0);
+  expect(await sideways()).toBe(false);
+
+  await handle.dblclick();
+  await drag(page, handle, 400);
+  expect(await width(header)).toBeCloseTo(rest + 400, 0);
+  expect(await sideways()).toBe(true);
+  expect(JSON.parse(await stored(page, "columnWidths")).folder).toBeCloseTo(rest + 400, 0);
+  // Resizing does not sort.
+  await expect(header).not.toHaveClass(/sorted/);
+
+  await restart(page);
+  expect(await width(header)).toBeCloseTo(rest + 400, 0);
+  await handle.dblclick();
+  expect(await width(header)).toBeCloseTo(rest, 0);
+  expect(await sideways()).toBe(false);
+});
+
 test("Ctrl+B folds the collections column, remembered", async ({ page }) => {
   const column = page.locator("#collections");
   const toggle = page.locator("#toggle-collections");

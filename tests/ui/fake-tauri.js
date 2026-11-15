@@ -254,7 +254,7 @@
     },
     move_samples: ({ paths, folder }) => {
       if (!folders.some((f) => folder === f.path || folder.startsWith(`${f.path}/`))) {
-        throw `${folder} is not in a scanned folder: add it with + Folder first`;
+        throw `${folder} is not in a scanned folder: add it first (Folders…, Add a folder)`;
       }
       return chosen(paths).map((sample) => {
         const moved = `${folder}/${sample.path.slice(sample.path.lastIndexOf("/") + 1)}`;

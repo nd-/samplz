@@ -12,7 +12,6 @@
     <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false">
     <button id="favorites-only" type="button" title="Show only the favorites" aria-pressed="false">★ Favorites</button>
     <button id="type-filter" type="button" title="Show one kind of sound only (type: in the search)" aria-pressed="false">Type</button>
-    <button id="add-folder" type="button" title="Add a folder of samples">+ Folder</button>
     <button id="show-folders" type="button" title="The scanned folders">Folders…</button>
     <button id="show-settings" type="button" title="Settings">Settings…</button>
   </header>
@@ -120,8 +119,9 @@
     <ul id="folder-list"></ul>
     <p class="hint">Removing a folder takes its samples out of the list. Their tags are kept, and come back if the folder is added again. The audio files are not touched.</p>
     <div class="dialog-buttons">
-      <span id="detect-result" class="hint" role="status"></span>
+      <span id="folders-status" class="hint" role="status"></span>
       <button id="detect-folders" type="button" title="Splice, Ableton Live, FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC, Loopcloud: the folders where they keep their sounds">Detect sample folders</button>
+      <button id="add-folder" type="button" title="Choose a folder of samples to scan and follow">Add a folder</button>
     </div>
   </dialog>
   <dialog id="found-folders">

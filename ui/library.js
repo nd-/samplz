@@ -66,9 +66,18 @@ function dragImage(label) {
   return image.toDataURL("image/png");
 }
 
-// The folder is chosen in the system's own window; scanning a big folder
-// takes a while, during which the button stays disabled.
+// "Add a folder", in the Folders window: the folder is chosen in the
+// system's own window; scanning a big folder takes a while, during which the
+// button stays disabled.
 const addFolderButton = document.getElementById("add-folder");
+// What a scan is doing, in the status line and in the Folders window, whose
+// veil dims the status line behind it.
+const foldersStatus = document.getElementById("folders-status");
+
+function scanStatus(text) {
+  status.textContent = text;
+  foldersStatus.textContent = text;
+}
 
 // The folder being scanned, or `null`: progress events arriving after the
 // end of the scan are ignored. Without a value, the bar shows an activity
@@ -81,7 +90,7 @@ window.__TAURI__.event.listen("scan-progress", (event) => {
   const { done, total } = event.payload;
   scanBar.max = total;
   scanBar.value = done;
-  status.textContent = `Scanning ${scanning}… ${done} / ${total}`;
+  scanStatus(`Scanning ${scanning}… ${done} / ${total}`);
 });
 
 async function addFolder() {
@@ -89,24 +98,27 @@ async function addFolder() {
     directory: true,
     title: "Add a folder of samples",
   });
-  if (folder !== null) await scanFolder(folder);
+  if (folder === null) return;
+  await scanFolder(folder);
+  // The folder added, in the list of the window the button is in.
+  if (foldersDialog.open) await showFolders();
 }
 
 async function scanFolder(folder) {
   addFolderButton.disabled = true;
-  status.textContent = `Scanning ${folder}…`;
+  scanStatus(`Scanning ${folder}…`);
   scanning = folder;
   scanBar.removeAttribute("value");
   scanBar.hidden = false;
   try {
     const added = await invoke("add_folder", { folder });
     await search();
-    status.textContent =
-      `${added.samples} sample(s) saved, ${added.unreadable} unreadable.`;
+    scanStatus(`${added.samples} sample(s) saved, ${added.unreadable} unreadable.`);
     // The folder may be saved but not followed (too many folders for the
     // system, no permission).
     await showLibraryProblems();
   } catch (error) {
+    foldersStatus.textContent = `Error: ${error}`;
     showError(error);
   } finally {
     scanning = null;
@@ -132,7 +144,7 @@ window.__TAURI__.event.listen("measure-progress", (event) => {
 });
 
 // Folders dropped on the window (not on a collection) are added like those
-// chosen with "+ Folder". Whether a path is a folder only Rust can tell: it
+// chosen with "Add a folder". Whether a path is a folder only Rust can tell: it
 // is asked when the drag comes in, to outline the list, and again at the
 // drop. Files dropped there, rows of the list among them, are left alone.
 let foldersDragged = false;
@@ -227,11 +239,10 @@ document.getElementById("found-add").addEventListener("click", (event) => {
 
 closeOnPressOutside(foundDialog);
 
-const detectResult = document.getElementById("detect-result");
 document.getElementById("detect-folders").addEventListener("click", async () => {
-  detectResult.textContent = "";
+  foldersStatus.textContent = "";
   const offered = await offerSampleFolders(true);
-  if (offered === 0) detectResult.textContent = "No other sample folder found.";
+  if (offered === 0) foldersStatus.textContent = "No other sample folder found.";
   else if (foldersDialog.open) await showFolders();
 });
 
@@ -270,11 +281,14 @@ async function showFolders() {
   });
   if (items.length === 0) {
     const empty = document.createElement("li");
-    empty.textContent = "No folder yet: add one with + Folder.";
+    empty.textContent = "No folder yet: add one below, or drop it on the window.";
     items.push(empty);
   }
   folderList.replaceChildren(...items);
-  if (!foldersDialog.open) foldersDialog.showModal();
+  if (!foldersDialog.open) {
+    foldersStatus.textContent = "";
+    foldersDialog.showModal();
+  }
 }
 
 async function removeFolder(folder) {

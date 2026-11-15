@@ -1,5 +1,5 @@
 // The folders of the library: the Folders window, removing a folder,
-// adding one with "+ Folder", and the folders of sample apps offered.
+// adding one with "Add a folder", and the folders of sample apps offered.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
 openFakeLibrary();
@@ -39,7 +39,7 @@ test("removing a folder is confirmed, its samples leave the list", async ({ page
 
   // The last one gone, the window says how to add one.
   await folder(page, "/Volumes/Old disk").locator("button").click();
-  await expect(folders(page)).toHaveText(["No folder yet: add one with + Folder."]);
+  await expect(folders(page)).toHaveText(["No folder yet: add one below, or drop it on the window."]);
 });
 
 test("the list's keys are off while the window is open", async ({ page }) => {
@@ -68,19 +68,30 @@ test("a folder added is scanned, its progress shown", async ({ page }) => {
   await page.evaluate(() => {
     window.__delay = (command) => (command === "add_folder" ? 400 : 0);
   });
+  // The button is in the Folders window, no longer in the header.
+  await expect(page.locator("header #add-folder")).toHaveCount(0);
+  await openFolders(page);
+  await expect(page.locator("#add-folder")).toHaveText("Add a folder");
   await page.locator("#add-folder").click();
+  // Told in the window too: its veil dims the status line behind.
+  await expect(page.locator("#folders-status")).toHaveText("Scanning /new… 3 / 3");
   await expect(page.locator("#status")).toHaveText("Scanning /new… 3 / 3");
-  await expect(page.locator("#scan-bar")).toBeVisible();
   await expect(page.locator("#add-folder")).toBeDisabled();
 
+  await expect(page.locator("#folders-status")).toHaveText("3 sample(s) saved, 0 unreadable.");
   await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
   await expect(page.locator("#scan-bar")).toBeHidden();
   await expect(page.locator("#add-folder")).toBeEnabled();
-  await openFolders(page);
+  // The window stays open, the new folder listed.
   await expect(folder(page, "/new").locator(".count")).toHaveText("3 sample(s)");
+  // Opened again: the last scan's words are gone.
+  await page.keyboard.press("Escape");
+  await openFolders(page);
+  await expect(page.locator("#folders-status")).toHaveText("");
 });
 
 test("a folder chooser cancelled scans nothing", async ({ page }) => {
+  await openFolders(page);
   await page.locator("#add-folder").click();
   await expect(page.locator("#add-folder")).toBeEnabled();
   expect(await calls(page, "add_folder")).toHaveLength(0);
@@ -158,7 +169,7 @@ test("Detect sample folders offers again the folders refused, then lists the one
 test("Detect sample folders says when there is none", async ({ page }) => {
   await openFolders(page);
   await page.locator("#detect-folders").click();
-  await expect(page.locator("#detect-result")).toHaveText("No other sample folder found.");
+  await expect(page.locator("#folders-status")).toHaveText("No other sample folder found.");
   await expect(found(page)).toBeHidden();
 });
 

@@ -458,7 +458,7 @@ fn export_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<samplr::Export
 fn check_destination(folder: &Path, scanned: &[PathBuf]) -> Result<(), String> {
     if !scanned.iter().any(|root| folder.starts_with(root)) {
         return Err(format!(
-            "{} is not in a scanned folder: add it with + Folder first",
+            "{} is not in a scanned folder: add it first (Folders…, Add a folder)",
             folder.display()
         ));
     }

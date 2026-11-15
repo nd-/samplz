@@ -423,7 +423,7 @@ dialog::backdrop {
 	align-items: center;
 }
 
-#detect-result {
+#folders-status {
 	flex: 1;
 	margin: 0;
 }
@@ -454,7 +454,7 @@ dialog::backdrop {
 	color: var(--muted);
 }
 
-#found-add {
+#found-add, #add-folder {
 	font-weight: 600;
 	box-shadow: inset 0 0 0 1px var(--wave);
 }

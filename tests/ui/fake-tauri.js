@@ -80,12 +80,15 @@
   // The scanned folders; an unplugged disk's is not found. Removing one
   // hides its samples.
   const folders = [
-    { path: "/lib", found: true },
-    { path: "/Volumes/Old disk", found: false },
+    { path: "/lib", found: true, enabled: true },
+    { path: "/Volumes/Old disk", found: false, enabled: true },
   ];
   const hidden = new Set();
-  const shown = () => samples.filter((sample) => !hidden.has(sample.path));
   const under = (folder, sample) => sample.path.startsWith(`${folder}/`);
+  // Not hidden with a folder removed, nor inside a folder switched off.
+  const kept = () => samples.filter((sample) => !hidden.has(sample.path));
+  const shown = () =>
+    kept().filter((sample) => !folders.some((folder) => !folder.enabled && under(folder.path, sample)));
 
   // Tag name → colour id.
   const tagColors = new Map();
@@ -305,8 +308,12 @@
     folders: () =>
       folders.map((folder) => ({
         ...folder,
-        samples: shown().filter((sample) => under(folder.path, sample)).length,
+        samples: kept().filter((sample) => under(folder.path, sample)).length,
       })),
+    set_folder_enabled: ({ folder, enabled }) => {
+      folders.find((f) => f.path === folder).enabled = enabled;
+      return null;
+    },
     remove_folder: ({ folder }) => {
       folders.splice(folders.findIndex((f) => f.path === folder), 1);
       const leaving = shown().filter((sample) => under(folder, sample));
@@ -317,7 +324,7 @@
     // In the fake, a path without an extension is a folder.
     folders_among: ({ paths }) => paths.filter((path) => !/\.[^/]+$/.test(path)),
     add_folder: ({ folder }) => {
-      folders.push({ path: folder, found: true });
+      folders.push({ path: folder, found: true, enabled: true });
       for (let i = 1; i <= 3; i++) {
         window.__library.add(`${folder}/Hit ${i}.wav`);
         window.__emit("scan-progress", { done: i, total: 3 });

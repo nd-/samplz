@@ -415,6 +415,18 @@ dialog::backdrop {
 	overflow-wrap: anywhere;
 }
 
+#folder-list input {
+	margin: 0;
+	accent-color: var(--wave);
+}
+
+/* Switched off: still listed, its samples out of the list. Dimmed rather
+   than struck through, which made the path hard to read. */
+#folder-list li.off .path {
+	color: var(--muted);
+	opacity: 0.8;
+}
+
 #folder-list .count, #folders .hint, .missing {
 	color: var(--muted);
 }

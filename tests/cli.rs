@@ -280,7 +280,7 @@ fn a_removed_folder_comes_back_with_its_tags() {
     let folders = library.json(&["folders"]);
     assert_eq!(
         folders,
-        serde_json::json!([{ "path": folder, "samples": 1, "found": true }])
+        serde_json::json!([{ "path": folder, "samples": 1, "found": true, "enabled": true }])
     );
     assert_eq!(
         library.json(&["list"])[0]["tags"],
@@ -654,7 +654,7 @@ fn an_unplugged_folder_keeps_its_samples() {
 
     assert_eq!(
         library.json(&["folders"]),
-        serde_json::json!([{ "path": folder, "samples": 1, "found": false }])
+        serde_json::json!([{ "path": folder, "samples": 1, "found": false, "enabled": true }])
     );
     // Nothing forgotten: plugged back, the tags are there.
     fs::rename(&away, library.samples()).unwrap();

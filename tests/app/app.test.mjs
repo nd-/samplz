@@ -163,6 +163,23 @@ test("a sample app's folder found by Rust is offered at launch, added, and not o
   }
 });
 
+withApp("a folder unticked in the Folders window leaves its samples out, in the app and the CLI", async (app) => {
+  await app.click("#show-folders");
+  const box = "#folder-list li input[type=checkbox]";
+  assert.equal(await app.run(`return document.querySelector("${box}").checked`), true);
+  await app.click(box);
+  await app.waitFor("return samples.length", 0);
+  assert.equal(app.cli("list").length, 0);
+  // Still a scanned folder, its samples counted.
+  assert.deepEqual(
+    app.cli("folders").map((folder) => [folder.samples, folder.enabled]),
+    [[3, false]],
+  );
+  await app.click(box);
+  await app.waitFor("return samples.length", 3);
+  assert.equal(app.cli("list").length, 3);
+});
+
 withApp("samples exported are copied by Rust, the originals kept, nothing twice", async (app) => {
   // The system's folder chooser is out of WebDriver's reach: the command
   // itself, as the page sends it.

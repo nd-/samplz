@@ -666,6 +666,23 @@ fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, Stri
     Ok(hidden)
 }
 
+/// Switches a scanned folder on or off (its box in the Folders window): off,
+/// it is still followed, its samples left out of every list. On again, the
+/// samples not measured meanwhile are.
+#[tauri::command(async)]
+fn set_folder_enabled(
+    folder: PathBuf,
+    enabled: bool,
+    library: State<Library>,
+) -> Result<(), String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    db::set_folder_enabled(&db, &folder, enabled).map_err(|e| e.to_string())?;
+    if enabled {
+        library.update_waveforms();
+    }
+    Ok(())
+}
+
 /// The `scan-progress` event: audio files gone through, out of `total`.
 #[derive(Serialize, Clone)]
 struct ScanProgress {
@@ -1088,7 +1105,8 @@ fn main() {
             set_playback,
             add_folder,
             folders,
-            remove_folder
+            remove_folder,
+            set_folder_enabled
         ])
         .run(tauri::generate_context!())
         .expect("could not start the interface");

@@ -324,15 +324,20 @@ pub struct Folder {
     pub samples: u32,
     /// `false` when the folder is not on disk (unplugged disk, deleted).
     pub found: bool,
+    /// `false` when switched off in the Folders window: still followed, its
+    /// samples left out of every list (`samples` still counts them).
+    pub enabled: bool,
 }
 
 /// The scanned folders, in alphabetical order.
 pub fn folders(db: &Connection) -> Result<Vec<Folder>, Box<dyn Error>> {
     let mut list = Vec::new();
+    let disabled = db::disabled_folders(db)?;
     for path in db::folders(db)? {
         list.push(Folder {
             samples: db::count_under(db, &path)?,
             found: path.is_dir(),
+            enabled: !disabled.contains(&path),
             path,
         });
     }

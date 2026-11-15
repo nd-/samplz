@@ -93,7 +93,7 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 15;
+const SCHEMA_VERSION: i64 = 16;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too. A row of an
@@ -277,6 +277,14 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
              PRAGMA user_version = 15;",
         )?;
     }
+    if version < 16 {
+        // A scanned folder switched off in the Folders window: still
+        // followed, its samples left out of every list (see `shown`).
+        db.execute_batch(
+            "ALTER TABLE folders ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1;
+             PRAGMA user_version = 16;",
+        )?;
+    }
     db.execute_batch("COMMIT")?;
     Ok(())
 }
@@ -288,6 +296,48 @@ pub fn add_folder(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> {
         [path_as_text(path)?],
     )?;
     Ok(())
+}
+
+/// The condition that keeps the samples shown, on the `files` table named
+/// `files` in the query: not hidden with a folder removed, and not inside a
+/// scanned folder switched off. Worked out at each query rather than kept
+/// on each sample: a folder switched off is still followed, and what
+/// changes on disk meanwhile needs nothing more to stay out of the lists.
+fn shown(files: &str) -> String {
+    // What every path inside a folder starts with: its path and the
+    // separator, a drive root (`/`, `C:\`) already ending with one.
+    let sep = MAIN_SEPARATOR;
+    format!(
+        "{files}.hidden = 0 AND NOT EXISTS (
+             SELECT 1 FROM folders off
+             WHERE off.enabled = 0
+               AND ({files}.path = off.path
+                    OR substr({files}.path, 1, length(rtrim(off.path, '{sep}')) + 1)
+                       = rtrim(off.path, '{sep}') || '{sep}'))"
+    )
+}
+
+/// Switches a scanned folder on or off (see `shown`).
+pub fn set_folder_enabled(
+    db: &Connection,
+    folder: &Path,
+    enabled: bool,
+) -> Result<(), Box<dyn Error>> {
+    let changed = db.execute(
+        "UPDATE folders SET enabled = ?2 WHERE path = ?1",
+        params![path_as_text(folder)?, enabled],
+    )?;
+    if changed == 0 {
+        return Err(format!("{} is not a scanned folder", folder.display()).into());
+    }
+    Ok(())
+}
+
+/// The scanned folders switched off.
+pub fn disabled_folders(db: &Connection) -> Result<Vec<PathBuf>, Box<dyn Error>> {
+    let mut query = db.prepare("SELECT path FROM folders WHERE enabled = 0 ORDER BY path")?;
+    let rows = query.query_map([], |row| Ok(PathBuf::from(row.get::<_, String>(0)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 /// The folders scanned so far, in alphabetical order.
@@ -468,7 +518,10 @@ pub fn save(db: &Connection, info: &SampleInfo) -> Result<i64, Box<dyn Error>> {
 
 /// Every sample shown (not hidden): its `id` and its path, sorted by path.
 pub fn all_files(db: &Connection) -> Result<Vec<(i64, PathBuf)>, Box<dyn Error>> {
-    let mut query = db.prepare("SELECT id, path FROM files WHERE hidden = 0 ORDER BY path")?;
+    let mut query = db.prepare(&format!(
+        "SELECT id, path FROM files WHERE {} ORDER BY path",
+        shown("files")
+    ))?;
     let rows = query.query_map([], |row| {
         Ok((row.get(0)?, PathBuf::from(row.get::<_, String>(1)?)))
     })?;
@@ -546,10 +599,11 @@ pub type SampleTimbre = (i64, PathBuf, Fingerprint);
 
 /// The timbre of every sample shown that has one.
 pub fn timbres(db: &Connection) -> Result<Vec<SampleTimbre>, Box<dyn Error>> {
-    let mut query = db.prepare(
+    let mut query = db.prepare(&format!(
         "SELECT f.id, f.path, w.timbre FROM files f JOIN waveforms w ON w.file_id = f.id
-         WHERE f.hidden = 0 AND w.timbre IS NOT NULL ORDER BY f.path",
-    )?;
+         WHERE {} AND w.timbre IS NOT NULL ORDER BY f.path",
+        shown("f")
+    ))?;
     let rows = query.query_map([], |row| {
         Ok((
             row.get::<_, i64>(0)?,
@@ -853,14 +907,15 @@ pub struct Collection {
 
 /// The collections, sorted by name (case-insensitive).
 pub fn collections(db: &Connection) -> Result<Vec<Collection>, Box<dyn Error>> {
-    let mut query = db.prepare(
+    let mut query = db.prepare(&format!(
         "SELECT c.id, c.name,
                 (SELECT COUNT(*) FROM collection_files cf JOIN files f ON f.id = cf.file_id
-                 WHERE cf.collection_id = c.id AND f.hidden = 0),
+                 WHERE cf.collection_id = c.id AND {}),
                 c.color_id
          FROM collections c
          ORDER BY c.name COLLATE NOCASE",
-    )?;
+        shown("f")
+    ))?;
     let rows = query.query_map([], |row| {
         Ok(Collection {
             id: row.get(0)?,
@@ -976,21 +1031,22 @@ pub fn tags_of(db: &Connection, file_id: i64) -> Result<Vec<String>, Box<dyn Err
 /// Every tag carried by a shown sample (not hidden), with the number of such
 /// samples, in alphabetical order.
 pub fn list_tags(db: &Connection) -> Result<Vec<(String, u32)>, Box<dyn Error>> {
-    let mut query = db.prepare(
+    let mut query = db.prepare(&format!(
         "SELECT t.name, COUNT(*)
          FROM tags t JOIN file_tags ft ON ft.tag_id = t.id
-                     JOIN files f ON f.id = ft.file_id AND f.hidden = 0
+                     JOIN files f ON f.id = ft.file_id AND {}
          GROUP BY t.id
          ORDER BY t.name",
-    )?;
+        shown("f")
+    ))?;
     let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
 /// The samples carrying **all** the given `tags`, and where each of the
 /// `words` is found in the path or in one of the tags (case-insensitive),
-/// sorted by path. With no tag and no word, every sample shown. Hidden samples (see `remove_folder`) are left
-/// out. `favorites_only`: only the favorites. `collection`: only the samples
+/// sorted by path. With no tag and no word, every sample shown. Hidden samples (see `remove_folder`) and
+/// those of a folder switched off (see `shown`) are left out. `favorites_only`: only the favorites. `collection`: only the samples
 /// of that collection.
 pub fn search(
     db: &Connection,
@@ -1012,8 +1068,9 @@ pub fn search(
                 w.rms_db
          FROM files f
          LEFT JOIN waveforms w ON w.file_id = f.id AND w.measured >= 1
-         WHERE f.hidden = 0",
+         WHERE ",
     );
+    sql.push_str(&shown("f"));
     if favorites_only {
         sql.push_str(" AND f.favorite = 1");
     }
@@ -1721,6 +1778,54 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_switched_off_leaves_its_samples_out_of_every_list() {
+        let db = new_db();
+        let kick = add(&db, "/lib/drums/kick.wav");
+        let pad = add(&db, "/lib/pads/pad.wav");
+        // Not inside `/lib/drums`, though its path starts alike.
+        add(&db, "/lib/drums2/snare.wav");
+        for folder in ["/lib", "/lib/drums"] {
+            add_folder(&db, Path::new(folder)).unwrap();
+        }
+        add_tags(&db, kick, &["punchy".to_string()]).unwrap();
+        add_tags(&db, pad, &["punchy".to_string()]).unwrap();
+        let collection = create_collection(&db, "set").unwrap();
+        add_to_collection(&db, collection, &[kick]).unwrap();
+        let paths = |db: &Connection| -> Vec<String> {
+            search(db, &[], &[], false, None)
+                .unwrap()
+                .into_iter()
+                .map(|sample| sample.path.to_string_lossy().into_owned())
+                .collect()
+        };
+
+        // The folder inside the other one, off: its samples alone leave.
+        set_folder_enabled(&db, Path::new("/lib/drums"), false).unwrap();
+        assert_eq!(paths(&db), ["/lib/drums2/snare.wav", "/lib/pads/pad.wav"]);
+        assert_eq!(all_files(&db).unwrap().len(), 2);
+        assert_eq!(list_tags(&db).unwrap(), [("punchy".to_string(), 1)]);
+        assert_eq!(collections(&db).unwrap()[0].samples, 0);
+        assert_eq!(
+            disabled_folders(&db).unwrap(),
+            [PathBuf::from("/lib/drums")]
+        );
+        // Still counted in its folder, and still there: tags, collection.
+        assert_eq!(count_under(&db, Path::new("/lib/drums")).unwrap(), 1);
+
+        // The folder holding everything, off: nothing is shown.
+        set_folder_enabled(&db, Path::new("/lib"), false).unwrap();
+        assert!(paths(&db).is_empty());
+
+        // Both on again: everything back as it was.
+        set_folder_enabled(&db, Path::new("/lib"), true).unwrap();
+        set_folder_enabled(&db, Path::new("/lib/drums"), true).unwrap();
+        assert_eq!(paths(&db).len(), 3);
+        assert_eq!(list_tags(&db).unwrap(), [("punchy".to_string(), 2)]);
+        assert_eq!(collections(&db).unwrap()[0].samples, 1);
+        assert!(set_folder_enabled(&db, Path::new("/elsewhere"), false).is_err());
+    }
+
+    #[test]
     fn collections_differing_by_case_are_merged_by_the_migration() {
         let db = new_db();
         let a = add(&db, "/lib/a.wav");
@@ -1732,6 +1837,7 @@ mod tests {
              INSERT INTO collection_files VALUES (1, {a}), (2, {a}), (2, {b});
              ALTER TABLE waveforms DROP COLUMN timbre;
              ALTER TABLE waveforms DROP COLUMN rms_db;
+             ALTER TABLE folders DROP COLUMN enabled;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

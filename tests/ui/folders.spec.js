@@ -23,6 +23,29 @@ test("the scanned folders, their samples, and a disk not found", async ({ page }
   await expect(folder(page, "/lib").locator(".missing")).toHaveCount(0);
 });
 
+test("a folder unticked leaves its samples out of the list, ticked again they are back", async ({ page }) => {
+  await name(page, 0).click();
+  await openFolders(page);
+  const box = folder(page, "/lib").locator("input[type=checkbox]");
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  expect((await calls(page, "set_folder_enabled")).at(-1)).toEqual({ folder: "/lib", enabled: false });
+  // Still listed, with its samples counted, and marked off.
+  await expect(folder(page, "/lib")).toHaveClass(/off/);
+  await expect(folder(page, "/lib").locator(".count")).toHaveText("50 sample(s)");
+  await expect(folder(page, "/lib").locator("input[type=checkbox]")).not.toBeChecked();
+  await expect(page.locator("#folders-status")).toHaveText("/lib: its 50 sample(s) are left out of the list.");
+  await expect(page.locator("#samples tr[data-index]")).toHaveCount(0);
+  // The sample playing left the list: its sound stops.
+  expect(await calls(page, "stop")).toHaveLength(1);
+
+  await folder(page, "/lib").locator("input[type=checkbox]").check();
+  await expect(page.locator("#folders-status")).toHaveText("/lib: its 50 sample(s) are shown again.");
+  await expect(folder(page, "/lib")).not.toHaveClass(/off/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+});
+
 test("removing a folder is confirmed, its samples leave the list", async ({ page }) => {
   await openFolders(page);
   await set(page, { __answer: false });

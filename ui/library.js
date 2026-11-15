@@ -261,6 +261,17 @@ async function showFolders() {
   }
   const items = folders.map((folder) => {
     const item = document.createElement("li");
+    item.classList.toggle("off", !folder.enabled);
+    // Its box: off, the folder stays here and is still followed, its
+    // samples left out of the list until it is ticked again.
+    const enabled = document.createElement("input");
+    enabled.type = "checkbox";
+    enabled.checked = folder.enabled;
+    enabled.title = folder.enabled
+      ? "Untick to leave this folder's samples out of the list. Nothing is removed"
+      : "Tick to show this folder's samples again";
+    enabled.setAttribute("aria-label", `Show the samples of ${folder.path}`);
+    enabled.addEventListener("change", () => setFolderEnabled(folder, enabled.checked));
     const path = document.createElement("span");
     path.className = "path";
     path.textContent = folder.path;
@@ -276,7 +287,7 @@ async function showFolders() {
     const remove = document.createElement("button");
     remove.textContent = "Remove";
     remove.addEventListener("click", () => removeFolder(folder));
-    item.append(path, count, remove);
+    item.append(enabled, path, count, remove);
     return item;
   });
   if (items.length === 0) {
@@ -288,6 +299,21 @@ async function showFolders() {
   if (!foldersDialog.open) {
     foldersStatus.textContent = "";
     foldersDialog.showModal();
+  }
+}
+
+async function setFolderEnabled(folder, enabled) {
+  try {
+    await invoke("set_folder_enabled", { folder: folder.path, enabled });
+    await refresh();
+    await loadCollections();
+    await showFolders();
+    foldersStatus.textContent = enabled
+      ? `${folder.path}: its ${folder.samples} sample(s) are shown again.`
+      : `${folder.path}: its ${folder.samples} sample(s) are left out of the list.`;
+  } catch (error) {
+    showError(error);
+    await showFolders();
   }
 }
 

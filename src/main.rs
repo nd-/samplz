@@ -268,9 +268,11 @@ fn list_folders(json: bool) -> Result<(), Box<dyn Error>> {
     let mut out = io::stdout().lock();
     for folder in folders {
         let missing = if folder.found { "" } else { "  (not found)" };
+        // Switched off in the app's Folders window.
+        let off = if folder.enabled { "" } else { "  (off)" };
         writeln!(
             out,
-            "{:>6}  {}{missing}",
+            "{:>6}  {}{missing}{off}",
             folder.samples,
             folder.path.display()
         )?;

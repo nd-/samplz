@@ -155,7 +155,12 @@ function render() {
   applyColumns();
   drawRows();
   applyColumnWidths();
-  status.textContent = similarOn() ? similarStatus() : `${samples.length} sample(s)`;
+  status.textContent = listStatus();
+}
+
+// What the status line says of the list when nothing else is going on.
+function listStatus() {
+  return similarOn() ? similarStatus() : `${samples.length} sample(s)`;
 }
 
 // The rows are built again on scrolling: their events are listened to once,

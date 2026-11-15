@@ -184,7 +184,7 @@ function showStopped() {
   updatePlayButton();
   stopPlayhead();
   stopButton.disabled = true;
-  status.textContent = `${samples.length} sample(s)`;
+  status.textContent = listStatus();
 }
 
 function stop() {

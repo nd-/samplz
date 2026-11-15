@@ -125,6 +125,14 @@ test("R plays the reference again, the current row kept", async ({ page }) => {
   await expect(page.locator("#playhead")).toBeHidden();
 });
 
+test("a sound ending leaves Similar's status line, not the plain count", async ({ page }) => {
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await expect(status(page)).toHaveText("▶ Kick 2.wav");
+  await page.keyboard.press("Escape");
+  await expect(status(page)).toHaveText("Sounds like Kick 3.wav: 30 nearest");
+});
+
 test("R outside Similar does nothing", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, 2).click();

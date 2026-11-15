@@ -160,6 +160,14 @@ document.addEventListener("keydown", (event) => {
     case "Enter":
       play();
       break;
+    case "ArrowLeft":
+    case "ArrowRight":
+      // In a box or on a slider, the arrows are its own.
+      if (event.target instanceof HTMLInputElement || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      seekBy(event.key === "ArrowRight" ? 1 : -1);
+      break;
     case " ":
       // In a text box Space types. Elsewhere it plays or pauses, even with
       // the focus left on a slider, a checkbox or a button just used, which

@@ -62,6 +62,30 @@ canvas.addEventListener("click", (event) => {
   play(Math.min(Math.max(fraction, 0), 1) * duration);
 });
 
+// ← / →: the sound goes back or on by a tenth of the sample, from where it
+// is; a sample not playing starts from its beginning. Like a click on the
+// waveform, it plays from there. In a loop it goes round; otherwise it stops
+// at the last tenth, rather than at the end where nothing is left to hear.
+const seekStep = 0.1;
+
+function seekBy(direction) {
+  const sample = samples[selected];
+  const duration = sample?.duration_secs;
+  if (!(duration > 0)) return;
+  let at = 0;
+  if (playingPath === sample.path && lastPosition !== null) {
+    at = lastPosition.seconds;
+    if (!paused) at += ((performance.now() - lastPosition.at) / 1000) * playSpeed();
+    at = loopBox.checked ? at % duration : Math.min(at, duration);
+  }
+  const target = at + direction * seekStep * duration;
+  play(
+    loopBox.checked
+      ? ((target % duration) + duration) % duration
+      : Math.min(Math.max(target, 0), duration * (1 - seekStep)),
+  );
+}
+
 // Each sound played gets a new number: the end of a sound already replaced
 // by another one may still be reported, and must then be ignored.
 let playId = 0;

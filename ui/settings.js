@@ -10,6 +10,7 @@ if (stored("infoFolded") === "true") setInfoFolded(true);
 const shortcutList = [
   ["↑ ↓", "Browse the list and play"],
   ["Enter", "Play the selected sample again"],
+  ["← →", "Go back or on in the sound, by a tenth of the sample"],
   ["Space", "Pause or resume a loop, or a sample played with Loop on; play a one-shot again"],
   ["L", "Play in a loop, or no longer (the Play loop box)"],
   ["Esc", "Stop"],

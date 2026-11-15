@@ -39,7 +39,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Interface
 
 - A window built with Tauri: the sample list, the collections and tags on the left, an Info panel on the right with the file's own metadata, a playback bar at the bottom.
-- Preview played by samplr itself: the arrow keys browse and play, Space pauses a loop or plays a one-shot again, L switches the loop, a click on the waveform plays from that point.
+- Preview played by samplr itself: the arrow keys browse and play, Space pauses a loop or plays a one-shot again, L switches the loop, a click on the waveform plays from that point, ← and → go back or on by a tenth of the sample.
 - Pitch in semitones and cents and a target tempo, changed one without the other (Signalsmith Stretch) or together as a tape; a volume slider.
 - Drag samples into a DAW or a file manager, offered as copies.
 - Similar (S): the samples that sound most like the current one, nearest first with how much each one is like it, filtered by the search box, Favorites and the open collection; S on another sample makes it the reference, Shift+S adds it (or the selection) to the references, the neighbours then sounding like all of them; the references shown before the search box and at the top of the list, set apart by a line, each dropped by its × or S on its row; R plays each reference in turn.

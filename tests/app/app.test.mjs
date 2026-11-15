@@ -419,3 +419,25 @@ withApp(
   },
   { skip: !ffmpegFound && "ffmpeg is not installed" },
 );
+
+withApp("a folder added while the background pass runs is counted in its total at once", async (app) => {
+  // Two folders of 500 samples each: the first one's pass lasts a few
+  // seconds, the second is added meanwhile.
+  for (const folder of ["first", "second"]) {
+    mkdirSync(join(app.dir, folder));
+    for (let i = 0; i < 500; i++) writeWav(join(app.dir, folder, `Hit ${i}.wav`), 0.3);
+  }
+  await app.run(
+    "window.__totals = []; window.__TAURI__.event.listen('measure-progress', (event) => { window.__totals.push([event.payload.done, event.payload.total]); });",
+  );
+  const add = (folder) =>
+    app.run(`return invoke("add_folder", { folder: ${JSON.stringify(join(app.dir, folder))} }).then((added) => added.samples)`);
+  assert.equal(await add("first"), 500);
+  // The pass tells its progress once it has lasted a second.
+  await app.waitFor("return window.__totals.length > 0", true, 20_000);
+  assert.equal(await add("second"), 500);
+  // Before the first folder is done, the total holds the second one too.
+  await app.waitFor("return window.__totals.some(([done, total]) => total > 900 && done < 500)", true, 20_000);
+  // And the pass ends having measured them all, in one go.
+  await app.waitFor("return window.__totals.some(([done, total]) => done === total && total > 900)", true, 120_000);
+});

@@ -4,6 +4,7 @@
 // New samples get their waveform computed in the background, so that it shows
 // at once when they are selected.
 
+use std::collections::{HashSet, VecDeque};
 use std::error::Error;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -205,9 +206,9 @@ fn follow(app: &AppHandle) -> Result<(), Box<dyn Error>> {
 fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>) {
     // Ends when the app closes.
     while wake_ups.recv().is_ok() {
-        // Wake-ups that came during the last pass need only one more pass.
+        // Several wake-ups waiting need only one pass.
         while wake_ups.try_recv().is_ok() {}
-        if let Err(error) = update_all_waveforms(&app) {
+        if let Err(error) = update_all_waveforms(&app, &wake_ups) {
             eprintln!("Waveforms: {error}");
         }
     }
@@ -219,7 +220,13 @@ fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>)
 /// something more measures every sample again). It also gets the pass's
 /// progress (`measure-progress`), once the pass has lasted a second: a few
 /// unreadable files, tried again at each pass, would make the bar flash.
-fn update_all_waveforms(app: &Mutex<Option<AppHandle>>) -> Result<(), Box<dyn Error>> {
+/// A wake-up during the pass (a folder added, files changed on disk) lists
+/// again what is left to measure: the total told follows the library,
+/// instead of staying what it was when the pass began until its end.
+fn update_all_waveforms(
+    app: &Mutex<Option<AppHandle>>,
+    wake_ups: &Receiver<()>,
+) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let mut computed = false;
     let mut last_told = Instant::now();
@@ -229,18 +236,34 @@ fn update_all_waveforms(app: &Mutex<Option<AppHandle>>) -> Result<(), Box<dyn Er
             *computed = false;
         }
     };
-    let to_compute = samplr::waveforms_to_compute(&db)?;
-    let total = to_compute.len();
+    let mut to_compute: VecDeque<(i64, PathBuf)> = samplr::waveforms_to_compute(&db)?.into();
+    // Those gone through in this pass: an unreadable file, listed again, is
+    // not tried twice.
+    let mut tried: HashSet<i64> = HashSet::new();
+    let mut total = to_compute.len();
     let started = Instant::now();
     let mut last_progress: Option<Instant> = None;
-    for (done, (file_id, path)) in to_compute.iter().enumerate() {
+    loop {
+        if wake_ups.try_recv().is_ok() {
+            while wake_ups.try_recv().is_ok() {}
+            to_compute = samplr::waveforms_to_compute(&db)?
+                .into_iter()
+                .filter(|(file_id, _)| !tried.contains(file_id))
+                .collect();
+            total = tried.len() + to_compute.len();
+        }
+        let Some((file_id, path)) = to_compute.pop_front() else {
+            break;
+        };
+        let done = tried.len();
+        tried.insert(file_id);
         if started.elapsed() >= Duration::from_secs(1)
             && last_progress.is_none_or(|at| at.elapsed() >= Duration::from_millis(250))
         {
             emit(app, "measure-progress", MeasureProgress { done, total });
             last_progress = Some(Instant::now());
         }
-        match samplr::update_waveform(&db, *file_id, path)? {
+        match samplr::update_waveform(&db, file_id, &path)? {
             WaveformUpdate::Computed => computed = true,
             WaveformUpdate::Unreadable(error) => eprintln!("{}: {error}", path.display()),
             WaveformUpdate::UpToDate | WaveformUpdate::Missing => {}

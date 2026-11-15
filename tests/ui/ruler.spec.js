@@ -79,3 +79,17 @@ test("minutes and seconds for a long sample, nothing for an unknown length", asy
   });
   await expect.poll(() => labels(page)).toEqual([]);
 });
+
+test("a file declaring an absurd length gets a few labels, not thousands", async ({ page }) => {
+  await selectSilently(page, KICK);
+  for (const duration_secs of [1e9, 1e300]) {
+    await page.evaluate((duration_secs) => {
+      window.__library.set("/lib/Drums/Kick 1.wav", { duration_secs });
+      window.__emit("library-changed", null);
+    }, duration_secs);
+    await expect.poll(async () => (await labels(page))[1] ?? "").toMatch(/ h$/);
+    const count = (await labels(page)).length;
+    expect(count).toBeGreaterThan(1);
+    expect(count).toBeLessThan(40);
+  }
+});

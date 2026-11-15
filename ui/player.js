@@ -24,6 +24,7 @@ const waveRuler = document.getElementById("wave-ruler");
 
 // "0.5", "1.25" under a minute, "1:05" beyond.
 function rulerLabel(seconds, step) {
+  if (step >= 3600) return `${Math.round(seconds / 3600)} h`;
   if (step >= 1 && seconds >= 60) {
     return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
   }
@@ -37,13 +38,16 @@ function rulerLabel(seconds, step) {
 function drawRuler() {
   const duration = samples[selected]?.duration_secs;
   const width = waveRuler.clientWidth;
-  if (!(duration > 0) || width === 0) {
+  if (!(duration > 0) || !Number.isFinite(duration) || width === 0) {
     waveRuler.replaceChildren();
     waveRuler.style.backgroundImage = "none";
     return;
   }
-  const step =
-    rulerSteps.find((step) => (step / duration) * width >= rulerLabelWidth) ?? rulerSteps.at(-1);
+  // Beyond the steps listed (a file declaring days of sound), whole hours
+  // that still leave the labels room: never more labels than the ruler
+  // holds, whatever the file says of its length.
+  const room = (duration * rulerLabelWidth) / width;
+  const step = rulerSteps.find((step) => step >= room) ?? Math.ceil(room / 3600) * 3600;
   const labels = [];
   for (let index = 0; index * step < duration; index++) {
     const label = document.createElement("span");

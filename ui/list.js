@@ -637,6 +637,18 @@ function select(index, mode = "single", andPlay = true) {
   renderTags();
 }
 
+// Esc: nothing selected, as after a search; the arrow keys start again
+// from the top.
+function deselect() {
+  selected = -1;
+  selectedPaths = new Set();
+  anchor = -1;
+  peaks = [];
+  drawWaveform();
+  paintSelection();
+  renderTags();
+}
+
 // The tags all the given samples carry: those the tag bar shows.
 function commonTags(chosen) {
   if (chosen.length === 0) return [];

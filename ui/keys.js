@@ -206,6 +206,7 @@ document.addEventListener("keydown", (event) => {
       stop();
       // A right-click menu still waiting for its answer must not open.
       closeContextMenu();
+      deselect();
       break;
     default:
       return;

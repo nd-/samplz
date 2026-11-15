@@ -457,11 +457,16 @@ function searchedType() {
   return word ? word.slice(5).toLowerCase() : "";
 }
 
+// Lit while a type is searched, its name in the tooltip; the families of the
+// left column marked too.
 function updateTypeFilterButton() {
   const value = searchedType();
   const name = value ? typeName(value) || value : "";
-  typeFilterButton.textContent = name ? `Type: ${name}` : "Type";
+  typeFilterButton.title = name
+    ? `Showing ${name} only. Every type and subtype`
+    : "Every type and subtype, to show one kind of sound only";
   typeFilterButton.setAttribute("aria-pressed", String(value !== ""));
+  renderTypes();
 }
 
 typeFilterButton.addEventListener("click", () => {
@@ -469,14 +474,7 @@ typeFilterButton.addEventListener("click", () => {
   openTypePicker(left, bottom + 4, {
     current: searchedType(),
     extra: [["Any type", ""]],
-    choose: (value) => {
-      const kept = searchBox.value
-        .split(/\s+/)
-        .filter((word) => word !== "" && !word.toLowerCase().startsWith("type:"));
-      if (value) kept.push(`type:${value}`);
-      searchBox.value = kept.join(" ");
-      search();
-    },
+    choose: searchType,
   });
 });
 

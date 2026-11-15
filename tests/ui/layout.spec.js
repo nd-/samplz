@@ -173,24 +173,6 @@ test("the collections column widened by its edge, within limits", async ({ page 
   expect(await stored(page, "collectionsWidth")).toBeNull();
 });
 
-test("the height shared by collections and tags, moved and remembered", async ({ page }) => {
-  const collections = page.locator("#collection-list");
-  const tags = page.locator("#tag-list");
-  const handle = page.locator("#lists-resizer");
-  const shared = (await height(collections)) + (await height(tags));
-  const before = await height(collections);
-  await drag(page, handle, 0, 60);
-  expect(await height(collections)).toBeCloseTo(before + 60, 0);
-  // The tags take the rest.
-  expect((await height(collections)) + (await height(tags))).toBeCloseTo(shared, 0);
-
-  await restart(page);
-  expect(await height(collections)).toBeCloseTo(before + 60, 0);
-  await handle.dblclick();
-  expect(await height(collections)).toBeCloseTo(before, 0);
-  expect(await stored(page, "collectionsHeight")).toBeNull();
-});
-
 test("the waveform as high as the playback bar, whatever the window's width", async ({ page }) => {
   const size = () =>
     page.evaluate(() => {

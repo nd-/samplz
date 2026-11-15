@@ -232,7 +232,6 @@ header {
    raised ones (big and grey under GTK). */
 header button,
 #player button,
-#new-collection button,
 #folder-list button,
 #add-color,
 .dialog-buttons button {
@@ -249,7 +248,6 @@ header button,
 
 header button:hover:enabled,
 #player button:hover:enabled,
-#new-collection button:hover,
 #folder-list button:hover,
 #add-color:hover,
 .dialog-buttons button:hover {
@@ -584,26 +582,70 @@ dialog::backdrop {
 	display: flex;
 	flex-direction: column;
 	border-right: 1px solid var(--border);
-	padding: var(--space-6);
-	gap: var(--space-4);
+	background: var(--surface);
 }
 
-#collections h2 {
+/* The left column: sections stacked, the whole column scrolling. */
+#sidebar {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	padding: 14px 8px 24px;
+}
+
+#sidebar section {
+	display: flex;
+	flex-direction: column;
+}
+
+/* A section's title, small capitals in the mono face, its buttons at the
+   right end. */
+#sidebar h2 {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
 	margin: 0;
-	font-size: 0.9rem;
+	padding: 0 8px 6px;
+	font: 500 10.5px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
 	color: var(--muted);
 }
 
-#collections .aside-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+#sidebar h2 > button {
+	margin-left: auto;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: var(--muted);
+	font: 14px var(--font);
+	line-height: 1;
+	cursor: pointer;
 }
 
-/* Sorting the Tags box: the order in use stands out. */
+#sidebar h2 > button:hover {
+	background: var(--hover);
+	color: var(--fg);
+}
+
+/* The Type section's button lit while a type is searched. */
+#type-filter[aria-pressed="true"] {
+	color: var(--wave);
+}
+
+/* Sorting the Tags: the order in use stands out. */
 #tag-sort {
 	display: flex;
 	gap: var(--space-2);
+	margin-left: auto;
+	text-transform: none;
+	letter-spacing: 0;
 }
 
 #tag-sort button {
@@ -611,8 +653,7 @@ dialog::backdrop {
 	border-radius: 3px;
 	background: none;
 	color: var(--muted);
-	font: inherit;
-	font-size: 0.8rem;
+	font: 10.5px var(--font-mono);
 	cursor: pointer;
 	padding: 0 var(--space-3);
 }
@@ -622,43 +663,64 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-#collections.collapsed h2,
-#collections.collapsed #collection-list,
-#collections.collapsed #tag-list,
-#collections.collapsed #tag-sort,
-#collections.collapsed #lists-resizer,
-#collections.collapsed #new-collection,
+/* The fold button, at the column's top right, over the first title. */
+#toggle-collections {
+	position: absolute;
+	top: 10px;
+	right: 4px;
+	z-index: 1;
+}
+
+#collections.collapsed #sidebar,
 #collections.collapsed #collections-resizer {
 	display: none;
 }
 
-/* The collections and the tags share the column's height, each scrolling
-   on its own. */
-#collection-list,
-#tag-list {
-	flex: 1 1 0;
-	min-height: 3rem;
-	overflow-y: auto;
+#collections.collapsed #toggle-collections {
+	position: static;
+}
+
+/* Library, collections, types: one line each, its count at the right. */
+.side-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
 
-#collection-list li,
-#tag-list li {
+.side-list li {
 	display: flex;
 	align-items: center;
-	border-radius: 4px;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: 5px;
+	color: color-mix(in srgb, var(--fg) 75%, var(--bg));
+	cursor: pointer;
 }
 
-#collection-list li:hover,
-#tag-list li:hover {
-	background: var(--hover);
+#type-list li {
+	height: 26px;
 }
 
-#collection-list li.active,
-#tag-list li.active {
-	background: var(--selected);
+.side-list li:hover {
+	color: var(--fg);
+}
+
+.side-list li.active {
+	background: var(--button);
+	color: var(--fg);
+}
+
+.side-list .name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.side-list .count {
+	color: var(--muted);
+	font: 11px var(--font-mono);
 }
 
 /* Folders from a file manager over the list: dropped, they are added. */
@@ -669,64 +731,111 @@ dialog::backdrop {
 
 /* The collection under the cursor while dragging samples. */
 #collection-list li.drop-target {
-	outline: 2px solid var(--signal);
-	outline-offset: -2px;
-}
-
-#collection-list .name,
-#tag-list .name {
-	flex: 1;
-	padding: var(--space-3) var(--space-4);
-	cursor: pointer;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	outline: 1px dashed var(--signal);
+	outline-offset: -1px;
 }
 
 #collection-list .empty {
 	color: var(--muted);
-	padding: var(--space-3) var(--space-4);
+	cursor: default;
 }
 
+/* A collection's ×, seen when the pointer is on it. */
 #collection-list button {
+	opacity: 0;
 	border: none;
 	background: none;
-	color: inherit;
+	color: var(--muted);
 	cursor: pointer;
 }
 
-#collection-list .count,
+#collection-list li:hover button,
+#collection-list button:focus-visible {
+	opacity: 1;
+}
+
+#collection-list button:hover {
+	color: var(--fg);
+}
+
+/* A type's colour, as a small dot. */
+.type-dot {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	margin-right: 8px;
+	border-radius: 50%;
+}
+
+/* The box naming a new collection, opened by the section's "+". */
+#new-collection input {
+	box-sizing: border-box;
+	width: 100%;
+	height: 28px;
+	margin-bottom: var(--space-2);
+	padding: 0 8px;
+	border: 1px solid color-mix(in srgb, var(--wave) 50%, transparent);
+	border-radius: 5px;
+	background: var(--field);
+	color: var(--fg);
+	font: inherit;
+}
+
+#new-collection input:focus {
+	outline: none;
+	border-color: var(--wave);
+}
+
+/* Tags: chips going to the next line, combined in the search. */
+#tag-list {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0;
+	padding: 0 8px;
+}
+
+#tag-list li {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	height: 22px;
+	padding: 0 7px;
+	border-radius: 4px;
+	background: var(--field);
+	color: color-mix(in srgb, var(--fg) 75%, var(--bg));
+	font-size: 12px;
+	cursor: pointer;
+}
+
+#tag-list li:hover {
+	color: var(--fg);
+}
+
+#tag-list li.active {
+	background: color-mix(in srgb, var(--wave) 18%, var(--bg));
+	color: var(--fg);
+}
+
 #tag-list .count {
 	color: var(--muted);
-	font-size: 0.85em;
+	font: 10px var(--font-mono);
 }
 
-/* No × after a tag's count: some room before the column's edge. */
-#tag-list .count {
-	padding-right: var(--space-4);
+#tag-list li.active .count {
+	color: var(--wave);
 }
 
-/* The name box and its "+" button on one line. */
-#new-collection {
-	display: flex;
-	gap: var(--space-3);
+#tag-list .empty {
+	background: none;
+	padding: 0;
+	color: var(--muted);
+	cursor: default;
 }
 
-#new-collection input {
-	flex: 1;
-	min-width: 0;
-	font: inherit;
-	padding: var(--space-3) var(--space-4);
-}
-
-/* As tall as the box beside it, through the row's stretching alone: with
-   `aspect-ratio: 1`, WebKitGTK took the height from the width (padding
-   included), and a wider padding made the button taller than the box. */
-#new-collection button {
-	padding-block: 0;
-	padding-inline: var(--space-8);
-	font-size: 1.1rem;
-	line-height: 1;
+#tag-list .dot {
+	margin-right: 0;
 }
 
 /* Right-click menu of the list. */

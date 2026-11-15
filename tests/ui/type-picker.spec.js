@@ -125,13 +125,13 @@ test("a single click on a selected row's cell still selects that row alone", asy
   await expect(row(page, SNARE + 1)).toHaveClass(/selected/);
 });
 
-test("the header's Type button filters the list", async ({ page }) => {
+test("the Type section's … button filters the list with any type or subtype", async ({ page }) => {
   const button = page.locator("#type-filter");
   await button.click();
   await expect(families(page)).toHaveText(["✓ Any type", "Drums ›", "Bass ›", "Guitar ›"]);
   await families(page).filter({ hasText: "Drums" }).click();
   await expect(page.locator("#search")).toHaveValue("type:drums");
-  await expect(button).toHaveText("Type: Drums");
+  await expect(button).toHaveAttribute("title", /^Showing Drums only/);
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#status")).toHaveText("12 sample(s)");
 
@@ -140,6 +140,27 @@ test("the header's Type button filters the list", async ({ page }) => {
   await button.click();
   await families(page).filter({ hasText: "Any type" }).click();
   await expect(page.locator("#search")).toHaveValue("kick 1");
-  await expect(button).toHaveText("Type");
   await expect(button).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the families the library holds, counted; a click shows one, again all", async ({ page }) => {
+  // In the fake library, the kicks only have a type; a bass given one.
+  await page.evaluate(() => {
+    window.__library.set("/lib/Loops/Bass 1 120BPM Am.wav", { sound_type: "bass" });
+    window.__emit("library-changed", null);
+  });
+  const types = page.locator("#type-list li");
+  await expect(types.locator(".name")).toHaveText(["Drums", "Bass"]);
+  await expect(types.locator(".count")).toHaveText(["12", "1"]);
+  await types.filter({ hasText: "Bass" }).click();
+  await expect(page.locator("#search")).toHaveValue("type:bass");
+  await expect(page.locator("#status")).toHaveText("1 sample(s)");
+  await expect(types.filter({ hasText: "Bass" })).toHaveClass(/active/);
+  // Another one takes its place.
+  await page.locator("#search").fill("kick type:bass");
+  await types.filter({ hasText: "Drums" }).click();
+  await expect(page.locator("#search")).toHaveValue("kick type:drums");
+  await types.filter({ hasText: "Drums" }).click();
+  await expect(page.locator("#search")).toHaveValue("kick");
+  await expect(types.filter({ hasText: "Drums" })).not.toHaveClass(/active/);
 });

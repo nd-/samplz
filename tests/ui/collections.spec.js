@@ -9,6 +9,7 @@ const item = (page, label) => list(page).locator("li", { hasText: label });
 const menu = (page) => page.locator("#context-menu");
 
 async function create(page, label) {
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill(label);
   await page.locator("#collection-name").press("Enter");
   await expect(item(page, label)).toBeVisible();
@@ -34,6 +35,7 @@ test("a name already taken, whatever its case, is refused and kept in the box", 
   page,
 }) => {
   await create(page, "Set");
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("SET");
   await page.locator("#collection-name").press("Enter");
   await expect(page.locator("#error-text")).toContainText("already exists");
@@ -93,7 +95,7 @@ test("opening a collection shows its samples only, All samples brings the rest b
   await expect(page.locator("#status")).toHaveText("1 sample(s)");
 
   await page.locator("#search").fill("");
-  await item(page, "All samples").locator(".name").click();
+  await page.locator("#library-list li", { hasText: "All samples" }).click();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(row(page, 0).locator("td.remove")).toHaveCount(0);
 });
@@ -147,7 +149,6 @@ test("deleting a collection is confirmed, its samples stay", async ({ page }) =>
 test("collection names are lowercase, as tags, listed by name", async ({ page }) => {
   for (const label of ["drums", "Ambient", "bass"]) await create(page, label);
   await expect(list(page).locator("li .name")).toHaveText([
-    "All samples",
     "ambient",
     "bass",
     "drums",

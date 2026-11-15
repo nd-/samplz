@@ -4,7 +4,8 @@ const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers")
 openFakeLibrary();
 
 const star = (page, index) => row(page, index).locator("td.star");
-const filter = (page) => page.locator("#favorites-only");
+const view = (page, label) => page.locator("#library-list li", { hasText: label });
+const filter = (page) => view(page, "Favorites");
 
 async function select(page, first, last = first) {
   await page.locator("#autoplay").uncheck();
@@ -35,11 +36,13 @@ test("Ctrl+D with nothing selected does nothing", async ({ page }) => {
   expect(await calls(page, "set_favorite")).toHaveLength(0);
 });
 
-test("the ★ Favorites button shows the favorites only", async ({ page }) => {
+test("Favorites in the left column shows the favorites only, counted", async ({ page }) => {
+  await expect(filter(page).locator(".count")).toHaveText("0");
   await star(page, 3).click();
   await star(page, 30).click();
+  await expect(filter(page).locator(".count")).toHaveText("2");
   await filter(page).click();
-  await expect(filter(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(filter(page)).toHaveClass(/active/);
   await expect(page.locator("#status")).toHaveText("2 sample(s)");
   expect((await calls(page, "search")).at(-1).favorites).toBe(true);
   // With a search too.
@@ -47,9 +50,24 @@ test("the ★ Favorites button shows the favorites only", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText("1 sample(s)");
 
   await page.locator("#search").fill("");
-  await filter(page).click();
-  await expect(filter(page)).toHaveAttribute("aria-pressed", "false");
+  await view(page, "All samples").click();
+  await expect(filter(page)).not.toHaveClass(/active/);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
+});
+
+test("Untagged shows the samples without a tag, counted", async ({ page }) => {
+  await expect(view(page, "Untagged").locator(".count")).toHaveText("50");
+  await page.locator("#autoplay").uncheck();
+  await row(page, 0).locator("td").nth(1).click();
+  await page.locator("#new-tags").fill("dry");
+  await page.locator("#new-tags").press("Enter");
+  await expect(view(page, "Untagged").locator(".count")).toHaveText("49");
+  await view(page, "Untagged").click();
+  await expect(page.locator("#status")).toHaveText("49 sample(s)");
+  // Favorites and a collection are views of their own: one at a time.
+  await filter(page).click();
+  await expect(view(page, "Untagged")).not.toHaveClass(/active/);
+  await expect(page.locator("#status")).toHaveText("0 sample(s)");
 });
 
 test("a sample no longer a favorite stays in the filtered list until the next search", async ({

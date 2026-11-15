@@ -113,6 +113,41 @@ pub fn search(
     Ok(samples)
 }
 
+/// What the left column counts: every sample shown, the favorites, those
+/// without a tag, and those of each family of sound (by its id, families
+/// without any left out).
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Counts {
+    pub all: usize,
+    pub favorites: usize,
+    pub untagged: usize,
+    pub families: Vec<(String, usize)>,
+}
+
+pub fn counts(db: &Connection) -> Result<Counts, Box<dyn Error>> {
+    let samples = search(db, "", false, None)?;
+    let mut families: Vec<(String, usize)> = Vec::new();
+    for sample in &samples {
+        let Some(family) = sample
+            .sound_type
+            .as_deref()
+            .and_then(|t| t.split('/').next())
+        else {
+            continue;
+        };
+        match families.iter_mut().find(|(id, _)| id == family) {
+            Some((_, count)) => *count += 1,
+            None => families.push((family.to_string(), 1)),
+        }
+    }
+    Ok(Counts {
+        all: samples.len(),
+        favorites: samples.iter().filter(|s| s.favorite).count(),
+        untagged: samples.iter().filter(|s| s.tags.is_empty()).count(),
+        families,
+    })
+}
+
 /// A sample and how far its timbre is from the reference's (see
 /// `timbre::rank`): 0 is the same sound.
 #[derive(Serialize)]
@@ -230,6 +265,27 @@ mod tests {
 
     fn found(text: &str) -> Vec<String> {
         names(search(&library(), text, false, None).unwrap())
+    }
+
+    #[test]
+    fn counts_for_the_left_column() {
+        let db = library();
+        let kick =
+            db::require_file_id(&db, std::path::Path::new("/lib/Drums/Kick_01.wav")).unwrap();
+        db::set_favorite(&db, kick, true).unwrap();
+        let counts = counts(&db).unwrap();
+        assert_eq!((counts.all, counts.favorites, counts.untagged), (3, 1, 2));
+        // The djembe is percussion, the bass a bass, the kick drums.
+        let mut families = counts.families;
+        families.sort();
+        assert_eq!(
+            families,
+            [
+                ("bass".to_string(), 1),
+                ("drums".to_string(), 1),
+                ("percussion".to_string(), 1)
+            ]
+        );
     }
 
     #[test]

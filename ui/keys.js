@@ -18,10 +18,18 @@ async function fetchSamples() {
     const found = await invoke("similar", { paths: similarPath.at(-1), ...filters });
     if (request !== searchRequest) return null;
     similarUnmeasured = found.unmeasured;
-    return found.samples;
+    if (libraryView !== "untagged") return found.samples;
+    // The references stay at the head of the list, tagged or not.
+    const references = similarPath.at(-1);
+    return found.samples.filter((sample) => references.includes(sample.path) || sample.tags.length === 0);
   }
   const found = await invoke("search", filters);
-  return request === searchRequest ? found : null;
+  return request === searchRequest ? untaggedOnly(found) : null;
+}
+
+// Untagged open (left column, Library): the samples without a tag.
+function untaggedOnly(found) {
+  return libraryView === "untagged" ? found.filter((sample) => sample.tags.length === 0) : found;
 }
 
 async function search() {

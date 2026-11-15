@@ -14,31 +14,38 @@
       <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)">
       <kbd>/</kbd>
     </div>
-    <button id="favorites-only" type="button" title="Show only the favorites" aria-pressed="false">★ Favorites</button>
-    <button id="type-filter" type="button" title="Show one kind of sound only (type: in the search)" aria-pressed="false">Type</button>
     <button id="show-folders" type="button" title="The scanned folders">Folders…</button>
     <button id="show-settings" type="button" title="Settings">Settings…</button>
   </header>
   <div id="content">
   <aside id="collections">
-    <div class="aside-head">
-      <h2>Collections</h2>
-      <button id="toggle-collections" type="button" title="Hide the collections (Ctrl+B)">‹</button>
+    <button id="toggle-collections" type="button" title="Hide the left column (Ctrl+B)">‹</button>
+    <div id="sidebar">
+      <section>
+        <h2>Library</h2>
+        <ul id="library-list" class="side-list"></ul>
+      </section>
+      <section>
+        <h2>Collections <button id="add-collection" type="button" title="New collection">+</button></h2>
+        <form id="new-collection" hidden>
+          <input id="collection-name" type="text" placeholder="Name, then Enter" spellcheck="false" required>
+        </form>
+        <ul id="collection-list" class="side-list"></ul>
+      </section>
+      <section>
+        <h2>Type <button id="type-filter" type="button" title="Every type and subtype, to show one kind of sound only">…</button></h2>
+        <ul id="type-list" class="side-list"></ul>
+      </section>
+      <section>
+        <h2 id="tags-title" title="Click a tag to search for it, again to take it out of the search; right-click to give it a colour">Tags
+          <span id="tag-sort">
+            <button type="button" data-sort="name" title="Sort the tags by name" aria-pressed="true">Name</button>
+            <button type="button" data-sort="count" title="Sort the tags by number of samples, most first" aria-pressed="false">Count</button>
+          </span>
+        </h2>
+        <ul id="tag-list"></ul>
+      </section>
     </div>
-    <ul id="collection-list"></ul>
-    <form id="new-collection">
-      <input id="collection-name" type="text" placeholder="New collection" spellcheck="false" required>
-      <button type="submit" title="Create the collection (Enter)" aria-label="Create the collection">+</button>
-    </form>
-    <div id="lists-resizer" class="row-resizer" title="Drag to share the height between collections and tags; double-click to share it equally"></div>
-    <div class="aside-head">
-      <h2 id="tags-title" title="Click a tag to search for it, again to take it out of the search; right-click to give it a colour">Tags</h2>
-      <span id="tag-sort">
-        <button type="button" data-sort="name" title="Sort the tags by name" aria-pressed="true">Name</button>
-        <button type="button" data-sort="count" title="Sort the tags by number of samples, most first" aria-pressed="false">Count</button>
-      </span>
-    </div>
-    <ul id="tag-list"></ul>
     <span id="collections-resizer" class="resizer" title="Drag to widen; double-click for the default width"></span>
   </aside>
   <div id="workspace">

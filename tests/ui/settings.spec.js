@@ -80,6 +80,7 @@ test("with confirmations off, a collection is deleted without asking", async ({ 
   await ask.uncheck();
   await page.keyboard.press("Escape");
 
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("Set");
   await page.locator("#collection-name").press("Enter");
   await page.locator("#collection-list li", { hasText: "Set" }).locator("button").click();
@@ -169,6 +170,7 @@ test("deleting a colour says what uses it, and can be declined", async ({ page }
 });
 
 test("a collection coloured from its right-click menu", async ({ page }) => {
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("Set");
   await page.locator("#collection-name").press("Enter");
   const item = page.locator("#collection-list li", { hasText: "Set" });

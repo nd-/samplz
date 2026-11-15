@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test("the tooltips name the Mac's keys", async ({ page }) => {
   await expect(page.locator("#toggle-collections")).toHaveAttribute(
     "title",
-    "Hide the collections (⌘B)",
+    "Hide the left column (⌘B)",
   );
   await expect(page.locator("#toggle-info")).toHaveAttribute("title", "Hide the info (⌘I)");
   await expect(page.locator("th.star")).toHaveAttribute("title", "Favorite (⌘D). Click to sort");
@@ -59,6 +59,7 @@ test("Cmd does what Ctrl does elsewhere", async ({ page }) => {
 });
 
 test("Backspace, the Mac's Delete key, takes samples out of a collection", async ({ page }) => {
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("Set");
   await page.locator("#collection-name").press("Enter");
   await page.locator("#autoplay").uncheck();

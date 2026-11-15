@@ -240,6 +240,20 @@
     },
     tags: () => tagCounts(),
     // Those already followed left out, as Rust does.
+    library_counts: () => {
+      const all = shown();
+      const families = new Map();
+      for (const sample of all) {
+        const family = sample.sound_type?.split("/")[0];
+        if (family) families.set(family, (families.get(family) ?? 0) + 1);
+      }
+      return {
+        all: all.length,
+        favorites: all.filter((sample) => sample.favorite).length,
+        untagged: all.filter((sample) => sample.tags.length === 0).length,
+        families: [...families],
+      };
+    },
     sample_folders: () =>
       window.__sampleFolders.filter((found) => !folders.some((f) => found.path.startsWith(f.path))),
     library_problems: () => window.__problems.splice(0),

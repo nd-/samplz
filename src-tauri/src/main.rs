@@ -355,6 +355,13 @@ fn type_kept<'a>(chosen: Option<&'a str>, path: &Path) -> Option<&'a str> {
     chosen.filter(|chosen| *chosen != worked_out)
 }
 
+/// What the left column counts (see `samplr::query::counts`).
+#[tauri::command(async)]
+fn library_counts() -> Result<samplr::query::Counts, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    samplr::query::counts(&db).map_err(|e| e.to_string())
+}
+
 /// The families and their subtypes, for the page's type picker.
 #[tauri::command]
 fn sound_types() -> &'static [samplr::sound_type::Family] {
@@ -1111,6 +1118,7 @@ fn main() {
             tempo_methods,
             set_sound_type,
             sound_types,
+            library_counts,
             rename_sample,
             move_samples,
             export_samples,

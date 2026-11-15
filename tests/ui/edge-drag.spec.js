@@ -39,6 +39,7 @@ async function middleOf(locator) {
 }
 
 async function createCollection(page, label) {
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill(label);
   await page.locator("#collection-name").press("Enter");
   const item = collectionItem(page, label);
@@ -218,19 +219,18 @@ for (const scale of [1.5, 2]) {
 test.describe("where a drop lands", () => {
   test("over All samples, nothing is outlined and nothing added", async ({ page }) => {
     await createCollection(page, "Set");
-    const all = collectionItem(page, "All samples");
+    const all = page.locator("#library-list li", { hasText: "All samples" });
     await dragEvent(page, "over", await middleOf(all));
     await expect(outlined(page)).toHaveCount(0);
     await dragEvent(page, "drop", await middleOf(all), ["/lib/Drums/Kick 1.wav"]);
     expect(await calls(page, "add_to_collection")).toHaveLength(0);
   });
 
-  test("on the empty space below the collections, nothing added", async ({ page }) => {
-    const item = await createCollection(page, "Set");
-    const list = await page.locator("#collection-list").boundingBox();
-    const last = await item.boundingBox();
-    const point = { x: last.x + last.width / 2, y: last.y + last.height + 10 };
-    expect(point.y).toBeLessThan(list.y + list.height);
+  test("on the left column but not on a collection, nothing added", async ({ page }) => {
+    await createCollection(page, "Set");
+    // The Type section's title, below the collections.
+    const title = await page.locator("#type-list").locator("xpath=preceding-sibling::h2").boundingBox();
+    const point = { x: title.x + 20, y: title.y + title.height / 2 };
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("li"), point)).toBeNull();
     await dragEvent(page, "over", point);
     await expect(outlined(page)).toHaveCount(0);

@@ -418,11 +418,5 @@ async function showLibraryProblems() {
 window.__TAURI__.event.listen("library-problem", showLibraryProblems);
 showLibraryProblems();
 
-// "★ Favorites" on: the list shows only the favorites.
+// Favorites open (left column, Library): the list shows only the favorites.
 let favoritesOnly = false;
-const favoritesButton = document.getElementById("favorites-only");
-
-favoritesButton.addEventListener("click", () => {
-  setFavoritesOnly(!favoritesOnly);
-  search();
-});

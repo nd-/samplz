@@ -32,6 +32,7 @@ async function dragOver(page, type, element, paths = []) {
 }
 
 async function createCollection(page, label) {
+  await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill(label);
   await page.locator("#collection-name").press("Enter");
   const item = page.locator("#collection-list li", { hasText: label });
@@ -102,7 +103,7 @@ test("files dropped on a collection join it, those from elsewhere left out", asy
 test("a drop elsewhere than on a collection adds nothing", async ({ page }) => {
   await createCollection(page, "Set");
   await dragOver(page, "drop", page.locator("#status"), ["/lib/Drums/Kick 1.wav"]);
-  await dragOver(page, "drop", page.locator("#collection-list li", { hasText: "All samples" }), [
+  await dragOver(page, "drop", page.locator("#library-list li", { hasText: "All samples" }), [
     "/lib/Drums/Kick 1.wav",
   ]);
   expect(await calls(page, "add_to_collection")).toHaveLength(0);

@@ -22,6 +22,8 @@ async function setFavorite(chosen, favorite) {
     showError(error);
     return;
   }
+  // The Favorites count of the left column.
+  loadTagList();
   const indexes = new Map(samples.map((sample, index) => [sample, index]));
   for (const sample of chosen) {
     sample.favorite = favorite;
@@ -50,8 +52,7 @@ async function loadCollections() {
   }
   // The open collection may have been deleted meanwhile.
   if (currentCollection !== null && !collections.some((c) => c.id === currentCollection)) {
-    currentCollection = null;
-    search();
+    openView("all");
   }
   renderCollections();
   // Names and colours of the Collections column.
@@ -66,12 +67,99 @@ let tagCounts = [];
 
 async function loadTagList() {
   try {
-    tagCounts = await invoke("tags");
+    [tagCounts, libraryCounts] = await Promise.all([invoke("tags"), invoke("library_counts")]);
   } catch (error) {
     showError(error);
     return;
   }
   renderTagList();
+  renderLibrary();
+  renderTypes();
+}
+
+// The Library section: the whole library, its favorites, the samples
+// without a tag. One of them, or a collection, is open in the list.
+const libraryList = document.getElementById("library-list");
+let libraryCounts = { all: 0, favorites: 0, untagged: 0, families: [] };
+// "all", "favorites" or "untagged"; "all" while a collection is open.
+let libraryView = "all";
+
+function renderLibrary() {
+  const views = [
+    ["all", "All samples", libraryCounts.all],
+    ["favorites", "Favorites", libraryCounts.favorites],
+    ["untagged", "Untagged", libraryCounts.untagged],
+  ];
+  libraryList.replaceChildren(
+    ...views.map(([view, label, count]) =>
+      sideItem(label, count, currentCollection === null && libraryView === view, () => openView(view)),
+    ),
+  );
+}
+
+function openView(view) {
+  libraryView = view;
+  currentCollection = null;
+  favoritesOnly = view === "favorites";
+  renderLibrary();
+  renderCollections();
+  search();
+}
+
+// The Type section: the families of sound the library holds, each with its
+// colour and count. A click searches for it (`type:` in the search box,
+// one at a time), again takes it out; the "…" button opens every type and
+// subtype.
+const typeList = document.getElementById("type-list");
+// A hue per family, in the order of `sound_types`, around the colour wheel.
+const familyHues = {
+  drums: 25,
+  percussion: 55,
+  "pitched-percussion": 85,
+  guitar: 115,
+  strings: 145,
+  music: 170,
+  bass: 200,
+  keys: 230,
+  synth: 260,
+  "brass-woodwinds": 290,
+  vocals: 320,
+  fx: 350,
+};
+
+// A family's colour, deeper on a light background.
+function familyColor(id) {
+  const hue = familyHues[id] ?? 0;
+  return `light-dark(oklch(0.6 0.13 ${hue}), oklch(0.75 0.11 ${hue}))`;
+}
+
+function renderTypes() {
+  const searched = searchedType();
+  const counts = new Map(libraryCounts.families);
+  const items = soundFamilies
+    .filter((family) => counts.has(family.id))
+    .map((family) => {
+      const active = searched === family.id || searched.startsWith(`${family.id}/`);
+      const item = sideItem(family.label, counts.get(family.id), active, () =>
+        searchType(active ? "" : family.id),
+      );
+      const dot = document.createElement("i");
+      dot.className = "type-dot";
+      dot.style.background = familyColor(family.id);
+      item.querySelector(".name").before(dot);
+      return item;
+    });
+  typeList.replaceChildren(...items);
+}
+
+// `type:value` in the search box, in place of any other; "" takes it out.
+function searchType(value) {
+  const kept = searchBox.value
+    .split(/\s+/)
+    .filter((word) => word !== "" && !word.toLowerCase().startsWith("type:"));
+  if (value) kept.push(`type:${value}`);
+  searchBox.value = kept.join(" ");
+  search();
 }
 
 // The `#tag` words of the search box, lowercase.
@@ -106,14 +194,19 @@ function renderTagList() {
     tagSortOrder === "count" ? (a, b) => b[1] - a[1] || byName(a, b) : byName,
   );
   const items = sorted.map(([name, count]) => {
-    const item = collectionItem(
-      name,
-      count,
-      searched.includes(name),
-      () => toggleSearchedTag(name),
-      undefined,
-      tagColor(name) ?? "",
-    );
+    const item = document.createElement("li");
+    item.classList.toggle("active", searched.includes(name));
+    item.title = `#${name}`;
+    const hex = tagColor(name);
+    if (hex) item.append(dot(hex));
+    const label = document.createElement("span");
+    label.className = "name";
+    label.textContent = name;
+    const number = document.createElement("span");
+    number.className = "count";
+    number.textContent = count;
+    item.append(label, number);
+    item.addEventListener("click", () => toggleSearchedTag(name));
     item.addEventListener("contextmenu", (event) => openTagColorMenu(event, name));
     return item;
   });
@@ -134,9 +227,10 @@ function toggleSearchedTag(name) {
   search();
 }
 
-// `id`: the collection's, kept on the item to find it under a drop; none for
-// "All samples", which takes no drop.
-function collectionItem(label, count, active, open, id, hex = null) {
+// An item of the left column: its name (with a dot of `hex`, an empty one
+// when `hex` is "" so that names stay aligned; none for `null`), its count.
+// `id`: a collection's, kept on the item to find it under a drop.
+function sideItem(label, count, active, open, id, hex = null) {
   const item = document.createElement("li");
   if (active) item.classList.add("active");
   if (id !== undefined) item.dataset.id = id;
@@ -144,11 +238,13 @@ function collectionItem(label, count, active, open, id, hex = null) {
   name.className = "name";
   // The whole name, when the column is too narrow for it.
   name.title = label;
-  // An empty dot when `hex` is "": the names stay aligned with those of
-  // coloured items. None for `null` ("All samples").
   if (hex !== null) name.append(dot(hex));
   name.append(label);
-  name.addEventListener("click", open);
+  item.addEventListener("click", (event) => {
+    // A collection's × deletes it, nothing more.
+    if (event.target.closest("button")) return;
+    open();
+  });
   item.append(name);
   if (count !== null) {
     const number = document.createElement("span");
@@ -160,11 +256,15 @@ function collectionItem(label, count, active, open, id, hex = null) {
 }
 
 function renderCollections() {
-  const items = [
-    collectionItem("All samples", null, currentCollection === null, () => openCollection(null)),
-  ];
+  const items = [];
+  if (collections.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "None yet: + to create one";
+    items.push(empty);
+  }
   for (const collection of collections) {
-    const item = collectionItem(
+    const item = sideItem(
       collection.name,
       collection.samples,
       collection.id === currentCollection,
@@ -196,13 +296,15 @@ function renderCollections() {
   collectionList.replaceChildren(...items);
 }
 
-function setFavoritesOnly(on) {
-  favoritesOnly = on;
-  favoritesButton.setAttribute("aria-pressed", String(on));
-}
-
 function openCollection(id) {
+  if (id === null) {
+    openView("all");
+    return;
+  }
   currentCollection = id;
+  libraryView = "all";
+  favoritesOnly = false;
+  renderLibrary();
   renderCollections();
   search();
 }
@@ -238,11 +340,57 @@ async function createCollection(name) {
   }
 }
 
-collectionForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+// The section's "+": a box to name it. Enter creates the collection, Esc
+// gives up, leaving the box creates it if a name was typed. The new
+// collection is not opened: the list stays, its samples ready to be added.
+document.getElementById("add-collection").addEventListener("click", () => {
+  collectionForm.hidden = false;
+  collectionName.focus();
+});
+
+// The name refused last: leaving the box with it gives up rather than
+// asking again for the same refusal.
+let refusedName = null;
+
+async function submitCollection() {
   const name = collectionName.value.trim();
-  if (name === "") return;
-  if ((await createCollection(name)) !== null) collectionName.value = "";
+  if (name === "") {
+    collectionForm.hidden = true;
+    return;
+  }
+  const id = await createCollection(name);
+  // Refused (a name already taken): the box stays, for another name.
+  if (id === null) {
+    refusedName = name;
+    return;
+  }
+  refusedName = null;
+  collectionName.value = "";
+  collectionForm.hidden = true;
+}
+
+collectionForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitCollection();
+});
+
+collectionName.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  event.stopPropagation();
+  collectionName.value = "";
+  collectionForm.hidden = true;
+});
+
+collectionName.addEventListener("blur", () => {
+  const name = collectionName.value.trim();
+  if (collectionForm.hidden) return;
+  if (name !== "" && name !== refusedName) {
+    submitCollection();
+    return;
+  }
+  collectionName.value = "";
+  collectionForm.hidden = true;
 });
 
 // The samples the collection commands act on: the selection.
@@ -308,7 +456,7 @@ function setCollectionsFolded(folded) {
   collectionsColumn.classList.toggle("collapsed", folded);
   collectionsToggle.textContent = folded ? "›" : "‹";
   collectionsToggle.title = shortcut(
-    folded ? "Show the collections (Ctrl+B)" : "Hide the collections (Ctrl+B)",
+    folded ? "Show the left column (Ctrl+B)" : "Hide the left column (Ctrl+B)",
   );
   // The waveform and the list take the width freed or taken.
   drawWaveform();
@@ -339,45 +487,6 @@ function saveCollectionsWidth(width) {
   store("collectionsWidth", width);
 }
 
-// The height shared between the collections and the tags, changed by
-// dragging the handle between them: the collections' list gets `height`
-// pixels, the tags the rest; `null` shares it equally. Remembered.
-const listsResizer = document.getElementById("lists-resizer");
-// Neither list is ever squeezed below this.
-const minListHeight = 48;
-
-function setCollectionsHeight(height) {
-  if (height === null) {
-    collectionList.style.removeProperty("flex");
-    return;
-  }
-  const shared =
-    collectionList.getBoundingClientRect().height + tagList.getBoundingClientRect().height;
-  const clamped = Math.round(
-    Math.min(Math.max(height, minListHeight), Math.max(minListHeight, shared - minListHeight)),
-  );
-  // May still shrink: a smaller window takes the room from both lists.
-  collectionList.style.flex = `0 1 ${clamped}px`;
-}
-
-function saveCollectionsHeight(height) {
-  store("collectionsHeight", height === null ? null : Math.round(height));
-}
-
-dragHandle(listsResizer, () => {
-  const startHeight = collectionList.getBoundingClientRect().height;
-  return {
-    move: (dx, dy) => setCollectionsHeight(startHeight + dy),
-    end: () => saveCollectionsHeight(collectionList.getBoundingClientRect().height),
-  };
-});
-listsResizer.addEventListener("dblclick", () => {
-  setCollectionsHeight(null);
-  saveCollectionsHeight(null);
-});
-
-const savedHeight = stored("collectionsHeight");
-if (savedHeight !== null) setCollectionsHeight(Number(savedHeight));
 
 dragHandle(collectionsResizer, () => {
   const startWidth = collectionsColumn.getBoundingClientRect().width;

@@ -54,6 +54,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - A light and a dark theme, and a System one that follows the computer, in the Geist fonts; a header with the app's name and its search box, `/` going to it.
 - The left column after the new design: All samples, Favorites and Untagged counted, the collections (a "+" to name a new one), the kinds of sound the library holds with their colour and count, and the tags as chips.
 - The list after the new design: a play button and a small waveform on each row, the part played lit; compact or comfortable rows; the columns of the design shown at first, the others a right-click on the header away.
+- The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 

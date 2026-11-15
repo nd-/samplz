@@ -55,8 +55,9 @@ async function loadCollections() {
     openView("all");
   }
   renderCollections();
-  // Names and colours of the Collections column.
+  // Names and colours of the Collections column, and the inspector's boxes.
   drawRows();
+  renderInfo();
 }
 
 // The Tags box, under the collections: every tag with its number of

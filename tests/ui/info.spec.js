@@ -1,5 +1,5 @@
-// The Info panel: the current sample's details and where they come from,
-// what the file says of itself, and folding the panel.
+// The inspector: the current sample's details and where they come from,
+// what the file says of itself, several samples at once, and folding it.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
 openFakeLibrary();
@@ -12,9 +12,10 @@ const BASS = 24;
 const panel = (page) => page.locator("#info");
 const list = (page) => page.locator("#info-list");
 
-// The value shown for `label`, its origin included.
+// The value shown for `label`, its origin included: at the top of the
+// inspector, or in its details.
 const value = (page, label) =>
-  list(page).locator(`dt:text-is("${label}") + dd`);
+  page.locator(`#inspector dt:text-is("${label}") + dd`);
 
 async function select(page, index) {
   await page.locator("#autoplay").uncheck();
@@ -22,13 +23,16 @@ async function select(page, index) {
 }
 
 test("without a selection, the panel says what to do", async ({ page }) => {
-  await expect(list(page)).toHaveText("Select a sample to see its details.");
+  await expect(page.locator("#inspect-empty")).toHaveText(/^Select a sample to see its details\./);
+  await expect(page.locator("#inspect-tags")).toBeHidden();
 });
 
 test("a sample's details and where they come from", async ({ page }) => {
   await select(page, BASS);
+  await expect(page.locator("#inspect-name")).toHaveValue("Bass 1 120BPM Am");
   await expect(value(page, "Name")).toHaveText("Bass 1 120BPM Am.wav");
   await expect(value(page, "Folder")).toHaveText("/lib/Loops");
+  await expect(value(page, "BPM")).toHaveText("120");
   await expect(value(page, "Format")).toHaveText("WAV · pcm_s24le · 24 bit · 44.1 kHz · mono");
   // Two seconds at 120 BPM: one bar of four beats.
   await expect(value(page, "Length")).toHaveText("2.00 s · 1 bar");
@@ -36,6 +40,7 @@ test("a sample's details and where they come from", async ({ page }) => {
   await expect(value(page, "Tempo")).toHaveText("120 BPM from the name");
   await expect(value(page, "Key")).toHaveText("Am");
   await expect(value(page, "Loop")).toHaveText("Loop from the words of its name or folders");
+  await expect(page.locator("#inspect-type")).toHaveText("No type");
   // Nothing the file says of itself: no such heading.
   await expect(list(page).locator("h3")).toHaveCount(0);
 });
@@ -57,10 +62,70 @@ test("a file that cannot be read says why, the rest still shown", async ({ page 
   await expect(value(page, "Size")).toHaveCount(0);
 });
 
-test("a multiple selection is counted", async ({ page }) => {
+test("a multiple selection: how many, the first names, no details", async ({ page }) => {
   await select(page, KICK);
-  await name(page, KICK + 2).click({ modifiers: ["Shift"] });
-  await expect(value(page, "Selection")).toHaveText("3 samples");
+  await expect(page.locator("#inspect-type")).toHaveText("Drums › Kick");
+  await name(page, KICK + 5).click({ modifiers: ["Shift"] });
+  await expect(page.locator("#inspect-count")).toHaveText("6 samples selected");
+  await expect(page.locator("#inspect-names")).toHaveText("Kick 1.wav, Kick 2.wav, Kick 3.wav, Kick 4.wav and 2 more");
+  await expect(page.locator("#inspect-one")).toBeHidden();
+  await expect(page.locator("#inspect-details")).toBeHidden();
+});
+
+test("the name box renames the file, its extension kept; Esc puts it back", async ({ page }) => {
+  await select(page, KICK);
+  const box = page.locator("#inspect-name");
+  await box.fill("Kick dry");
+  await box.press("Escape");
+  await expect(box).toHaveValue("Kick 1");
+  expect(await calls(page, "rename_sample")).toHaveLength(0);
+  // Esc there did not stop nor deselect.
+  await expect(name(page, KICK)).toHaveText("Kick 1.wav");
+
+  await box.fill("Kick dry");
+  await box.press("Enter");
+  expect((await calls(page, "rename_sample")).at(-1)).toEqual({ path: "/lib/Drums/Kick 1.wav", name: "Kick dry" });
+  await expect(page.locator("#samples tr.selected td.name")).toHaveText("Kick dry.wav");
+  await expect(box).toHaveValue("Kick dry");
+  // Enter there played nothing.
+  expect(await calls(page, "play")).toHaveLength(0);
+});
+
+test("Favorite and Play act on the selection and the whole sample", async ({ page }) => {
+  await select(page, KICK);
+  const favorite = page.locator("#inspect-favorite");
+  await expect(favorite).toHaveText("☆ Favorite");
+  await favorite.click();
+  await expect(favorite).toHaveText("★ Favorited");
+  await expect(page.locator('#samples tr[data-index="0"] td.star')).toHaveText("★");
+  const play = page.locator("#inspect-play");
+  await play.click();
+  expect((await calls(page, "play")).at(-1)).toMatchObject({ path: "/lib/Drums/Kick 1.wav", start: 0, end: null });
+  await expect(play).toHaveText("Stop");
+  await play.click();
+  expect(await calls(page, "stop")).toHaveLength(1);
+  await expect(play).toHaveText("Play");
+});
+
+test("a box per collection: ✓ all of the selection, – some, a click adds or takes out", async ({ page }) => {
+  await page.locator("#add-collection").click();
+  await page.locator("#collection-name").fill("Set");
+  await page.locator("#collection-name").press("Enter");
+  await select(page, KICK);
+  const box = page.locator("#inspect-collection-list li", { hasText: "set" }).locator(".check-box");
+  await expect(box).toHaveAttribute("aria-checked", "false");
+  await box.click();
+  await expect(box).toHaveAttribute("aria-checked", "true");
+  await name(page, KICK + 1).click({ modifiers: ["Shift"] });
+  await expect(box).toHaveAttribute("aria-checked", "mixed");
+  await expect(box).toHaveText("–");
+  // Some: a click adds them all.
+  await box.click();
+  await expect(box).toHaveAttribute("aria-checked", "true");
+  // All: a click takes them all out.
+  await box.click();
+  await expect(box).toHaveAttribute("aria-checked", "false");
+  expect((await calls(page, "remove_from_collection")).at(-1).paths).toHaveLength(2);
 });
 
 test("Ctrl+I folds the panel, which then reads no file, and is remembered", async ({ page }) => {

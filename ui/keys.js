@@ -154,6 +154,7 @@ document.addEventListener("keydown", (event) => {
   }
   // Ctrl+T, or Cmd+T on Mac, to tag the selected sample.
   if ((event.ctrlKey || event.metaKey) && event.key === "t") {
+    if (infoColumn.classList.contains("collapsed")) setInfoFolded(false);
     if (!tagInput.disabled) tagInput.focus();
     event.preventDefault();
     return;

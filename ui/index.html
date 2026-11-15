@@ -64,16 +64,42 @@
       <tbody id="samples"></tbody>
     </table>
   </main>
-  <div id="tagbar">
-    <input id="new-tags" type="text" placeholder="Add tags" spellcheck="false" disabled>
-  </div>
   </div>
   <aside id="info">
-    <div class="aside-head">
-      <h2>Info</h2>
-      <button id="toggle-info" type="button" title="Hide the info (Ctrl+I)">›</button>
+    <button id="toggle-info" type="button" title="Hide the inspector (Ctrl+I)">›</button>
+    <div id="inspector">
+      <p id="inspect-empty" class="hint">Select a sample to see its details. Shift or Ctrl-click to edit several at once.</p>
+      <div id="inspect-one" hidden>
+        <div id="inspect-type"></div>
+        <input id="inspect-name" type="text" spellcheck="false" title="The file's name, its extension kept. Enter renames the file; a DAW project using it will no longer find it">
+        <dl id="inspect-props"></dl>
+      </div>
+      <div id="inspect-many" hidden>
+        <div class="kicker">Batch edit</div>
+        <div id="inspect-count"></div>
+        <p id="inspect-names"></p>
+      </div>
+      <div id="inspect-actions" hidden>
+        <button id="inspect-favorite" type="button" title="Favorite (Ctrl+D)">☆ Favorite</button>
+        <button id="inspect-play" type="button" title="Play the whole sample">Play</button>
+      </div>
+      <section id="inspect-tags" hidden>
+        <h3>Tags</h3>
+        <div id="tagbar">
+          <input id="new-tags" type="text" placeholder="Add tag and press Enter" spellcheck="false" disabled title="Ctrl+T to come here">
+        </div>
+        <p id="tag-new-hint" class="hint" hidden></p>
+        <div id="tag-suggestions"></div>
+      </section>
+      <section id="inspect-collections" hidden>
+        <h3>In collections</h3>
+        <ul id="inspect-collection-list"></ul>
+      </section>
+      <section id="inspect-details" hidden>
+        <h3>Details</h3>
+        <dl id="info-list"></dl>
+      </section>
     </div>
-    <dl id="info-list"></dl>
   </aside>
   </div>
   <div id="player-resizer" class="row-resizer" title="Drag to change the height of the playback bar and its waveform; double-click for its own height"></div>

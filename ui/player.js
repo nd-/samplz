@@ -567,6 +567,8 @@ function markPlayingRow() {
     row.classList.toggle("paused", playing && paused);
     if (!playing) row.style.removeProperty("--played");
   }
+  // The inspector's Play or Stop.
+  if (!infoColumn.classList.contains("collapsed")) renderActions(selectedSamples());
   if (playingPath !== null && !trackingRow) {
     trackingRow = true;
     requestAnimationFrame(trackPlayedRow);

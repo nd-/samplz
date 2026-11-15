@@ -29,17 +29,36 @@ async function select(page, first, last = first) {
   if (last !== first) await name(page, last).click({ modifiers: ["Shift"] });
 }
 
-test("the bar shows the tags the whole selection carries", async ({ page }) => {
+test("the inspector shows every tag of the selection, those of some samples only dashed", async ({ page }) => {
   await select(page, 0);
   await expect(chips(page)).toHaveText(["dry×", "punchy×"]);
   await select(page, 0, 1);
-  await expect(chips(page)).toHaveText(["dry×"]);
+  await expect(chips(page)).toHaveText(["dry×", "punchy 1/2×"]);
+  await expect(chips(page).filter({ hasText: "punchy" })).toHaveClass(/partial/);
+  await expect(chips(page).filter({ hasText: "dry" })).not.toHaveClass(/partial/);
+});
+
+test("suggestions: the library's tags, most used first, filtered by the text typed", async ({ page }) => {
+  await select(page, 0);
+  const suggested = page.locator("#tag-suggestions button");
+  // Kick 1 has dry and punchy already: hard is left.
+  await expect(suggested).toHaveText(["+ hard"]);
+  await suggested.click();
+  expect((await calls(page, "add_tags")).at(-1)).toEqual({ paths: ["/lib/Drums/Kick 1.wav"], tags: ["hard"] });
+  await expect(suggested).toHaveCount(0);
+  await page.locator("#new-tags").fill("lof");
+  await expect(page.locator("#tag-new-hint")).toHaveText("Enter creates the new tag “lof”");
+  await page.locator("#new-tags").fill("ha");
+  await expect(page.locator("#tag-new-hint")).toHaveText("Enter creates the new tag “ha”");
+  await expect(suggested).toHaveText([]);
+  await page.locator("#new-tags").fill("dry");
+  await expect(page.locator("#tag-new-hint")).toBeHidden();
 });
 
 test("a chip's × takes the tag off the selection", async ({ page }) => {
   await select(page, 0, 1);
   await chips(page).filter({ hasText: "dry" }).locator("button").click();
-  await expect(chips(page)).toHaveCount(0);
+  await expect(chips(page)).toHaveText(["punchy 1/2×"]);
   expect((await calls(page, "remove_tag")).at(-1)).toEqual({
     paths: ["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav"],
     tag: "dry",
@@ -56,7 +75,7 @@ test("Backspace in an empty box takes off the last tag of the bar", async ({ pag
   await page.keyboard.press("ControlOrMeta+t");
   await page.keyboard.press("Backspace");
   expect((await calls(page, "remove_tag")).at(-1).tag).toBe("dry");
-  await expect(chips(page)).toHaveCount(0);
+  await expect(chips(page)).toHaveText(["punchy 1/2×"]);
   await expect(row(page, 0).locator("td.tags")).toHaveText("punchy");
 
   // Kick 1 alone: its last tag.

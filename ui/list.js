@@ -769,21 +769,36 @@ function commonTags(chosen) {
   return chosen[0].tags.filter((tag) => chosen.every((sample) => sample.tags.includes(tag)));
 }
 
+// The inspector's tags: every tag of the selection, each with its ×. With
+// several samples selected, a tag on some of them only is drawn dashed, with
+// how many carry it ("2/4"); its × takes it off all of them.
 function renderTags() {
   const chosen = selectedSamples();
   tagInput.disabled = chosen.length === 0;
-  tagInput.placeholder = chosen.length > 1 ? `Add tags to ${chosen.length} samples` : "Add tags";
-  const common = commonTags(chosen);
-  const chips = common.map((tag) => {
+  tagInput.placeholder =
+    chosen.length > 1 ? `Add tags to ${chosen.length} samples` : "Add tag and press Enter";
+  const counts = new Map();
+  for (const sample of chosen) {
+    for (const tag of sample.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  const chips = [...counts].map(([tag, count]) => {
     const chip = document.createElement("span");
-    chip.className = "tag";
+    chip.className = count < chosen.length ? "tag partial" : "tag";
     chip.textContent = tag;
-    paint(chip, tagColor(tag));
-    chip.title = "Right-click to give it a colour or export its samples";
+    if (count < chosen.length) {
+      const share = document.createElement("span");
+      share.className = "share";
+      share.textContent = ` ${count}/${chosen.length}`;
+      chip.append(share);
+      chip.title = `On ${count} of the ${chosen.length} samples. Right-click to give it a colour or export its samples`;
+    } else {
+      paint(chip, tagColor(tag));
+      chip.title = "Right-click to give it a colour or export its samples";
+    }
     chip.addEventListener("contextmenu", (event) => openTagColorMenu(event, tag));
     const remove = document.createElement("button");
     remove.textContent = "×";
-    remove.title = `Remove ${tag}`;
+    remove.title = chosen.length > 1 ? `Remove ${tag} from the ${chosen.length} samples` : `Remove ${tag}`;
     remove.addEventListener("click", () => removeTag(tag));
     chip.append(remove);
     return chip;
@@ -793,5 +808,40 @@ function renderTags() {
   // would take the focus from it while one is typing tags.
   for (const old of tagBar.querySelectorAll(".tag")) old.remove();
   tagInput.before(...chips);
+  renderTagSuggestions();
   renderInfo();
 }
+
+// Under the tag box: the tags of the library not on every sample selected,
+// most used first, those holding the text typed (its last word); a click
+// adds one. A word typed that is no tag yet is said to be new.
+const tagSuggestions = document.getElementById("tag-suggestions");
+const tagNewHint = document.getElementById("tag-new-hint");
+const maxSuggestions = 8;
+
+function renderTagSuggestions() {
+  const chosen = selectedSamples();
+  const typed = (tagInput.value.split(/\s+/).filter(Boolean).at(-1) ?? "").toLowerCase();
+  const onAll = new Set(commonTags(chosen));
+  const known = new Set(tagCounts.map(([name]) => name));
+  tagNewHint.hidden = typed === "" || known.has(typed);
+  tagNewHint.textContent = `Enter creates the new tag “${typed}”`;
+  const suggested = chosen.length === 0
+    ? []
+    : [...tagCounts]
+        .sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
+        .filter(([name]) => !onAll.has(name) && name.includes(typed))
+        .slice(0, maxSuggestions);
+  tagSuggestions.replaceChildren(
+    ...suggested.map(([name]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `+ ${name}`;
+      button.title = chosen.length > 1 ? `Add ${name} to the ${chosen.length} samples` : `Add ${name}`;
+      button.addEventListener("click", () => addTags([name]));
+      return button;
+    }),
+  );
+}
+
+tagInput.addEventListener("input", renderTagSuggestions);

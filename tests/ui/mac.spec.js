@@ -19,7 +19,7 @@ test("the tooltips name the Mac's keys", async ({ page }) => {
     "title",
     "Hide the left column (⌘B)",
   );
-  await expect(page.locator("#toggle-info")).toHaveAttribute("title", "Hide the info (⌘I)");
+  await expect(page.locator("#toggle-info")).toHaveAttribute("title", "Hide the inspector (⌘I)");
   await expect(page.locator("th.star")).toHaveAttribute("title", "Favorite (⌘D). Click to sort");
   await expect(row(page, 0).locator("td.star")).toHaveAttribute("title", "Favorite (⌘D)");
 });

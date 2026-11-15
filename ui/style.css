@@ -470,29 +470,213 @@ dialog::backdrop {
 	min-height: 0;
 }
 
-/* The Info panel, on the right of the list. */
+/* The inspector, on the right of the list (after the design). */
 #info {
-	width: 17rem;
+	position: relative;
+	width: 320px;
 	flex-shrink: 0;
 	box-sizing: border-box;
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-4);
 	border-left: 1px solid var(--border);
-	padding: var(--space-6);
+	background: var(--surface);
 	overflow-y: auto;
 }
 
-#info h2 {
+#inspector {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	padding: 18px;
+}
+
+#inspector .hint {
 	margin: 0;
-	font-size: 0.9rem;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+#inspect-empty {
+	padding-top: 40px;
+	text-align: center;
+}
+
+/* Small capitals of the mono face: a sample's type, "Batch edit", the
+   sections' titles. */
+#inspect-type,
+#inspector .kicker,
+#inspector h3 {
+	display: flex;
+	align-items: center;
+	margin: 0 0 8px;
+	font: 500 10.5px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
 	color: var(--muted);
 }
 
-#info .aside-head {
+/* The name, edited in place: a box seen only when pointed at or typed in. */
+#inspect-name {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 12px -7px;
+	width: calc(100% + 7px);
+	padding: 3px 6px;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	background: none;
+	color: var(--fg);
+	font: 600 16px var(--font);
+}
+
+#inspect-name:hover {
+	border-color: var(--border);
+}
+
+#inspect-name:focus {
+	outline: none;
+	border-color: color-mix(in srgb, var(--fg) 25%, var(--border));
+	background: var(--field);
+}
+
+#inspect-count {
+	margin-bottom: 8px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+#inspect-names {
+	margin: 0;
+	color: var(--muted);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+/* Key, BPM, Length, Format, Folder: the labels, then the values in mono. */
+#inspect-props {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 7px 18px;
+	margin: 0;
+	font-size: 12px;
+}
+
+#inspect-props dt {
+	color: var(--muted);
+}
+
+#inspect-props dd {
+	margin: 0;
+	font-family: var(--font-mono);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Favorite and Play, side by side. */
+#inspect-actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+#inspect-actions[hidden] {
+	display: none;
+}
+
+#inspect-actions button {
+	height: 30px;
+	border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--surface));
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--fg) 3%, var(--surface));
+	color: var(--fg);
+	font: 12px var(--font);
+	cursor: pointer;
+}
+
+#inspect-actions button:hover {
+	background: var(--button-hover);
+}
+
+#inspect-favorite.on {
+	color: var(--wave);
+}
+
+/* The tags of the selection, then the box, then suggestions. */
+#tagbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+#tag-suggestions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 8px;
+}
+
+#tag-suggestions button {
+	height: 22px;
+	padding: 0 7px;
+	border: 1px dashed color-mix(in srgb, var(--fg) 22%, var(--surface));
+	border-radius: 4px;
+	background: none;
+	color: color-mix(in srgb, var(--fg) 72%, var(--surface));
+	font: 11px var(--font);
+	cursor: pointer;
+}
+
+#tag-suggestions button:hover {
+	color: var(--fg);
+	border-color: var(--muted);
+}
+
+#tag-new-hint {
+	margin-top: 6px;
+}
+
+/* In collections: a box each, ✓ all of the selection, – some of it. */
+#inspect-collection-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+#inspect-collection-list li {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	gap: 10px;
+	min-height: 24px;
+	cursor: pointer;
+}
+
+#inspect-collection-list li.hint {
+	cursor: default;
+}
+
+#inspect-collection-list .check-box {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 15px;
+	height: 15px;
+	padding: 0;
+	border: 1px solid color-mix(in srgb, var(--fg) 30%, var(--surface));
+	border-radius: 3px;
+	background: none;
+	color: var(--surface);
+	font: 600 11px var(--font);
+	line-height: 1;
+	cursor: pointer;
+}
+
+#inspect-collection-list .check-box.all,
+#inspect-collection-list .check-box.some {
+	border-color: var(--wave);
+	background: var(--wave);
 }
 
 /* The buttons folding the Info panel and the collections column. */
@@ -519,9 +703,19 @@ dialog::backdrop {
 	padding: var(--space-6) var(--space-2);
 }
 
-#info.collapsed h2,
-#info.collapsed #info-list {
+#info.collapsed #inspector {
 	display: none;
+}
+
+/* The fold button, at the inspector's top right. */
+#toggle-info {
+	position: absolute;
+	top: 12px;
+	right: 6px;
+}
+
+#info.collapsed #toggle-info {
+	position: static;
 }
 
 /* A label over its value, one after the other. */
@@ -537,7 +731,7 @@ dialog::backdrop {
 #info-list dd,
 #info-list h3,
 #info-list .hint {
-	background: var(--bg);
+	background: var(--surface);
 }
 
 #info-list dt {
@@ -1231,22 +1425,28 @@ dialog::backdrop {
 	pointer-events: none;
 }
 
-#tagbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-3);
-	padding: var(--space-4) var(--space-6);
-	border-top: 1px solid var(--border);
-}
-
+/* A tag of the selection, with its ×; on some samples only, dashed with how
+   many carry it. */
 .tag {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
-	border-radius: 1rem;
-	background: var(--selected);
+	height: 24px;
+	box-sizing: border-box;
+	padding: 0 2px 0 8px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--fg) 9%, var(--surface));
+	font-size: 12px;
+}
+
+.tag.partial {
+	border: 1px dashed color-mix(in srgb, var(--fg) 30%, var(--surface));
+	background: none;
+}
+
+.tag .share {
+	margin-left: 4px;
+	color: var(--muted);
+	font: 10.5px var(--font-mono);
 }
 
 .tag button {
@@ -1259,12 +1459,23 @@ dialog::backdrop {
 }
 
 #new-tags {
-	flex: 1;
-	min-width: 10rem;
+	flex: 1 1 100%;
+	min-width: 0;
+	height: 30px;
+	box-sizing: border-box;
 	/* WebKit may give inputs a margin of their own. */
 	margin: 0;
-	padding: var(--space-2) var(--space-4);
-	font: inherit;
+	padding: 0 10px;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: var(--field);
+	color: var(--fg);
+	font: 12px var(--font);
+}
+
+#new-tags:focus {
+	outline: none;
+	border-color: var(--wave);
 }
 
 /* Scrolls both ways: sideways when the columns are wider than the list. */

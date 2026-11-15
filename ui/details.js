@@ -1,13 +1,29 @@
 // The current sample's details: the Info panel, the playback bar's line,
 // and the waveform loaded for it.
 
-// The Info panel, on the right: the current sample's details, what the list
-// knows (format, tempo, key, loop and where they come from) and what the
-// file says of itself (`file_info`: size, date, its own metadata). Drawn
-// again whenever the selection or the samples change, with `renderTags`;
-// the file is read again only when the current sample is another one.
+// The inspector, on the right (after the design): for one sample, its type,
+// its name (renamed in place), its key, tempo, length, format and folder;
+// for several, how many and their first names. Then, for the selection: a
+// Favorite and a Play button, its tags, the collections holding it; and for
+// one sample the details: where its tempo, loop and type come from, its
+// loudness, and what the file says of itself (`file_info`: size, date, its
+// own metadata). Drawn again whenever the selection or the samples change,
+// with `renderTags`; the file is read again only for another sample.
 const infoColumn = document.getElementById("info");
 const infoList = document.getElementById("info-list");
+const inspectEmpty = document.getElementById("inspect-empty");
+const inspectOne = document.getElementById("inspect-one");
+const inspectMany = document.getElementById("inspect-many");
+const inspectType = document.getElementById("inspect-type");
+const inspectName = document.getElementById("inspect-name");
+const inspectProps = document.getElementById("inspect-props");
+const inspectActions = document.getElementById("inspect-actions");
+const inspectFavorite = document.getElementById("inspect-favorite");
+const inspectPlay = document.getElementById("inspect-play");
+const inspectTags = document.getElementById("inspect-tags");
+const inspectCollections = document.getElementById("inspect-collections");
+const inspectCollectionList = document.getElementById("inspect-collection-list");
+const inspectDetails = document.getElementById("inspect-details");
 let infoFor = null;
 let infoOfFile = null;
 
@@ -42,15 +58,26 @@ async function renderInfo() {
     infoFor = null;
     return;
   }
-  if (!sample) {
+  const chosen = selectedSamples();
+  const none = !sample || chosen.length === 0;
+  inspectEmpty.hidden = !none;
+  inspectOne.hidden = none || chosen.length > 1;
+  inspectMany.hidden = none || chosen.length < 2;
+  for (const section of [inspectActions, inspectTags, inspectCollections]) section.hidden = none;
+  inspectDetails.hidden = none || chosen.length > 1;
+  if (none) {
     infoFor = null;
     infoOfFile = null;
-    const hint = document.createElement("p");
-    hint.className = "hint";
-    hint.textContent = "Select a sample to see its details.";
-    infoList.replaceChildren(hint);
+    infoList.replaceChildren();
     return;
   }
+  renderActions(chosen);
+  renderInspectCollections(chosen);
+  if (chosen.length > 1) {
+    drawMany(chosen);
+    return;
+  }
+  drawOne(sample);
   if (infoFor !== sample.path) {
     infoFor = sample.path;
     infoOfFile = null;
@@ -67,6 +94,149 @@ async function renderInfo() {
   drawInfo(samples[selected] ?? sample);
 }
 
+// One sample: its type, its name in a box that renames the file, and what
+// a musician looks at first.
+function drawOne(sample) {
+  const family = sample.sound_type?.split("/")[0];
+  inspectType.replaceChildren();
+  if (family) {
+    const dot = document.createElement("span");
+    dot.className = "type-dot";
+    dot.style.background = familyColor(family);
+    inspectType.append(dot);
+  }
+  inspectType.append(typeLabel(sample) || "No type");
+  const { folder, name } = splitPath(sample.path);
+  // Not while it is being typed in.
+  if (document.activeElement !== inspectName) inspectName.value = nameWithoutExtension(name);
+  const rows = [
+    ["Key", sample.key || "—"],
+    ["BPM", sample.bpm === null ? "—" : `${tempoEstimated(sample) ? "≈ " : ""}${sample.bpm}`],
+    ["Length", sample.duration_secs === null ? "—" : [formatDuration(sample.duration_secs), barsText(sample)].filter(Boolean).join(" · ")],
+    ["Format", formatOf(sample)],
+    ["Folder", folder],
+  ];
+  inspectProps.replaceChildren(
+    ...rows.flatMap(([label, value]) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      if (label === "Folder") description.title = folder;
+      return [term, description];
+    }),
+  );
+}
+
+// Several samples: how many, and the first names.
+function drawMany(chosen) {
+  infoFor = null;
+  document.getElementById("inspect-count").textContent = `${chosen.length} samples selected`;
+  const names = chosen.slice(0, 4).map((sample) => splitPath(sample.path).name);
+  const more = chosen.length > 4 ? ` and ${chosen.length - 4} more` : "";
+  document.getElementById("inspect-names").textContent = names.join(", ") + more;
+}
+
+function nameWithoutExtension(name) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+// Favorite: lit when every sample selected is one. Play: the whole sample,
+// Stop while it plays.
+function renderActions(chosen) {
+  const all = chosen.length > 0 && chosen.every((sample) => sample.favorite);
+  inspectFavorite.textContent = all ? "★ Favorited" : "☆ Favorite";
+  inspectFavorite.classList.toggle("on", all);
+  inspectFavorite.title = shortcut("Favorite (Ctrl+D)");
+  const current = samples[selected];
+  inspectPlay.textContent = current && playingPath === current.path && !paused ? "Stop" : "Play";
+}
+
+inspectFavorite.addEventListener("click", async () => {
+  await toggleSelectedFavorites();
+  renderInfo();
+});
+
+inspectPlay.addEventListener("click", () => {
+  const current = samples[selected];
+  if (!current) return;
+  if (playingPath === current.path && !paused) stop();
+  else play(0, current);
+});
+
+// The name box: Enter renames the file (its extension kept), Esc or leaving
+// the box puts the name back. The list's keys do not reach it.
+inspectName.addEventListener("keydown", async (event) => {
+  event.stopPropagation();
+  const sample = samples[selected];
+  if (!sample) return;
+  if (event.key === "Escape") {
+    inspectName.value = nameWithoutExtension(splitPath(sample.path).name);
+    inspectName.blur();
+    return;
+  }
+  if (event.key !== "Enter") return;
+  const typed = inspectName.value.trim();
+  if (typed === "" || typed === nameWithoutExtension(splitPath(sample.path).name)) {
+    inspectName.blur();
+    return;
+  }
+  try {
+    const renamed = await invoke("rename_sample", { path: sample.path, name: typed });
+    inspectName.blur();
+    await pathsChanged(new Map([[sample.path, renamed]]));
+  } catch (error) {
+    showError(error);
+    inspectName.select();
+  }
+});
+
+inspectName.addEventListener("blur", () => {
+  const sample = samples[selected];
+  if (sample) inspectName.value = nameWithoutExtension(splitPath(sample.path).name);
+});
+
+// A box per collection: ticked when every sample selected is in it, "–"
+// when some are. A click adds them all, or takes them all out when they all
+// were in it.
+function renderInspectCollections(chosen) {
+  if (collections.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "hint";
+    empty.textContent = "No collection yet: + in the left column";
+    inspectCollectionList.replaceChildren(empty);
+    return;
+  }
+  inspectCollectionList.replaceChildren(
+    ...collections.map((collection) => {
+      const holding = chosen.filter((sample) => sample.collections.includes(collection.id)).length;
+      const state = holding === 0 ? "none" : holding === chosen.length ? "all" : "some";
+      const item = document.createElement("li");
+      const box = document.createElement("button");
+      box.type = "button";
+      box.className = `check-box ${state}`;
+      box.setAttribute("role", "checkbox");
+      box.setAttribute("aria-checked", state === "all" ? "true" : state === "some" ? "mixed" : "false");
+      box.textContent = state === "all" ? "✓" : state === "some" ? "–" : "";
+      const label = document.createElement("span");
+      label.textContent = collection.name;
+      item.append(box, label);
+      item.title =
+        state === "all"
+          ? `Take the selection out of ${collection.name}`
+          : `Add the selection to ${collection.name}`;
+      item.addEventListener("click", () => {
+        const paths = chosen.map((sample) => sample.path);
+        if (state === "all") removeFromCollection(paths, collection.id);
+        else addToCollection(collection, paths);
+      });
+      return item;
+    }),
+  );
+}
+
+// The details under the rest, for one sample.
 function drawInfo(sample) {
   const items = [];
   const add = (label, value, origin) => {
@@ -88,16 +258,8 @@ function drawInfo(sample) {
     title.textContent = text;
     items.push(title);
   };
-  const { folder, name } = splitPath(sample.path);
+  const { name } = splitPath(sample.path);
   add("Name", name);
-  add("Folder", folder);
-  add("Format", formatOf(sample));
-  add(
-    "Length",
-    sample.duration_secs === null
-      ? null
-      : [formatDuration(sample.duration_secs), barsText(sample)].filter(Boolean).join(" · "),
-  );
   if (infoOfFile && !infoOfFile.error) {
     add("Size", formatSize(infoOfFile.size));
     if (infoOfFile.modified !== null) {
@@ -105,7 +267,6 @@ function drawInfo(sample) {
     }
   }
   add("Tempo", sample.bpm === null ? null : `${sample.bpm} BPM`, tempoOrigin(sample));
-  add("Key", sample.key);
   add("Loudness", loudnessText(sample) || null);
   add(
     "Loop",
@@ -113,8 +274,6 @@ function drawInfo(sample) {
     loopOrigins[sample.loop_source],
   );
   add("Type", typeLabel(sample) || null, typeOrigins[sample.type_source]);
-  if (sample.tags.length > 0) add("Tags", sample.tags.join(", "));
-  if (selectedPaths.size > 1) add("Selection", `${selectedPaths.size} samples`);
   if (infoOfFile?.error) {
     heading("In the file");
     add("Error", infoOfFile.error);
@@ -215,7 +374,7 @@ const infoToggle = document.getElementById("toggle-info");
 function setInfoFolded(folded) {
   infoColumn.classList.toggle("collapsed", folded);
   infoToggle.textContent = folded ? "‹" : "›";
-  infoToggle.title = shortcut(folded ? "Show the info (Ctrl+I)" : "Hide the info (Ctrl+I)");
+  infoToggle.title = shortcut(folded ? "Show the inspector (Ctrl+I)" : "Hide the inspector (Ctrl+I)");
   // The waveform and the list take the width freed or taken.
   drawWaveform();
   applyColumnWidths();
@@ -267,14 +426,16 @@ function rowsOf(paths) {
   return rows;
 }
 
-async function addTags() {
+// `given`: tags chosen among the suggestions; by default those typed.
+async function addTags(given = null) {
   const chosen = selectedSamples();
-  const tags = tagInput.value.split(/\s+/).filter((tag) => tag !== "");
+  const tags = given ?? tagInput.value.split(/\s+/).filter((tag) => tag !== "");
   if (chosen.length === 0 || tags.length === 0) return;
   try {
     const paths = chosen.map((sample) => sample.path);
     showTags(chosen, await invoke("add_tags", { paths, tags }));
-    tagInput.value = "";
+    if (given === null) tagInput.value = "";
+    renderTagSuggestions();
     flash([...rowsOf(paths), tagBar]);
   } catch (error) {
     showError(error);

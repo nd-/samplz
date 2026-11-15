@@ -96,6 +96,30 @@ test("S on a neighbour follows it, × takes one step back, the last × gives the
   await expect(page.locator("#samples tr.selected td").nth(1)).toHaveText("Kick 3.wav");
 });
 
+test("the samples of the path are shown in its colour", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await similarTo(page, 2);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("s");
+  await expect(steps(page)).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  // Kick 2, the reference, and Kick 3, before it in the path, among its
+  // neighbours; no other row.
+  await expect(page.locator("#samples tr.in-path td:nth-child(2)")).toHaveText(["Kick 2.wav", "Kick 3.wav"]);
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "color-mix(in srgb, var(--wave) 60%, var(--fg))";
+    document.body.append(probe);
+    return getComputedStyle(probe).color;
+  });
+  await expect(page.locator("#samples tr.in-path td:nth-child(2)").first()).toHaveCSS("color", accent);
+  await expect(name(page, 1)).toHaveText("Kick 1.wav");
+  await expect(name(page, 1)).not.toHaveCSS("color", accent);
+  // Out of Similar, no row is.
+  await close(page).click();
+  await close(page).click();
+  await expect(page.locator("#samples tr.in-path")).toHaveCount(0);
+});
+
 test("S on the reference takes it out of the path, as × does", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await similarTo(page, 2);

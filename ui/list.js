@@ -39,6 +39,8 @@ function buildRow(index) {
   tr.title = sample.path;
   if (selectedPaths.has(sample.path)) tr.classList.add("selected");
   if (index === selected && selectedPaths.size > 1) tr.classList.add("current");
+  // Similar: the references followed, in the path's colour.
+  if (similarPath.includes(sample.path)) tr.classList.add("in-path");
   // One row in two slightly darker, after the sample's place in the list:
   // the table's own children alternate differently as the virtual list
   // scrolls (the spacer row comes first).

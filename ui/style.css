@@ -1239,6 +1239,15 @@ tbody tr.selected {
 	background: var(--selected);
 }
 
+/* Similar: the samples of the path in the accent colour, greyed cells
+   included. Mixed with the text's colour: `--wave` alone is too pale to read
+   on the selection in some light themes (2.7:1 in Soul); mixed, at least
+   4.8:1 there and 5.9:1 on the background, in every theme. */
+tbody tr.in-path td,
+tbody tr.in-path td.distance .percent {
+	color: color-mix(in srgb, var(--wave) 60%, var(--fg));
+}
+
 /* With several samples selected: the current one, played and shown above. */
 /* Inner shadows rather than borders: a border could add a pixel to the
    row's height, and shift the virtual list. */

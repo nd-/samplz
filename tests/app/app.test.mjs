@@ -175,6 +175,13 @@ withApp("samples exported are copied by Rust, the originals kept, nothing twice"
   assert.ok(existsSync(join(app.samples, "Kick 01.wav")));
   const again = await app.run(exportAll);
   assert.deepEqual([again.copied, again.already, again.failed], [0, 3, 0]);
+  // Only samples of the library: any other file is refused.
+  const other = await app.run(
+    `return invoke("export_samples", { paths: ["/etc/hostname"], folder: ${JSON.stringify(out)} })`,
+  );
+  assert.deepEqual([other.copied, other.failed], [0, 1]);
+  assert.match(other.first_failure, /not a sample of the library/);
+  assert.equal(existsSync(join(out, "hostname")), false);
 });
 
 withApp("the rows' columns line up with the header in WebKitGTK", async (app) => {

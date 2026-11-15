@@ -435,11 +435,23 @@ fn move_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<Vec<PathBuf>, St
     Ok(moved)
 }
 
-/// Copies samples' files into `folder` (a collection or a tag exported): see
-/// `samplr::export_samples`.
+/// Copies samples' files into `folder` (a collection, a tag or the selection
+/// exported): see `samplr::export_samples`. Only samples of the library, as
+/// the other commands on files: a path that is not one counts as not copied.
 #[tauri::command(async)]
 fn export_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<samplr::Exported, String> {
-    samplr::export_samples(&paths, &folder).map_err(|e| e.to_string())
+    let db = db::open().map_err(|e| e.to_string())?;
+    let (known, unknown): (Vec<PathBuf>, Vec<PathBuf>) = paths
+        .into_iter()
+        .partition(|path| file_id(&db, path).is_ok());
+    let mut exported = samplr::export_samples(&known, &folder).map_err(|e| e.to_string())?;
+    exported.failed += unknown.len();
+    if let Some(path) = unknown.first() {
+        exported
+            .first_failure
+            .get_or_insert_with(|| format!("{}: not a sample of the library", path.display()));
+    }
+    Ok(exported)
 }
 
 /// Refuses a destination outside the scanned folders, or hidden below one.

@@ -48,23 +48,27 @@ function openFakeLibrary() {
   });
 }
 
-// Reloads the page once the browser holds what it wrote to `localStorage`.
-// Chromium passes a page's writes on to the browser behind its back: under
-// load, a reload right after one lost it (6 times in 240, measured), and a
-// choice "remembered" was not. A second page of the same origin reads what
-// the browser holds; the reload waits until it matches.
-const storageProbe = pathToFileURL(path.join(__dirname, "storage-probe.html")).href;
+// Reloads the page with what it wrote to `localStorage`. Chromium passes a
+// page's writes on to the browser behind its back, and under load the
+// reloaded page sometimes found none of them (2 in 150, measured, even
+// after a second page of the same origin had read them): a choice
+// "remembered" was not. The page's storage is therefore written again,
+// before its scripts run, once: a later reload finds what the page wrote
+// since.
+let reloads = 0;
 
 async function reload(page) {
-  const entries = () => Object.entries(localStorage).sort(([a], [b]) => a.localeCompare(b));
-  const wanted = JSON.stringify(await page.evaluate(entries));
-  const probe = await page.context().newPage();
-  try {
-    await probe.goto(storageProbe);
-    await expect.poll(async () => JSON.stringify(await probe.evaluate(entries))).toBe(wanted);
-  } finally {
-    await probe.close();
-  }
+  const entries = await page.evaluate(() => Object.entries(localStorage));
+  reloads += 1;
+  await page.addInitScript(
+    ({ token, entries }) => {
+      if (sessionStorage.getItem(token)) return;
+      sessionStorage.setItem(token, "1");
+      localStorage.clear();
+      for (const [key, value] of entries) localStorage.setItem(key, value);
+    },
+    { token: `restored-${reloads}`, entries },
+  );
   await page.reload();
 }
 

@@ -128,17 +128,13 @@ const foundBox = (page, path) => found(page).locator("label").filter({ hasText: 
 const declined = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("declinedFolders")));
 
 async function launchWith(page, sampleFolders, refused) {
-  await page.addInitScript(
-    ([sampleFolders, refused]) => {
-      window.__sampleFolders = sampleFolders;
-      // Once: the script runs again at each reload, and must leave what the
-      // page stored since.
-      if (refused && localStorage.getItem("declinedFolders") === null) {
-        localStorage.setItem("declinedFolders", JSON.stringify(refused));
-      }
-    },
-    [sampleFolders, refused],
-  );
+  await page.addInitScript((sampleFolders) => {
+    window.__sampleFolders = sampleFolders;
+  }, sampleFolders);
+  // Stored before the reload, which carries it over.
+  if (refused) {
+    await page.evaluate((refused) => localStorage.setItem("declinedFolders", JSON.stringify(refused)), refused);
+  }
   await reload(page);
 }
 

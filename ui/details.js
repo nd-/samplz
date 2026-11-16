@@ -292,6 +292,10 @@ const nowDetails = document.getElementById("now-details");
 function renderPlayer(sample) {
   // Its length may have changed with the file, the sample still selected.
   drawRuler();
+  showTimeTotal(sample);
+  document.getElementById("player").classList.toggle("empty", !sample);
+  // A sound left out by the search still plays: its button pauses it.
+  document.getElementById("play").disabled = !sample && playingPath === null;
   if (!sample) {
     nowName.textContent = "";
     nowDetails.textContent = "";

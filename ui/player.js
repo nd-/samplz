@@ -95,14 +95,22 @@ function drawWaveform() {
   const scale = window.devicePixelRatio;
   const width = Math.round(canvas.clientWidth * scale);
   const height = Math.round(canvas.clientHeight * scale);
-  canvas.width = width;
-  canvas.height = height;
+  drawPeaks(canvas, width, height, cssColor("--wave-rest"));
+  drawPeaks(playedCanvas, width, height, cssColor("--wave"));
+}
 
-  const context = canvas.getContext("2d");
+// The waveform in grey, and over it the same in the accent, cut at the
+// playhead (`placePlayhead`): the part played.
+const playedCanvas = document.getElementById("wave-played");
+
+function drawPeaks(target, width, height, color) {
+  target.width = width;
+  target.height = height;
+  const context = target.getContext("2d");
   context.clearRect(0, 0, width, height);
   if (peaks.length === 0) return;
 
-  context.fillStyle = cssColor("--wave");
+  context.fillStyle = color;
   const middle = height / 2;
   // The peaks of the part shown.
   const [from, to] = viewRange();
@@ -136,8 +144,9 @@ window.addEventListener("resize", drawWaveform);
 // into regions, each from an attack to the next one; a sound without a
 // clear attack is one region. A click on a region chooses it; pressed and
 // dragged along the waveform, the regions next to it too (Shift+click: up
-// to the one clicked). Released, the regions chosen play alone, once,
-// whatever the Loop box says; ← and → play the one before or after, Enter
+// to the one clicked). Released, the regions chosen play alone: one region
+// once whatever the Loop box says, several round from their start with it;
+// ← and → play the one before or after, Enter
 // the same again. Dragged out of the waveform, the regions chosen go to
 // another app as a file of their own. Space and the play button still play
 // the whole sample.
@@ -225,7 +234,7 @@ function playChosen() {
   const chosen = chosenRange();
   // One region: the sample itself, played as Space would.
   if (chosen === null || all.length === 1) play();
-  else play(all[chosen[0]][0], samples[selected], all[chosen[1]][1]);
+  else play(all[chosen[0]][0], samples[selected], all[chosen[1]][1], chosen[0] === chosen[1]);
 }
 
 // ← / →: the region before the first one chosen, or after the last; with
@@ -385,23 +394,26 @@ function playOrPause() {
   status.textContent = `${paused ? "⏸" : "▶"} ${name}`;
 }
 
-// A region is playing, rather than the whole sample: the Loop box does not
-// concern it.
+// A single region is playing: once, the Loop box does not concern it.
 let playingRegion = false;
-// Where the region playing ends, in seconds; `null` for the whole sample.
+// The regions playing, in seconds; `playingEnd` is `null` for the whole
+// sample.
+let playingStart = 0;
 let playingEnd = null;
 
 // `start`: where to start, in seconds from the beginning of the sample.
 // `sample`: the current one, or another (Similar's reference, R), whose
 // position is then not drawn over the current one's waveform.
-// `end`: where to stop, a region played alone, once; `null`: the sample's
-// end, or round again with Loop.
-function play(start = 0, sample = samples[selected], end = null) {
+// `end`: where to stop, regions played alone; `null`: the sample's end.
+// `once`: a single region, played once whatever the Loop box says; several
+// go round from their start with it.
+function play(start = 0, sample = samples[selected], end = null, once = end !== null) {
   if (!sample) return;
   playId += 1;
   playingPath = sample.path;
   playingSample = sample;
-  playingRegion = end !== null;
+  playingRegion = once;
+  playingStart = start;
   playingEnd = end;
   previousSpeed = playSpeed();
   paused = false;
@@ -431,7 +443,10 @@ let animating = false;
 let playheadAt = 0;
 
 function placePlayhead() {
-  playhead.style.left = `${viewPercent(playheadAt)}%`;
+  const at = viewPercent(playheadAt);
+  playhead.style.left = `${at}%`;
+  const shown = playhead.hidden ? 0 : Math.min(Math.max(at, 0), 100);
+  playedCanvas.style.clipPath = `inset(0 ${100 - shown}% 0 0)`;
 }
 
 // The wheel over the waveform zooms on the time under the pointer, which
@@ -485,9 +500,12 @@ waveRuler.addEventListener("dblclick", () => setWaveView(0, 1));
 
 function startPlayhead(duration, start) {
   playheadDuration = duration;
+  showTimePlayed(start);
   lastPosition = { seconds: start, at: performance.now() };
   // Unknown length (some MP3s): no line, its place could not be computed.
   playhead.hidden = !(duration > 0);
+  playheadAt = duration > 0 ? start / duration : 0;
+  placePlayhead();
   if (!animating) {
     animating = true;
     requestAnimationFrame(movePlayhead);
@@ -497,6 +515,8 @@ function startPlayhead(duration, start) {
 function stopPlayhead() {
   lastPosition = null;
   playhead.hidden = true;
+  placePlayhead();
+  showTimePlayed(0);
 }
 
 function movePlayhead() {
@@ -510,13 +530,10 @@ function movePlayhead() {
     return;
   }
   let seconds = lastPosition.seconds + ((performance.now() - lastPosition.at) / 1000) * playSpeed();
-  // A region stops at its end: the line, moved on the clock between two
-  // positions, must not run past it.
-  if (playingEnd !== null) seconds = Math.min(seconds, playingEnd);
-  else if (loopBox.checked) seconds %= playheadDuration;
-  else seconds = Math.min(seconds, playheadDuration);
+  seconds = heardAt(seconds, playheadDuration);
   playheadAt = seconds / playheadDuration;
   placePlayhead();
+  showTimePlayed(seconds);
   requestAnimationFrame(movePlayhead);
 }
 
@@ -549,10 +566,43 @@ playButton.addEventListener("click", () => {
   playButton.blur();
 });
 
+// Previous and next: as ↑ and ↓.
+for (const [id, step] of [
+  ["previous", -1],
+  ["next", 1],
+]) {
+  const button = document.getElementById(id);
+  button.addEventListener("click", () => {
+    select(Math.max(selected + step, 0));
+    button.blur();
+  });
+}
+
+// Under the waveform: the time played and the sample's length, "1:05.25".
+const timePlayed = document.getElementById("time-played");
+const timeTotal = document.getElementById("time-total");
+
+function clockTime(seconds) {
+  const hundredths = Math.floor(seconds * 100);
+  const minutes = Math.floor(hundredths / 6000);
+  const rest = String(hundredths % 6000).padStart(4, "0");
+  return `${minutes}:${rest.slice(0, 2)}.${rest.slice(2)}`;
+}
+
+function showTimePlayed(seconds) {
+  timePlayed.textContent = clockTime(seconds);
+}
+
+function showTimeTotal(sample) {
+  timeTotal.textContent = sample?.duration_secs > 0 ? clockTime(sample.duration_secs) : "";
+}
+
 // ⏸ while a sound plays, ▶ otherwise (stopped or paused).
 function updatePlayButton() {
   const playing = playingPath !== null && !paused;
   playButton.textContent = playing ? "⏸" : "▶";
+  playButton.classList.toggle("playing", playing);
+  playButton.disabled = !samples[selected] && playingPath === null;
   markPlayingRow();
 }
 
@@ -582,9 +632,20 @@ function playedFraction() {
   if (lastPosition === null || !(duration > 0)) return 0;
   let seconds = lastPosition.seconds;
   if (!paused) seconds += ((performance.now() - lastPosition.at) / 1000) * playSpeed();
-  if (playingEnd !== null) seconds = Math.min(seconds, playingEnd);
-  else if (loopBox.checked) seconds %= duration;
-  return Math.min(seconds / duration, 1);
+  return Math.min(heardAt(seconds, duration) / duration, 1);
+}
+
+// The place heard, from a position moved on the clock past the last one
+// reported: regions stop at their end, or go round from their start with
+// Loop; so does the whole sample. The line must not run past either.
+function heardAt(seconds, duration) {
+  const looping = loopBox.checked && !playingRegion;
+  if (playingEnd !== null) {
+    if (!looping) return Math.min(seconds, playingEnd);
+    const span = playingEnd - playingStart;
+    return span > 0 ? playingStart + (Math.max(seconds - playingStart, 0) % span) : playingStart;
+  }
+  return looping ? seconds % duration : Math.min(seconds, duration);
 }
 
 let trackingRow = false;

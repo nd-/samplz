@@ -100,6 +100,8 @@
 	--border: light-dark(#dcdbd5, #24262b);
 	--muted: light-dark(#666a71, #7d828a);
 	--wave: light-dark(#a86a00, #f2b54a);
+	/* The waveforms, the playback bar's and the rows', where not played. */
+	--wave-rest: light-dark(#bdbdb5, #4e5057);
 	--signal: var(--wave);
 	--selected: color-mix(in srgb, var(--wave) 15%, var(--bg));
 	/* Derived, so that the theme only gives its base colours. */
@@ -111,6 +113,8 @@
 	/* Buttons: flat, a shade off the background, the accent only when on. */
 	--button: color-mix(in srgb, var(--fg) 8%, var(--bg));
 	--button-hover: color-mix(in srgb, var(--fg) 14%, var(--bg));
+	/* The app's name in the header, and its logo. */
+	--brand-size: 1.25rem;
 }
 
 /* Settings > Appearance: Light or Dark whatever the computer says. */
@@ -177,14 +181,15 @@ header {
 	gap: var(--space-6);
 	flex: none;
 	width: calc(var(--collections-width, 13rem) - var(--space-12));
-	font-size: 14px;
+	font-size: var(--brand-size);
 	font-weight: 600;
-	letter-spacing: -0.01em;
-}
+	letter-spacing: 0.01em;
+	line-height: var(--brand-size);
 
-#brand svg {
-	width: 14px;
-	height: 14px;
+	svg {
+		width: var(--brand-size);
+		height: var(--brand-size);
+	}
 }
 
 #search-box {
@@ -357,15 +362,61 @@ td.distance.reference {
 	color: var(--muted);
 }
 
-#volume-box, #autoplay-box, #loop-box {
+#volume-box {
 	display: flex;
 	align-items: center;
 	gap: var(--space-4);
 	color: var(--muted);
+	font: 11px var(--font-mono);
+	text-transform: uppercase;
 }
 
 #volume {
-	width: 7rem;
+	width: 84px;
+}
+
+#player input[type="range"],
+#tape {
+	accent-color: var(--wave);
+}
+
+/* Loop and Autoplay as switches: the checkbox, transparent, covers its
+   label, so that a click anywhere on it ticks the box. */
+.toggle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	height: 26px;
+	padding: 0 var(--space-6);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	color: var(--muted);
+	font: 11px var(--font-mono);
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.toggle input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.toggle:hover {
+	color: var(--fg);
+}
+
+.toggle:has(input:checked) {
+	color: var(--wave);
+	background: color-mix(in srgb, var(--wave) 12%, transparent);
+	border-color: color-mix(in srgb, var(--wave) 40%, transparent);
+}
+
+.toggle:has(input:focus-visible) {
+	outline: 2px solid var(--wave);
+	outline-offset: 1px;
 }
 
 /* The windows stand apart from the page behind: a light veil over it, and
@@ -682,6 +733,7 @@ dialog::backdrop {
 /* The buttons folding the Info panel and the collections column. */
 #toggle-info,
 #toggle-collections {
+	width: 2rem;
 	border: none;
 	background: none;
 	color: var(--muted);
@@ -708,10 +760,16 @@ dialog::backdrop {
 }
 
 /* The fold button, at the inspector's top right. */
+/* At the left, the inspector's first line at the right. */
 #toggle-info {
 	position: absolute;
 	top: 12px;
-	right: 6px;
+	left: 6px;
+}
+
+#inspect-type,
+#inspect-many .kicker {
+	justify-content: flex-end;
 }
 
 #info.collapsed #toggle-info {
@@ -1235,6 +1293,7 @@ dialog::backdrop {
 	   never past half the window. */
 	flex: none;
 	box-sizing: border-box;
+	min-height: 104px;
 	max-height: 50vh;
 }
 
@@ -1244,14 +1303,90 @@ dialog::backdrop {
 	background-color: var(--header);
 }
 
-/* Play / pause: round, the largest control. */
-#player #play {
+/* Previous and next around play / pause, drawn in CSS: the glyphs of the
+   fonts differ from one system to the other. The button's text (▶ or ⏸)
+   stays, for screen readers, hidden by its size. */
+#transport {
 	flex: none;
-	width: 2.6rem;
-	height: 2.6rem;
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+#player #play,
+#player .step {
+	display: grid;
+	place-items: center;
 	padding: 0;
+	font-size: 0;
+}
+
+#player .step {
+	width: 30px;
+	height: 30px;
 	border-radius: 50%;
-	font-size: 1.1rem;
+	background: none;
+	color: color-mix(in srgb, var(--fg) 70%, var(--header));
+}
+
+#player .step:hover:enabled {
+	background: var(--button-hover);
+	color: var(--fg);
+}
+
+/* A bar and a triangle pointing away from it. */
+#player .step::before {
+	content: "";
+	width: 7px;
+	height: 9px;
+	background: currentColor;
+	clip-path: polygon(0 0, 2px 0, 2px 40%, 100% 0, 100% 100%, 2px 60%, 2px 100%, 0 100%);
+}
+
+#player #next::before {
+	transform: scaleX(-1);
+}
+
+#player #play {
+	position: relative;
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	background: var(--wave);
+	color: var(--bg);
+}
+
+/* Nothing selected, nothing to play. */
+#player #play:disabled {
+	background: var(--button);
+	color: var(--muted);
+	opacity: 1;
+}
+
+#player #play:hover:enabled {
+	background: color-mix(in oklab, var(--wave) 75%, var(--fg));
+}
+
+#player #play::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 12px;
+	height: 14px;
+	background: currentColor;
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* Two bars while a sound plays. */
+#player #play.playing::before {
+	width: 4px;
+	border-left: 4px solid currentColor;
+	border-right: 4px solid currentColor;
+	background: none;
+	clip-path: none;
+	box-sizing: content-box;
 }
 
 #now {
@@ -1261,7 +1396,7 @@ dialog::backdrop {
 }
 
 #now-name {
-	font-weight: 600;
+	font-weight: 500;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1269,7 +1404,7 @@ dialog::backdrop {
 
 #now-details {
 	color: var(--muted);
-	font-size: 0.85em;
+	font: 11px var(--font-mono);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1362,12 +1497,36 @@ dialog::backdrop {
 	white-space: nowrap;
 }
 
+/* The waveform, and under it the time played and the sample's length. */
+#wave-column {
+	flex: 1;
+	align-self: stretch;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+/* Nothing selected: no time to write. Hidden rather than taken out, so that
+   the bar keeps its height. */
+#player.empty #wave-ruler,
+#player.empty #wave-times {
+	visibility: hidden;
+}
+
+#wave-times {
+	display: flex;
+	justify-content: space-between;
+	color: var(--muted);
+	font: 11px var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
 /* As high as the playback bar, whatever its width. */
 #wave-box {
 	--ruler: 1rem;
 	flex: 1;
-	align-self: stretch;
-	min-width: 0;
+	min-height: 0;
 	position: relative;
 	/* Zoomed in, the marks, the region and the playhead out of the part
 	   shown are placed past its edges. */
@@ -1377,7 +1536,8 @@ dialog::backdrop {
 /* Out of the flow: a canvas in it would take the height of its bitmap
    scaled to its width (its `height` attribute times the ratio), and
    `drawWaveform`, sizing the bitmap after it, would grow it at each draw. */
-#wave {
+#wave,
+#wave-played {
 	position: absolute;
 	inset: var(--ruler) 0 0;
 	display: block;
@@ -1389,6 +1549,12 @@ dialog::backdrop {
 /* The regions the sound's attacks cut the waveform into (`drawRegions`): a
    dashed line before each attack, over the waveform, and the region chosen
    lit under it. */
+/* The part played, over the waveform, cut at the playhead: the clicks go
+   through to the waveform under it. */
+#wave-played {
+	pointer-events: none;
+}
+
 #wave-marks,
 #wave-region {
 	position: absolute;
@@ -1690,11 +1856,11 @@ td.wave svg {
 }
 
 td.wave .mini {
-	fill: light-dark(#c3c4bd, #43464d);
+	fill: var(--wave-rest);
 }
 
 tbody tr.selected td.wave .mini {
-	fill: light-dark(#9fa199, #5a5e66);
+	fill: light-dark(#9fa199, #6a6e75);
 }
 
 td.wave .played {

@@ -1,5 +1,6 @@
 // Regions: the sound's attacks cut its waveform into regions. A click plays
-// one alone, once; ← and → the one before or after; Enter the same again;
+// one alone, once; dragged along, several, round with Loop; ← and → the one
+// before or after; Enter the same again;
 // Space and the play button the whole sample.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
@@ -155,6 +156,16 @@ test("pressed and dragged along, the regions next to it are chosen, and play on 
   await page.keyboard.press("Enter");
   expect(await calls(page, "play")).toHaveLength(3);
   expect(await lastPlay(page)).toMatchObject({ start: 0, end: 2 });
+});
+
+test("several regions go round from their start with Loop, switched live", async ({ page }) => {
+  await page.locator("#loop").check();
+  await dragAlong(page, 0.3, [0.6]);
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5, looping: true });
+  // The box switched while they play: told to Rust, the sound goes on.
+  await page.locator("#loop").uncheck();
+  expect(await calls(page, "set_looping")).toEqual([{ looping: false }]);
+  expect(await calls(page, "play")).toHaveLength(1);
 });
 
 test("Shift+click chooses up to the region clicked; ← and → leave from the ends", async ({ page }) => {

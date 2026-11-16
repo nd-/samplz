@@ -103,18 +103,26 @@
   </aside>
   </div>
   <div id="player-resizer" class="row-resizer" title="Drag to change the height of the playback bar and its waveform; double-click for its own height"></div>
-  <section id="player">
-    <button id="play" type="button" title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
+  <section id="player" class="empty">
+    <div id="transport">
+      <button id="previous" class="step" type="button" title="Previous sample (↑)" aria-label="Previous sample"></button>
+      <button id="play" type="button" disabled title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
+      <button id="next" class="step" type="button" title="Next sample (↓)" aria-label="Next sample"></button>
+    </div>
     <div id="now">
       <div id="now-name"></div>
       <div id="now-details"></div>
     </div>
-    <div id="wave-box">
-      <div id="wave-ruler" aria-hidden="true" title="Double-click to show the whole sample again"></div>
-      <div id="wave-region" hidden></div>
-      <canvas id="wave" title="Click a region to play it alone, drag along to choose the ones next to it. ← → the region before or after, Enter plays them again. Dragged out, the regions chosen go to your DAW as a file. The wheel zooms, Shift+wheel moves along"></canvas>
-      <div id="wave-marks" aria-hidden="true"></div>
-      <div id="playhead" hidden></div>
+    <div id="wave-column">
+      <div id="wave-box">
+        <div id="wave-ruler" aria-hidden="true" title="Double-click to show the whole sample again"></div>
+        <div id="wave-region" hidden></div>
+        <canvas id="wave" title="Click a region to play it alone, drag along to choose the ones next to it. ← → the region before or after, Enter plays them again. Dragged out, the regions chosen go to your DAW as a file. The wheel zooms, Shift+wheel moves along"></canvas>
+        <canvas id="wave-played" aria-hidden="true"></canvas>
+        <div id="wave-marks" aria-hidden="true"></div>
+        <div id="playhead" hidden></div>
+      </div>
+      <div id="wave-times"><span id="time-played">0:00.00</span><span id="time-total"></span></div>
     </div>
     <div id="player-controls">
       <div id="pitch-options">
@@ -125,10 +133,10 @@
       </div>
       <div id="player-options">
         <div id="player-switches">
-          <label id="loop-box" title="Play in a loop, this sample and the next ones"><input id="loop" type="checkbox"> Loop</label>
-          <label id="autoplay-box" title="Play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked> Autoplay</label>
+          <label id="loop-box" class="toggle" title="Play in a loop, this sample and the next ones (L)"><input id="loop" type="checkbox">Loop</label>
+          <label id="autoplay-box" class="toggle" title="Autoplay: play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked>Auto</label>
         </div>
-        <label id="volume-box" title="Preview volume">Vol. <input id="volume" type="range" min="0" max="100" value="80"></label>
+        <label id="volume-box" title="Preview volume">Vol <input id="volume" type="range" min="0" max="100" value="80"></label>
       </div>
     </div>
   </section>

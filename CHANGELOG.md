@@ -40,7 +40,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Interface
 
 - A window built with Tauri: the sample list, the collections and tags on the left, an Info panel on the right with the file's own metadata, a playback bar at the bottom.
-- Preview played by samplr itself: the arrow keys browse and play, Space or the play button plays and pauses, Esc stops and selects nothing, L switches the loop without starting the sound again, the waveform cut into regions at the sound's attacks: a click plays one alone, a drag along the waveform several, ← and → the one before or after, Enter the same again; dragged out, the regions chosen go to the DAW or the file manager as a file of their own.
+- Preview played by samplr itself: the arrow keys browse and play, Space or the play button plays and pauses, Esc stops and selects nothing, L switches the loop without starting the sound again, the waveform cut into regions at the sound's attacks: a click plays one alone, once, a drag along the waveform several, looping with Loop, ← and → the one before or after, Enter the same again; dragged out, the regions chosen go to the DAW or the file manager as a file of their own.
 - The time written above the waveform, and the playback bar made higher or lower by dragging its top edge, the waveform with it.
 - The wheel over the waveform zooms on the time under the pointer; sideways or with Shift it moves along the sound; a double-click on the ruler shows the whole sample again.
 - Pitch in semitones and cents and a target tempo, changed one without the other (Signalsmith Stretch) or together as a tape; a volume slider.
@@ -55,6 +55,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - The left column after the new design: All samples, Favorites and Untagged counted, the collections (a "+" to name a new one), the kinds of sound the library holds with their colour and count, and the tags as chips.
 - The list after the new design: a play button and a small waveform on each row, the part played lit; compact or comfortable rows; the columns of the design shown at first, the others a right-click on the header away.
 - The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
+- The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 

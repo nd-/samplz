@@ -1022,7 +1022,11 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 // the player when its position is read past it.
                 let length = end.map(|end| Duration::from_secs_f64((end - start).max(0.0)));
                 let limited = looping::Limited::new(sound.track_position(), length);
+                // Several regions go round from the first one's start.
+                let from =
+                    Duration::from_secs_f64(if end.is_some() { start.max(0.0) } else { 0.0 });
                 let tracked = looping::Looping::new(limited, Arc::clone(&looping))
+                    .starting_at(from)
                     .periodic_access(Duration::from_millis(20), move |source| {
                         *shared.lock().unwrap() = source.inner().inner().get_pos()
                     });

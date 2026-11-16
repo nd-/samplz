@@ -13,11 +13,23 @@ use rodio::source::SeekError;
 pub struct Looping<S> {
     input: S,
     switch: Arc<AtomicBool>,
+    /// Where each round starts again: the start of the sound, or of the
+    /// regions played.
+    from: Duration,
 }
 
 impl<S: Source> Looping<S> {
     pub fn new(input: S, switch: Arc<AtomicBool>) -> Self {
-        Looping { input, switch }
+        Looping {
+            input,
+            switch,
+            from: Duration::ZERO,
+        }
+    }
+
+    pub fn starting_at(mut self, from: Duration) -> Self {
+        self.from = from;
+        self
     }
 
     pub fn inner(&self) -> &S {
@@ -34,7 +46,7 @@ impl<S: Source> Iterator for Looping<S> {
         }
         // A format that cannot seek ends there, as an empty sound does
         // (looping it would never give a sample back).
-        if !self.switch.load(Ordering::Relaxed) || self.input.try_seek(Duration::ZERO).is_err() {
+        if !self.switch.load(Ordering::Relaxed) || self.input.try_seek(self.from).is_err() {
             return None;
         }
         self.input.next()
@@ -204,6 +216,21 @@ mod tests {
         let mut past = Limited::new(ramp(), Some(Duration::from_secs(5)));
         past.try_seek(Duration::from_millis(800)).unwrap();
         assert_eq!(past.collect::<Vec<f32>>(), [8.0, 9.0]);
+    }
+
+    #[test]
+    fn regions_go_round_from_their_start() {
+        let ramp = SamplesBuffer::new(
+            NonZero::new(1).unwrap(),
+            NonZero::new(10).unwrap(),
+            (0..10).map(|i| i as f32).collect::<Vec<f32>>(),
+        );
+        let mut regions = Limited::new(ramp, Some(Duration::from_millis(300)));
+        regions.try_seek(Duration::from_millis(400)).unwrap();
+        let looping = Looping::new(regions, Arc::new(AtomicBool::new(true)))
+            .starting_at(Duration::from_millis(400));
+        let played: Vec<f32> = looping.take(7).collect();
+        assert_eq!(played, [4.0, 5.0, 6.0, 4.0, 5.0, 6.0, 4.0]);
     }
 
     #[test]

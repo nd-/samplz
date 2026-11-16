@@ -319,9 +319,10 @@ withApp(
   { skip: !ffmpegFound && "ffmpeg is not installed" },
 );
 
-// The colour most drawn on the waveform's canvas, as `#rrggbb`.
+// The colour most drawn on the canvas of the waveform's part played (the
+// accent), as `#rrggbb`.
 const drawnColour = `
-  const canvas = document.getElementById("wave");
+  const canvas = document.getElementById("wave-played");
   const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
   const counts = new Map();
   for (let i = 0; i < pixels.length; i += 4) {

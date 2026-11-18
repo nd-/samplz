@@ -58,6 +58,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
 - The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches.
 - A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the open collection and the search's words, each taken out by its ×, all by Clear.
+- Settings in tabs (Display, Colours, Options, Shortcuts), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - F makes the selection favorites, as Ctrl+D; adding samples to a collection, or taking them out, is told for a moment above the playback bar.
 - The window's size, the theme, the columns and the playback settings remembered between launches.

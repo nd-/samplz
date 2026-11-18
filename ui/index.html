@@ -250,44 +250,52 @@
       <h2>Settings</h2>
       <form method="dialog"><button class="close" title="Close (Esc)" aria-label="Close">×</button></form>
     </div>
-    <section>
-      <h3>Appearance</h3>
-      <div class="setting">
-        <label for="theme">Theme</label>
-        <select id="theme">
-          <option value="system">System: light or dark as set on the computer</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+    <div id="settings-body">
+      <div id="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings">
+        <button type="button" role="tab" id="tab-display" aria-controls="panel-display">Display</button>
+        <button type="button" role="tab" id="tab-colours" aria-controls="panel-colours">Colours</button>
+        <button type="button" role="tab" id="tab-options" aria-controls="panel-options">Options</button>
+        <button type="button" role="tab" id="tab-shortcuts" aria-controls="panel-shortcuts">Shortcuts</button>
       </div>
-      <div class="setting">
-        <span id="accent-label">Accent</span>
-        <div id="accent" role="radiogroup" aria-labelledby="accent-label"></div>
-        <input id="accent-hue" type="range" min="0" max="359" step="1" title="Any other hue" aria-label="Accent hue">
-      </div>
-      <div class="setting">
-        <label for="density">Rows</label>
-        <select id="density">
-          <option value="compact">Compact</option>
-          <option value="comfortable">Comfortable</option>
-        </select>
-      </div>
-    </section>
-    <section>
-      <h3>Confirmations</h3>
-      <label class="check"><input id="ask-before-deleting" type="checkbox"> Ask before deleting a collection, removing a folder or deleting a colour</label>
-      <p class="hint">Taking samples out of a collection is never asked: only the links go.</p>
-    </section>
-    <section>
-      <h3>Colour palette</h3>
-      <p class="hint">For tags and collections: right-click on one to give it a colour.</p>
-      <ul id="color-list"></ul>
-      <button id="add-color" type="button">+ Add colour</button>
-    </section>
-    <section>
-      <h3>Keyboard shortcuts</h3>
-      <dl id="shortcuts"></dl>
-    </section>
+      <section id="panel-display" role="tabpanel" aria-labelledby="tab-display">
+        <div class="setting">
+          <label for="theme">Theme</label>
+          <select id="theme">
+            <option value="system">System: light or dark as set on the computer</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+        <div class="setting">
+          <span id="accent-label">Accent</span>
+          <div id="accent" role="radiogroup" aria-labelledby="accent-label"></div>
+          <input id="accent-hue" type="range" min="0" max="359" step="1" title="Any other hue" aria-label="Accent hue">
+        </div>
+        <div class="setting">
+          <label for="density">Rows</label>
+          <select id="density">
+            <option value="compact">Compact</option>
+            <option value="comfortable">Comfortable</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label for="scale">Scale</label>
+          <select id="scale" title="The size of the whole interface"></select>
+        </div>
+      </section>
+      <section id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden>
+        <p class="hint">For tags and collections: right-click on one to give it a colour.</p>
+        <ul id="color-list"></ul>
+        <button id="add-color" type="button">+ Add colour</button>
+      </section>
+      <section id="panel-options" role="tabpanel" aria-labelledby="tab-options" hidden>
+        <label class="check"><input id="ask-before-deleting" type="checkbox"> Ask before deleting a collection, removing a folder or deleting a colour</label>
+        <p class="hint">Taking samples out of a collection is never asked: only the links go.</p>
+      </section>
+      <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" hidden>
+        <dl id="shortcuts"></dl>
+      </section>
+    </div>
   </dialog>
   <div id="context-menu" role="menu" hidden></div>
   <script src="base.js"></script>

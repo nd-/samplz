@@ -26,6 +26,7 @@ test("the tooltips name the Mac's keys", async ({ page }) => {
 
 test("the Settings list the shortcuts with the Mac's keys", async ({ page }) => {
   await page.locator("#show-settings").click();
+  await page.locator("#tab-shortcuts").click();
   const shortcuts = page.locator("#shortcuts");
   await expect(shortcuts.locator("kbd", { hasText: "⌘T" })).toHaveCount(1);
   await expect(shortcuts.locator("kbd", { hasText: "⌘click" })).toHaveCount(1);

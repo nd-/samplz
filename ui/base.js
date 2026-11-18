@@ -67,6 +67,17 @@ async function confirmAction(message, title) {
 // counts: selecting text in a box and releasing the mouse outside must not
 // close it. The backdrop belongs to the <dialog> itself, as do its own
 // margins, hence the position check.
+// Opens a window. Its × takes the focus, being its first control, so that
+// the keyboard starts inside the window; but it is not outlined for that:
+// only once the focus has left it and come back with the keys.
+function openDialog(dialog) {
+  dialog.showModal();
+  const focused = document.activeElement;
+  if (!focused?.matches("dialog .close")) return;
+  focused.classList.add("opened");
+  focused.addEventListener("blur", () => focused.classList.remove("opened"), { once: true });
+}
+
 function closeOnPressOutside(dialog) {
   dialog.addEventListener("mousedown", (event) => {
     if (event.target !== dialog) return;

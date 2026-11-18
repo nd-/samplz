@@ -140,6 +140,24 @@
 	box-sizing: border-box;
 }
 
+/* The focus shows only where the keyboard needs it (`:focus-visible`: a
+   text box always, a button only when reached with the keys), as a line in
+   the accent; nothing else changes on focus. */
+:focus {
+	outline: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--wave);
+	outline-offset: 1px;
+}
+
+/* A window just opened: its × has the focus without showing it (see
+   `openDialog`). */
+.close.opened:focus-visible {
+	outline: none;
+}
+
 body {
 	margin: 0;
 	font-size: 13px;
@@ -217,11 +235,6 @@ header {
 	font: inherit;
 }
 
-#search:focus {
-	outline: none;
-	border-color: var(--wave);
-}
-
 /* The key that goes to the search box, as a hint at its right end. */
 #search-box kbd {
 	position: absolute;
@@ -236,7 +249,7 @@ header {
 	pointer-events: none;
 }
 
-#search:focus + kbd {
+#search:focus-visible + kbd {
 	display: none;
 }
 
@@ -428,8 +441,20 @@ td.distance.reference {
 /* The windows stand apart from the page behind: a light veil over it, and
    a border drawn from the text's colour, light on the dark themes and still
    seen on the light ones (`--border` was lost against the background). */
-#folders, #settings, #convert, #found-folders {
+/* The Folders window as wide as the window allows: its paths are long. */
+#folders {
+	width: min(70rem, 90vw);
+}
+
+#settings {
+	width: min(46rem, 90vw);
+}
+
+#convert, #found-folders {
 	width: min(40rem, 90vw);
+}
+
+#folders, #settings, #convert, #found-folders {
 	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
 	border-radius: 6px;
 	background: var(--surface);
@@ -586,12 +611,6 @@ dialog::backdrop {
 
 #inspect-name:hover {
 	border-color: var(--border);
-}
-
-#inspect-name:focus {
-	outline: none;
-	border-color: color-mix(in srgb, var(--fg) 25%, var(--border));
-	background: var(--field);
 }
 
 #inspect-count {
@@ -1043,11 +1062,6 @@ dialog::backdrop {
 	background: var(--field);
 	color: var(--fg);
 	font: inherit;
-}
-
-#new-collection input:focus {
-	outline: none;
-	border-color: var(--wave);
 }
 
 /* Tags: chips going to the next line, combined in the search. */
@@ -1645,15 +1659,14 @@ dialog::backdrop {
 	font: 12px var(--font);
 }
 
-#new-tags:focus {
-	outline: none;
-	border-color: var(--wave);
-}
-
 /* Scrolls both ways: sideways when the columns are wider than the list. */
 main {
 	flex: 1;
 	overflow: auto;
+}
+
+/* The list takes the focus to get the keys, with nothing to show for it. */
+main:focus-visible {
 	outline: none;
 }
 
@@ -2312,36 +2325,74 @@ footer {
 	color: var(--fg);
 }
 
-/* Settings: one section per subject, separated by a line, each titled
-   like the Collections column. A long palette scrolls inside the window. */
+/* Settings: tabs down the left side, one panel shown at a time. The window
+   keeps one height whatever the tab, a long panel (the palette, the
+   shortcuts) scrolling inside it. */
 #settings {
-	max-height: 85vh;
-	overflow-y: auto;
 	padding: var(--space-8);
 }
 
-#settings section {
+#settings[open] {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-4);
-	padding: var(--space-12) 0;
-	border-top: 1px solid var(--border);
+	height: min(32rem, 85vh);
 }
 
 #settings .dialog-head {
 	padding-bottom: var(--space-6);
+	border-bottom: 1px solid var(--border);
 }
 
-#settings section:last-child {
-	padding-bottom: 0;
+#settings-body {
+	flex: 1;
+	display: flex;
+	min-height: 0;
 }
 
-#settings h3 {
-	margin: 0 0 var(--space-4);
-	font-size: 0.9rem;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
+#settings-tabs {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	width: 9rem;
+	padding: var(--space-8) var(--space-8) 0 0;
+	border-right: 1px solid var(--border);
+}
+
+#settings-tabs button {
+	height: 28px;
+	padding: 0 var(--space-6);
+	border: none;
+	border-radius: 5px;
+	background: none;
 	color: var(--muted);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+#settings-tabs button:hover {
+	color: var(--fg);
+}
+
+#settings-tabs button[aria-selected="true"] {
+	background: var(--selected);
+	color: var(--fg);
+}
+
+#settings section {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-6);
+	min-width: 0;
+	padding: var(--space-8) 0 0 var(--space-12);
+	overflow-y: auto;
+}
+
+/* `display: flex` would otherwise win over the `hidden` attribute. */
+#settings section[hidden] {
+	display: none;
 }
 
 #settings .hint {

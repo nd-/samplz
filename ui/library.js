@@ -217,7 +217,7 @@ async function offerSampleFolders(again = false) {
     }),
   );
   foundDialog.returnValue = "";
-  foundDialog.showModal();
+  openDialog(foundDialog);
   const answer = await new Promise((resolve) =>
     foundDialog.addEventListener("close", () => resolve(foundDialog.returnValue), { once: true }),
   );
@@ -298,7 +298,7 @@ async function showFolders() {
   folderList.replaceChildren(...items);
   if (!foldersDialog.open) {
     foldersStatus.textContent = "";
-    foldersDialog.showModal();
+    openDialog(foldersDialog);
   }
 }
 

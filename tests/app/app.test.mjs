@@ -351,6 +351,28 @@ withApp("the waveform is drawn in the theme's colour", async (app) => {
   assert.equal(await app.run(drawnColour), "#a86a00");
 });
 
+withApp("the scale zooms the web view, kept at the next launch; an accent colours the waveform", async (app) => {
+  const zoom = "return Math.round((window.outerWidth / window.innerWidth) * 100)";
+  const natural = await app.run(zoom);
+  const ratio = await app.run("return window.devicePixelRatio");
+  await app.run('const s = document.getElementById("scale"); s.value = "150"; s.dispatchEvent(new Event("change"));');
+  await app.waitFor(zoom, Math.round(natural * 1.5));
+  assert.equal(await app.run('return document.getElementById("error-box").hidden'), true);
+  // The zoom is in the pixel ratio too: a drop's position, in physical
+  // pixels, divided by it, is still where the page has its elements.
+  assert.equal(await app.run("return window.devicePixelRatio"), ratio * 1.5);
+
+  await app.restart();
+  await app.waitFor(zoom, Math.round(natural * 1.5));
+  assert.equal(await app.run('return document.getElementById("scale").value'), "150");
+
+  // An accent is written `oklch(…)`, which the canvas gets as `#rrggbb`.
+  const accent = await app.run('setAccent(255); return cssColor("--wave")');
+  assert.match(accent, /^#[0-9a-f]{6}$/);
+  const [red, , blue] = [1, 3, 5].map((at) => parseInt(accent.slice(at, at + 2), 16));
+  assert.ok(blue > red, `a blue accent: ${accent}`);
+});
+
 withApp("the app's choices are found again at the next launch", async (app) => {
   await app.run(
     'const theme = document.getElementById("theme"); theme.value = "dark"; theme.dispatchEvent(new Event("change"));',

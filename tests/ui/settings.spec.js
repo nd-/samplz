@@ -8,9 +8,11 @@ const settings = (page) => page.locator("#settings");
 const colors = (page) => page.locator("#color-list li");
 const colorName = (page, index) => colors(page).nth(index).locator('input[type="text"]');
 
-async function openSettings(page) {
+// Opened on its first tab, Display, or on another one.
+async function openSettings(page, tab = "display") {
   await page.locator("#show-settings").click();
   await expect(settings(page)).toBeVisible();
+  if (tab !== null) await page.locator(`#tab-${tab}`).click();
 }
 
 const asked = (page) => page.evaluate(() => window.__asked);
@@ -25,7 +27,7 @@ test("closed by its ×, by Esc, by a press outside, not by one inside", async ({
   await expect(settings(page)).toBeHidden();
 
   await openSettings(page);
-  await settings(page).locator("h3").first().click();
+  await settings(page).locator("#settings-tabs").click({ position: { x: 5, y: 150 } });
   await expect(settings(page)).toBeVisible();
   await page.mouse.click(5, 5);
   await expect(settings(page)).toBeHidden();
@@ -91,6 +93,57 @@ test("an accent chosen colours the page at once and at the next start", async ({
   expect(await page.evaluate(() => localStorage.getItem("accent"))).toBeNull();
 });
 
+test("the × has the focus when the window opens, outlined only once reached with the keys", async ({ page }) => {
+  await openSettings(page, null);
+  const close = settings(page).locator(".close");
+  const outline = () => close.evaluate((button) => getComputedStyle(button).outlineStyle);
+  await expect(close).toBeFocused();
+  expect(await outline()).toBe("none");
+  await page.keyboard.press("Tab");
+  await expect(close).not.toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+  expect(await outline()).toBe("solid");
+});
+
+test("the tabs show one panel at a time, and ↑ ↓ move between them", async ({ page }) => {
+  await openSettings(page);
+  await expect(page.locator("#panel-display")).toBeVisible();
+  await expect(page.locator("#panel-colours")).toBeHidden();
+  await page.locator("#tab-colours").click();
+  await expect(page.locator("#tab-colours")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#panel-colours")).toBeVisible();
+  await expect(page.locator("#panel-display")).toBeHidden();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#tab-options")).toBeFocused();
+  await expect(page.locator("#panel-options")).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#panel-display")).toBeVisible();
+  // The list behind does not move.
+  expect(await calls(page, "play")).toHaveLength(0);
+});
+
+test("the interface's scale is the web view's zoom, kept for the next start", async ({ page }) => {
+  const zooms = () => page.evaluate(() => window.__zooms);
+  expect(await zooms()).toEqual([]);
+  await openSettings(page);
+  await expect(page.locator("#scale")).toHaveValue("100");
+  await page.locator("#scale").selectOption("125");
+  expect(await zooms()).toEqual([1.25]);
+
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  expect(await zooms()).toEqual([1.25]);
+  await openSettings(page);
+  await expect(page.locator("#scale")).toHaveValue("125");
+  // Back to 100 %: nothing kept.
+  await page.locator("#scale").selectOption("100");
+  expect(await zooms()).toEqual([1.25, 1]);
+  expect(await page.evaluate(() => localStorage.getItem("scale"))).toBeNull();
+});
+
 test("a theme remembered that no longer exists falls back to System", async ({ page }) => {
   // One of the six palettes of an older samplr.
   await page.evaluate(() => localStorage.setItem("theme", "dub-dark"));
@@ -101,7 +154,7 @@ test("a theme remembered that no longer exists falls back to System", async ({ p
 });
 
 test("with confirmations off, a collection is deleted without asking", async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, "options");
   const ask = page.locator("#ask-before-deleting");
   await expect(ask).toBeChecked();
   await ask.uncheck();
@@ -116,12 +169,12 @@ test("with confirmations off, a collection is deleted without asking", async ({ 
 
   await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
-  await openSettings(page);
+  await openSettings(page, "options");
   await expect(page.locator("#ask-before-deleting")).not.toBeChecked();
 });
 
 test("a new colour, named automatically, opens ready to be renamed", async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, "colours");
   await expect(colors(page)).toHaveCount(2);
   await page.locator("#add-color").click();
   await expect(colors(page)).toHaveCount(3);
@@ -139,7 +192,7 @@ test("a new colour, named automatically, opens ready to be renamed", async ({ pa
 });
 
 test("a name is read only until ✎, and Esc puts it back", async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, "colours");
   const first = colorName(page, 0);
   await expect(first).toHaveAttribute("readonly");
   await colors(page).nth(0).locator("button", { hasText: "✎" }).click();
@@ -152,7 +205,7 @@ test("a name is read only until ✎, and Esc puts it back", async ({ page }) => 
 });
 
 test("an automatic name follows its colour, a name typed by hand stays", async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, "colours");
   await colors(page).nth(1).locator('input[type="color"]').fill("#30a46c");
   await expect.poll(async () => (await calls(page, "update_color")).at(-1)?.name).toBe("Green");
 
@@ -176,7 +229,7 @@ test("deleting a colour says what uses it, and can be declined", async ({ page }
   await page.locator("#context-menu button", { hasText: "Red" }).click();
   await expect(row(page, 0).locator("td.tags .chip")).toHaveText("punchy");
 
-  await openSettings(page);
+  await openSettings(page, "colours");
   await page.evaluate(() => {
     window.__answer = false;
   });
@@ -210,7 +263,7 @@ test("a collection coloured from its right-click menu", async ({ page }) => {
 });
 
 test("the shortcuts are listed with Linux keys here", async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, "shortcuts");
   const shortcuts = page.locator("#shortcuts");
   await expect(shortcuts).toContainText("Ctrl+T");
   await expect(shortcuts).not.toContainText("⌘");

@@ -219,6 +219,7 @@ test.describe("a change on disk while another box is open", () => {
 
   test("a colour name being edited keeps its text, and Enter saves it", async ({ page }) => {
     await page.locator("#show-settings").click();
+    await page.locator("#tab-colours").click();
     const first = page.locator("#color-list li").nth(0);
     await first.locator("button", { hasText: "✎" }).click();
     const box = first.locator('input[type="text"]');
@@ -239,6 +240,7 @@ test.describe("a change on disk while another box is open", () => {
 
   test("a colour name: Esc after a change on disk puts the old one back", async ({ page }) => {
     await page.locator("#show-settings").click();
+    await page.locator("#tab-colours").click();
     const first = page.locator("#color-list li").nth(0);
     await first.locator("button", { hasText: "✎" }).click();
     const box = first.locator('input[type="text"]');

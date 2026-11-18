@@ -521,6 +521,7 @@
     },
   };
   window.__problems = [];
+  window.__zooms = [];
   window.__delay = () => 0;
 
   const listeners = new Map();
@@ -578,6 +579,10 @@
     },
     webview: {
       getCurrentWebview: () => ({
+        // The interface's scale: what the page asked for, in `__zooms`.
+        setZoom: async (factor) => {
+          window.__zooms.push(factor);
+        },
         onDragDropEvent: async (handler) => {
           dragDrop = handler;
           return () => {};

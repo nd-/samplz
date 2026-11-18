@@ -383,7 +383,7 @@ function openConvert() {
   document.getElementById("convert-title").textContent = `Convert ${what}`;
   showConvertFields();
   convertDialog.returnValue = "";
-  convertDialog.showModal();
+  openDialog(convertDialog);
   convertFields.format.focus();
 }
 

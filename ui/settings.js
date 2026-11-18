@@ -335,7 +335,60 @@ askCheckbox.addEventListener("change", () => {
 closeOnPressOutside(settingsDialog);
 closeOnPressOutside(foldersDialog);
 
+// The tabs down the window's left side: one panel shown at a time; ↑ and ↓
+// move from a tab to the next, as in any list of tabs.
+const settingsTabs = [...document.querySelectorAll("#settings-tabs [role=tab]")];
+
+function showSettingsTab(tab) {
+  for (const each of settingsTabs) {
+    const shown = each === tab;
+    each.setAttribute("aria-selected", String(shown));
+    each.tabIndex = shown ? 0 : -1;
+    document.getElementById(each.getAttribute("aria-controls")).hidden = !shown;
+  }
+}
+
+for (const [index, tab] of settingsTabs.entries()) {
+  tab.addEventListener("click", () => showSettingsTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    const next = settingsTabs[(index + step + settingsTabs.length) % settingsTabs.length];
+    showSettingsTab(next);
+    next.focus();
+    event.preventDefault();
+  });
+}
+showSettingsTab(settingsTabs[0]);
+
+// The size of the whole interface, 50 to 200 %: the web view's own zoom
+// (Tauri's `setZoom`), as a browser's, so that the page's measures in
+// pixels still hold. Kept on this computer, applied at startup.
+const scaleSelect = document.getElementById("scale");
+const scales = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
+for (const percent of scales) scaleSelect.append(new Option(`${percent} %`, percent));
+
+async function setScale(percent) {
+  scaleSelect.value = percent;
+  try {
+    await window.__TAURI__.webview.getCurrentWebview().setZoom(percent / 100);
+  } catch (error) {
+    showError(`The interface could not be scaled: ${error}`);
+  }
+}
+
+scaleSelect.addEventListener("change", () => {
+  const percent = Number(scaleSelect.value);
+  store("scale", percent === 100 ? null : percent);
+  setScale(percent);
+});
+{
+  const kept = Number(stored("scale"));
+  if (scales.includes(kept) && kept !== 100) setScale(kept);
+  else scaleSelect.value = 100;
+}
+
 document.getElementById("show-settings").addEventListener("click", () => {
   renderSettings();
-  settingsDialog.showModal();
+  openDialog(settingsDialog);
 });

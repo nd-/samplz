@@ -51,7 +51,7 @@ samplr is a desktop sample manager for Linux and macOS. It finds a sound again, 
 
 ### The Folders window
 
-- Lists the scanned folders, each with its number of samples, and "(not found)" when a folder is missing from the disk.
+- As wide as the window allows, so that long paths can be read. It lists the scanned folders, each with its number of samples, and "(not found)" when a folder is missing from the disk.
 - **Switch a folder off** with its box: its samples leave every list and search, but the folder is still followed. Tick it again and they are back at once, with nothing scanned again.
 - **Remove a folder:** its samples leave the library but keep their tags, which come back if the folder is scanned again. The audio files are never touched.
 
@@ -290,10 +290,11 @@ samplr never moves, renames or deletes a file unless you ask for it.
 
   Fold it with Ctrl+I. Fold the left column with Ctrl+B, or drag its edge to widen it.
 - **Themes:** light, dark, or System, which follows the computer. Contrast is checked against WCAG.
+- **Scale:** the whole interface from 50 % to 200 % (Settings), for a small or a very dense screen.
 - **Accent colour:** amber by default, or one of eight colours, or any hue with a slider (Settings). Only the hue changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, accent colour, row density, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
+- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
 
 ## Keyboard shortcuts
 

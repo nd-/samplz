@@ -4,6 +4,12 @@
 try {
   const theme = localStorage.getItem("theme");
   if (theme && theme !== "system") document.documentElement.dataset.theme = theme;
+  // The accent's hue, when not the default amber.
+  const accent = localStorage.getItem("accent");
+  if (accent !== null && Number.isFinite(Number(accent))) {
+    document.documentElement.dataset.accent = accent;
+    document.documentElement.style.setProperty("--accent-hue", accent);
+  }
   // The list's rows, compact (the default) or comfortable.
   if (localStorage.getItem("density") === "comfortable") {
     document.documentElement.dataset.density = "comfortable";

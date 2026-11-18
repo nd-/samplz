@@ -64,6 +64,33 @@ test("/ goes to the search box, its text selected; typed in a box, it is a slash
   await expect(page.locator("#search")).toHaveValue("kick/");
 });
 
+test("an accent chosen colours the page at once and at the next start", async ({ page }) => {
+  const accent = () => page.evaluate(() => cssColor("--wave"));
+  const amber = await accent();
+  await openSettings(page);
+  await page.locator("#accent button[title=Blue]").click();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "255");
+  await expect(page.locator("#accent button[title=Blue]")).toHaveAttribute("aria-checked", "true");
+  const blue = await accent();
+  expect(blue).toMatch(/^#[0-9a-f]{6}$/);
+  expect(blue).not.toBe(amber);
+
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  expect(await accent()).toBe(blue);
+  await openSettings(page);
+  await expect(page.locator("#accent-hue")).toHaveValue("255");
+
+  // Any other hue with the slider; Amber gives the default back.
+  await page.locator("#accent-hue").fill("120");
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "120");
+  await expect(page.locator("#accent button[aria-checked=true]")).toHaveCount(0);
+  await page.locator("#accent button[title=Amber]").click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-accent");
+  expect(await accent()).toBe(amber);
+  expect(await page.evaluate(() => localStorage.getItem("accent"))).toBeNull();
+});
+
 test("a theme remembered that no longer exists falls back to System", async ({ page }) => {
   // One of the six palettes of an older samplr.
   await page.evaluate(() => localStorage.setItem("theme", "dub-dark"));

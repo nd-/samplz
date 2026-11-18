@@ -251,6 +251,68 @@ themeSelect.addEventListener("change", () => {
   drawWaveform();
 });
 
+// The accent: the default amber, or a hue of the colour wheel, from which
+// the stylesheet makes a light and a dark colour of the same lightness as
+// the amber's, so that the contrast holds whatever the hue. `data-accent`
+// and `--accent-hue` on <html>, applied at startup by theme.js.
+const accentHues = [
+  ["Amber", null],
+  ["Orange", 50],
+  ["Red", 25],
+  ["Pink", 350],
+  ["Purple", 300],
+  ["Blue", 255],
+  ["Teal", 195],
+  ["Green", 145],
+];
+const accentBox = document.getElementById("accent");
+const accentSlider = document.getElementById("accent-hue");
+const defaultAccentHue = 75;
+
+function currentAccent() {
+  const hue = document.documentElement.dataset.accent;
+  return hue === undefined ? null : Number(hue);
+}
+
+function renderAccent() {
+  const current = currentAccent();
+  accentSlider.value = current ?? defaultAccentHue;
+  for (const swatch of accentBox.children) {
+    const hue = swatch.dataset.hue === "" ? null : Number(swatch.dataset.hue);
+    swatch.setAttribute("aria-checked", String(hue === current));
+  }
+}
+
+// `null`: the default amber.
+function setAccent(hue) {
+  const root = document.documentElement;
+  if (hue === null) {
+    delete root.dataset.accent;
+    root.style.removeProperty("--accent-hue");
+  } else {
+    root.dataset.accent = hue;
+    root.style.setProperty("--accent-hue", hue);
+  }
+  store("accent", hue);
+  renderAccent();
+  // The waveform is drawn in the accent colour.
+  drawWaveform();
+}
+
+for (const [name, hue] of accentHues) {
+  const swatch = document.createElement("button");
+  swatch.type = "button";
+  swatch.setAttribute("role", "radio");
+  swatch.title = name;
+  swatch.setAttribute("aria-label", name);
+  swatch.dataset.hue = hue ?? "";
+  if (hue !== null) swatch.style.setProperty("--hue", hue);
+  swatch.addEventListener("click", () => setAccent(hue));
+  accentBox.append(swatch);
+}
+accentSlider.addEventListener("input", () => setAccent(Number(accentSlider.value)));
+renderAccent();
+
 // The list's rows: compact (30 px) or comfortable (40 px). The virtual list
 // measures a row again, and draws them at the new height.
 const densitySelect = document.getElementById("density");

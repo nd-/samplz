@@ -279,9 +279,10 @@ samplr never moves, renames or deletes a file unless you ask for it.
 
   Fold it with Ctrl+I. Fold the left column with Ctrl+B, or drag its edge to widen it.
 - **Themes:** light, dark, or System, which follows the computer. Contrast is checked against WCAG.
+- **Accent colour:** amber by default, or one of eight colours, or any hue with a slider (Settings). Only the hue changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, row density, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
+- **Remembered between launches:** window size and position, theme, accent colour, row density, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
 
 ## Keyboard shortcuts
 

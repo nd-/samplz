@@ -4,6 +4,10 @@
 // A colour variable of the theme as `#rrggbb`. The stylesheet may write it
 // `light-dark(…)` (the System theme) or `color-mix(…)`, which a canvas does
 // not read: it then drew in black. The browser resolves it on an element.
+const colorPixel = document.createElement("canvas");
+colorPixel.width = 1;
+colorPixel.height = 1;
+
 function cssColor(name) {
   const probe = document.createElement("span");
   probe.style.color = `var(${name})`;
@@ -11,8 +15,19 @@ function cssColor(name) {
   const computed = getComputedStyle(probe).color;
   probe.remove();
   // "rgb(196, 122, 8)", or "color(srgb 0.77 0.48 0.03)" for a mixed colour.
-  const scale = computed.startsWith("color(") ? 255 : 1;
-  const channels = computed.match(/[\d.]+/g).slice(0, 3).map((c) => Math.round(Number(c) * scale));
+  let channels;
+  if (computed.startsWith("rgb") || computed.startsWith("color(srgb")) {
+    const scale = computed.startsWith("color(") ? 255 : 1;
+    channels = computed.match(/[\d.]+/g).slice(0, 3).map((c) => Math.round(Number(c) * scale));
+  } else {
+    // Any other notation ("oklch(…)", an accent chosen in Settings): painted
+    // on a pixel, and read back.
+    const context = colorPixel.getContext("2d", { willReadFrequently: true });
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = computed;
+    context.fillRect(0, 0, 1, 1);
+    channels = [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }
   return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 

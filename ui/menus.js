@@ -118,6 +118,7 @@ async function openContextMenu(x, y) {
   // longer find them, hence the explicit wording.
   items.push(document.createElement("hr"));
   items.push(menuButton(isMac ? "Show in Finder" : "Show in file manager", revealChosen));
+  items.push(menuButton(chosenPaths().length === 1 ? "Copy path" : "Copy paths", copyChosenPaths));
   if (chosenPaths().length === 1) items.push(renameButton());
   items.push(menuButton("Move file(s) to folder…", moveChosen));
   items.push(menuButton("Export file(s) to…", () => exportPaths("the selection", chosenPaths())));
@@ -300,6 +301,34 @@ async function revealChosen() {
     await invoke("reveal", { paths: chosenPaths() });
   } catch (error) {
     showError(error);
+  }
+}
+
+// The selected samples' paths to the clipboard, one per line.
+async function copyChosenPaths() {
+  const paths = chosenPaths();
+  try {
+    await copyText(paths.join("\n"));
+    showToast(paths.length === 1 ? "Path copied" : `${paths.length} paths copied`);
+  } catch (error) {
+    showError(`The clipboard refused the text: ${error}`);
+  }
+}
+
+// The clipboard API first; a web view that refuses it still copies what is
+// selected in a text box.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    const box = document.createElement("textarea");
+    box.value = text;
+    document.body.append(box);
+    box.select();
+    const copied = document.execCommand("copy");
+    box.remove();
+    if (!copied) throw new Error("copy not allowed");
   }
 }
 

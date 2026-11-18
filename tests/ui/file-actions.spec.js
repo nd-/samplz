@@ -188,6 +188,22 @@ test("Show in file manager asks for the selection", async ({ page }) => {
   expect((await calls(page, "reveal")).at(-1).paths).toHaveLength(2);
 });
 
+test("Copy path puts the selection's paths on the clipboard, one per line", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await menuOf(page, MONO);
+  await entry(page, "Copy path").click();
+  await expect(page.locator("#toast")).toHaveText("Path copied");
+  const one = await page.evaluate(() => navigator.clipboard.readText());
+  expect(one).toMatch(/^\/lib\/.+\.wav$/);
+
+  await menuOf(page, MONO, STEREO);
+  await entry(page, "Copy paths").click();
+  await expect(page.locator("#toast")).toHaveText("2 paths copied");
+  const two = await page.evaluate(() => navigator.clipboard.readText());
+  expect(two.split("\n")).toHaveLength(2);
+  expect(two.split("\n")).toContain(one);
+});
+
 test("Detect BPM shows what each method gives, greyed when nothing", async ({ page }) => {
   await menuOf(page, BASS);
   await entry(page, "Detect BPM…").click();

@@ -245,6 +245,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Move to a folder** inside your scanned folders. Tags, collections and favorite follow, even across disks.
 - **Move to the trash**, always confirmed. The file goes to the system's trash and can be put back, but its tags and collections are lost.
 - **Show in Finder** or in the file manager.
+- **Copy path:** the selection's file paths go to the clipboard, one per line.
 - **Export** a collection, a tag or the selection to a folder:
   - files are copied, flat, and the originals stay where they are;
   - nothing is overwritten: a different file with the same name gets a number, an identical one is left;

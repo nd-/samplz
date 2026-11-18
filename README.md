@@ -19,7 +19,7 @@ samplr is for musicians whose sample packs pile up on their disks: it finds a so
 - **Sorted your way.** Tags, favorites, collections gathered by hand, and colours.
 - **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplr, and export a collection's, a tag's or a selection's samples to a folder.
 
-A graphical interface, and a command line (`samplr`) for scripts. Every change is listed in [CHANGELOG.md](CHANGELOG.md).
+A graphical interface, and a command line (`samplr`) for scripts. Every feature is described in [docs/FEATURES.md](docs/FEATURES.md), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation
 

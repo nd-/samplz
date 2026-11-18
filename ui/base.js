@@ -84,6 +84,23 @@ const searchBox = document.getElementById("search");
 const tbody = document.getElementById("samples");
 const status = document.getElementById("status");
 
+// What an action did, said for a moment above the playback bar: the status
+// line keeps it too, where nobody looks.
+const toast = document.getElementById("toast");
+let toastTimer = null;
+
+function showToast(text) {
+  // Above the playback bar, whose height the user changes.
+  const player = document.getElementById("player");
+  toast.style.bottom = `calc(${window.innerHeight - player.getBoundingClientRect().top}px + 2rem)`;
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 2200);
+}
+
 // An error: a red box above the status line, closed by its × or after
 // 10 seconds, so that a refused action is not missed. The status line keeps
 // it too.

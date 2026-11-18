@@ -105,6 +105,7 @@ test("samples taken out with a row's × or with Del", async ({ page }) => {
   await select(page, 0, 3);
   await name(page, 0).click({ button: "right" });
   await menu(page).locator("button", { hasText: "Set" }).click();
+  await expect(page.locator("#toast")).toHaveText("Added 4 samples to set");
   await page.keyboard.press("Escape");
   await item(page, "Set").locator(".name").click();
   await expect(page.locator("#status")).toHaveText("4 sample(s)");
@@ -112,6 +113,7 @@ test("samples taken out with a row's × or with Del", async ({ page }) => {
   // The × takes out its own row only, selected or not.
   await row(page, 3).locator("td.remove button").click();
   await expect(page.locator("#status")).toHaveText("1 sample(s) removed from the collection.");
+  await expect(page.locator("#toast")).toHaveText("Removed 1 sample from set");
   await expect(item(page, "Set").locator(".count")).toHaveText("3");
 
   // Del takes out the selection.

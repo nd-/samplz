@@ -1,4 +1,4 @@
-// Favorites: Ctrl+D on a selection, and the ★ Favorites filter.
+// Favorites: Ctrl+D or F on a selection, and the ★ Favorites filter.
 const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
 
 openFakeLibrary();
@@ -34,6 +34,19 @@ test("Ctrl+D with nothing selected does nothing", async ({ page }) => {
   await page.locator("#list").focus();
   await page.keyboard.press("ControlOrMeta+d");
   expect(await calls(page, "set_favorite")).toHaveLength(0);
+});
+
+test("F does as Ctrl+D, but types an f in a text box", async ({ page }) => {
+  await select(page, 0, 1);
+  await page.keyboard.press("f");
+  for (const index of [0, 1]) await expect(star(page, index)).toHaveText("★");
+  await page.keyboard.press("f");
+  for (const index of [0, 1]) await expect(star(page, index)).toHaveText("☆");
+
+  await page.locator("#search").focus();
+  await page.keyboard.press("f");
+  await expect(page.locator("#search")).toHaveValue("f");
+  expect(await calls(page, "set_favorite")).toHaveLength(2);
 });
 
 test("Favorites in the left column shows the favorites only, counted", async ({ page }) => {

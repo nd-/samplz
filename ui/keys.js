@@ -199,6 +199,13 @@ document.addEventListener("keydown", (event) => {
       // in the new mode and remembers the choice.
       loopBox.click();
       break;
+    case "f":
+    case "F":
+      if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      toggleSelectedFavorites();
+      break;
     case "s":
     case "S":
       if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {

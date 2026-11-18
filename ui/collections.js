@@ -428,6 +428,11 @@ async function addToCollection(collection, paths = chosenPaths()) {
   }
   const unknown = result.unknown > 0 ? ` (${result.unknown} not in the library, left out)` : "";
   status.textContent = `${result.added} sample(s) added to ${collection.name}${unknown}.`;
+  showToast(`Added ${samplesCount(result.added)} to ${collection.name}${unknown}`);
+}
+
+function samplesCount(count) {
+  return `${count} ${count === 1 ? "sample" : "samples"}`;
 }
 
 // Only the links go: the samples stay in the library. No confirmation, as
@@ -443,6 +448,8 @@ async function removeFromCollection(paths = chosenPaths(), collection = currentC
     await loadCollections();
     await refresh({ stopIfGone: false });
     status.textContent = `${removed} sample(s) removed from the collection.`;
+    const name = collections.find((each) => each.id === collection)?.name;
+    showToast(`Removed ${samplesCount(removed)} from ${name ?? "the collection"}`);
   } catch (error) {
     showError(error);
   }

@@ -85,6 +85,11 @@ function buildRow(index) {
   if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
     tr.classList.add("last-reference");
   }
+  // Duplicates: a line under the last of each sound's samples, while they
+  // are listed one sound after the other.
+  if (libraryView === "duplicates" && sortKey === null && index + 1 < samples.length && samples[index + 1].duplicate !== sample.duplicate) {
+    tr.classList.add("group-end");
+  }
   if (sample.path === playingPath) {
     tr.classList.add("playing");
     if (paused) tr.classList.add("paused");

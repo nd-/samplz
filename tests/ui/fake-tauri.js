@@ -26,6 +26,16 @@
   for (let i = 1; i <= 13; i++) names.push(`Loops/Bass ${i} 120BPM Am.wav`);
   for (let i = 1; i <= 13; i++) names.push(`Pads/Pad ${i}.wav`);
 
+  // The same sound under several names: a snare also sold as a pad, and a
+  // pad three times.
+  const sameSounds = {
+    "Drums/Snare 3.wav": "0a",
+    "Pads/Pad 3.wav": "0a",
+    "Pads/Pad 7.wav": "0b",
+    "Pads/Pad 8.wav": "0b",
+    "Pads/Pad 9.wav": "0b",
+  };
+
   const samples = names.map((name, i) => {
     const loop = name.startsWith("Loops/");
     return {
@@ -51,6 +61,7 @@
       rms_db: loop ? -5 - (i % 3) : -11 - (i % 8),
       crest_db: loop ? 4 + (i % 3) : 10 + (i % 8),
       codec: "pcm_s24le",
+      duplicate: sameSounds[name] ?? null,
     };
   });
   const byPath = new Map(samples.map((sample) => [sample.path, sample]));
@@ -251,6 +262,7 @@
         all: all.length,
         favorites: all.filter((sample) => sample.favorite).length,
         untagged: all.filter((sample) => sample.tags.length === 0).length,
+        duplicates: all.filter((sample) => sample.duplicate !== null).length,
         families: [...families],
       };
     },

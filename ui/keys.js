@@ -18,18 +18,37 @@ async function fetchSamples() {
     const found = await invoke("similar", { paths: similarPath.at(-1), ...filters });
     if (request !== searchRequest) return null;
     similarUnmeasured = found.unmeasured;
-    if (libraryView !== "untagged") return found.samples;
-    // The references stay at the head of the list, tagged or not.
+    const keeps = viewFilters[libraryView];
+    if (!keeps) return found.samples;
+    // The references stay at the head of the list, whatever the view.
     const references = similarPath.at(-1);
-    return found.samples.filter((sample) => references.includes(sample.path) || sample.tags.length === 0);
+    return found.samples.filter((sample) => references.includes(sample.path) || keeps(sample));
   }
   const found = await invoke("search", filters);
-  return request === searchRequest ? untaggedOnly(found) : null;
+  return request === searchRequest ? inView(found) : null;
 }
 
-// Untagged open (left column, Library): the samples without a tag.
-function untaggedOnly(found) {
-  return libraryView === "untagged" ? found.filter((sample) => sample.tags.length === 0) : found;
+// The views of the left column's Library the page filters itself: Untagged,
+// the samples without a tag; Duplicates, those that are the same sound as
+// another one (`duplicate`, a key the same sounds share).
+const viewFilters = {
+  untagged: (sample) => sample.tags.length === 0,
+  duplicates: (sample) => sample.duplicate !== null && sample.duplicate !== undefined,
+};
+
+function inView(found) {
+  const keeps = viewFilters[libraryView];
+  if (!keeps) return found;
+  const kept = found.filter(keeps);
+  // The same sounds one under the other, in the order their first one came.
+  if (libraryView === "duplicates") {
+    const first = new Map();
+    kept.forEach((sample, index) => {
+      if (!first.has(sample.duplicate)) first.set(sample.duplicate, index);
+    });
+    kept.sort((a, b) => first.get(a.duplicate) - first.get(b.duplicate));
+  }
+  return kept;
 }
 
 async function search() {

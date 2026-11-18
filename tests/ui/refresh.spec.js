@@ -49,7 +49,7 @@ test("a sound only left out by the search keeps playing", async ({ page }) => {
 });
 
 test("a refresh waits while a tempo is being edited", async ({ page }) => {
-  const cell = row(page, 30).locator("td.bpm");
+  const cell = row(page, 26).locator("td.bpm");
   await cell.dblclick();
   await expect(cell.locator("input")).toBeVisible();
 

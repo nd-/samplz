@@ -81,6 +81,10 @@ pub struct SampleInfo {
     pub crest_db: Option<f64>,
     /// The codec, as symphonia names it ("pcm_s24le", "flac", "mp3"…).
     pub codec: Option<String>,
+    /// The same sound as another sample shown, under another name or in
+    /// another folder: a key those samples share (`db::sound_print`); `None`
+    /// for a sound of its own, and until measured.
+    pub duplicate: Option<String>,
     /// The file's ACID chunk, read with the file (`read_info`) and kept in
     /// the database; not sent to the page.
     #[serde(skip)]
@@ -602,6 +606,7 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         rms_db: None,
         crest_db: None,
         codec,
+        duplicate: None,
         acid: acid::read(path),
     })
 }

@@ -93,7 +93,7 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 17;
+const SCHEMA_VERSION: i64 = 18;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
@@ -294,6 +294,33 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
             "ALTER TABLE waveforms ADD COLUMN attacks BLOB;
              PRAGMA user_version = 17;",
         )?;
+    }
+    if version < 18 {
+        // A print of each sound (see `sound_print`): the samples sharing one
+        // are the same sound under several names. Worked out here for the
+        // waveforms already saved, their peaks being all it needs.
+        db.execute_batch(
+            "ALTER TABLE waveforms ADD COLUMN sound INTEGER;
+             CREATE INDEX waveforms_sound ON waveforms (sound);",
+        )?;
+        let prints: Vec<(i64, i64)> = {
+            let mut saved = db.prepare(
+                "SELECT w.file_id, w.peaks, f.duration_secs
+                 FROM waveforms w JOIN files f ON f.id = w.file_id",
+            )?;
+            let rows = saved.query_map([], |row| {
+                let peaks: Vec<u8> = row.get(1)?;
+                Ok((row.get(0)?, sound_print(&peaks, row.get(2)?)))
+            })?;
+            rows.collect::<Result<_, _>>()?
+        };
+        for (file_id, sound) in prints {
+            db.execute(
+                "UPDATE waveforms SET sound = ?1 WHERE file_id = ?2",
+                params![sound, file_id],
+            )?;
+        }
+        db.execute_batch("PRAGMA user_version = 18;")?;
     }
     db.execute_batch("COMMIT")?;
     Ok(())
@@ -590,6 +617,21 @@ pub fn has_waveform(
     Ok(found.is_some())
 }
 
+/// A print of a sound, from its waveform's peaks as stored and its length to
+/// the millisecond: two samples with the same one are the same sound, under
+/// another name or in another folder (FNV-1a, 64 bits). The peaks rather
+/// than the file's bytes: on the Linux library, a pack's same loop named
+/// after two instruments differed by 24 bytes of metadata.
+pub fn sound_print(peaks: &[u8], duration_secs: Option<f64>) -> i64 {
+    let millis = duration_secs.map_or(-1, |secs| (secs * 1000.0).round() as i64);
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in peaks.iter().chain(&millis.to_le_bytes()) {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash as i64
+}
+
 /// Saves a sample's waveform, replacing the previous one.
 pub fn save_waveform(
     db: &Connection,
@@ -598,21 +640,29 @@ pub fn save_waveform(
     peaks: &[Peak],
     measures: waveform::Measures,
 ) -> Result<(), Box<dyn Error>> {
+    let bytes = waveform::to_bytes(peaks);
+    let duration_secs: Option<f64> = db.query_row(
+        "SELECT duration_secs FROM files WHERE id = ?1",
+        [file_id],
+        |row| row.get(0),
+    )?;
     db.execute(
         "INSERT OR REPLACE INTO waveforms
-             (file_id, size, modified, peaks, lufs, peak_db, detected_bpm, timbre, measured, rms_db)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+             (file_id, size, modified, peaks, lufs, peak_db, detected_bpm, timbre, measured, rms_db,
+              sound)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             file_id,
             stamp.size,
             stamp.modified,
-            waveform::to_bytes(peaks),
+            &bytes,
             measures.lufs,
             measures.peak_db,
             measures.tempo,
             measures.timbre.map(|timbre| timbre.to_bytes()),
             MEASURED,
             measures.rms_db,
+            sound_print(&bytes, duration_secs),
         ],
     )?;
     Ok(())
@@ -1116,7 +1166,9 @@ pub fn search(
     favorites_only: bool,
     collection: Option<i64>,
 ) -> Result<Vec<SampleInfo>, Box<dyn Error>> {
-    let mut sql = String::from(
+    // The last column: the sound's print, when another sample shown has the
+    // same one (see `sound_print`).
+    let mut sql = format!(
         "SELECT f.path, f.duration_secs, f.sample_rate, f.channels, f.bits,
                 (SELECT group_concat(t.name, ' ' ORDER BY t.name)
                  FROM file_tags ft JOIN tags t ON t.id = ft.tag_id
@@ -1126,10 +1178,15 @@ pub fn search(
                  WHERE cf.file_id = f.id),
                 f.bpm, f.key, f.acid_beats, f.acid_root, f.acid_loop, f.looped,
                 w.lufs, w.peak_db, f.codec, f.sound_type, w.detected_bpm, f.bpm_origin,
-                w.rms_db
+                w.rms_db,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM waveforms w2 JOIN files f2 ON f2.id = w2.file_id
+                    WHERE w2.sound = w.sound AND w2.file_id <> f.id AND {})
+                THEN w.sound END
          FROM files f
          LEFT JOIN waveforms w ON w.file_id = f.id AND w.measured >= 1
          WHERE ",
+        shown("f2")
     );
     sql.push_str(&shown("f"));
     if favorites_only {
@@ -1268,6 +1325,9 @@ pub fn search(
                 _ => None,
             },
             codec: row.get(16)?,
+            duplicate: row
+                .get::<_, Option<i64>>(21)?
+                .map(|sound| format!("{sound:016x}")),
             acid: acid_loop.map(|looped| acid::Acid {
                 beats: acid_beats.unwrap_or(0),
                 root: acid_root,
@@ -1330,6 +1390,7 @@ mod tests {
             rms_db: None,
             crest_db: None,
             codec: None,
+            duplicate: None,
             acid: None,
         };
         save(db, &info).unwrap()
@@ -1587,6 +1648,91 @@ mod tests {
         delete_color(&db, color).unwrap();
         assert!(tag_colors(&db).unwrap().is_empty());
         assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+    }
+
+    /// The paths of the samples that are the same sound as another one.
+    fn duplicates(db: &Connection) -> Vec<String> {
+        search(db, &[], &[], false, None)
+            .unwrap()
+            .into_iter()
+            .filter(|sample| sample.duplicate.is_some())
+            .map(|sample| sample.path.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    /// A kick under two names, in two folders, and a snare.
+    fn library_with_a_duplicate() -> Connection {
+        let db = new_db();
+        add_folder(&db, Path::new("/lib")).unwrap();
+        add_folder(&db, Path::new("/packs")).unwrap();
+        let stamp = FileStamp {
+            size: 100,
+            modified: 1_000,
+        };
+        let kick = vec![(-0.5, 0.5), (-0.2, 0.3)];
+        let snare = vec![(-0.5, 0.5), (-0.2, 0.4)];
+        for (path, peaks) in [
+            ("/lib/kick.wav", &kick),
+            ("/packs/Kick copy.wav", &kick),
+            ("/lib/snare.wav", &snare),
+        ] {
+            let id = add(&db, path);
+            // Another size on disk: the print is of the sound, not the file.
+            let stamp = FileStamp {
+                size: stamp.size + id,
+                ..stamp
+            };
+            save_waveform(&db, id, stamp, peaks, waveform::Measures::default()).unwrap();
+        }
+        // Not measured yet: no print, no duplicate.
+        add(&db, "/lib/new.wav");
+        db
+    }
+
+    #[test]
+    fn the_same_sound_under_two_names_is_a_duplicate() {
+        let db = library_with_a_duplicate();
+        assert_eq!(duplicates(&db), ["/lib/kick.wav", "/packs/Kick copy.wav"]);
+        let samples = search(&db, &[], &[], false, None).unwrap();
+        assert_eq!(samples[0].duplicate, samples[3].duplicate);
+
+        // The same peaks over another length are another sound.
+        db.execute(
+            "UPDATE files SET duration_secs = 2.0 WHERE path = '/lib/snare.wav'",
+            [],
+        )
+        .unwrap();
+        let stamp = FileStamp {
+            size: 1,
+            modified: 1,
+        };
+        let snare = require_file_id(&db, Path::new("/lib/snare.wav")).unwrap();
+        save_waveform(
+            &db,
+            snare,
+            stamp,
+            &[(-0.5, 0.5), (-0.2, 0.3)],
+            waveform::Measures::default(),
+        )
+        .unwrap();
+        assert_eq!(duplicates(&db).len(), 2);
+
+        // Its twin in a folder switched off: a sound of its own again.
+        set_folder_enabled(&db, Path::new("/packs"), false).unwrap();
+        assert!(duplicates(&db).is_empty());
+    }
+
+    #[test]
+    fn waveforms_saved_before_get_their_print_at_the_migration() {
+        let db = library_with_a_duplicate();
+        db.execute_batch(
+            "DROP INDEX waveforms_sound;
+             ALTER TABLE waveforms DROP COLUMN sound;
+             PRAGMA user_version = 17;",
+        )
+        .unwrap();
+        set_up(&db).unwrap();
+        assert_eq!(duplicates(&db), ["/lib/kick.wav", "/packs/Kick copy.wav"]);
     }
 
     #[test]
@@ -1900,6 +2046,8 @@ mod tests {
              ALTER TABLE waveforms DROP COLUMN rms_db;
              ALTER TABLE folders DROP COLUMN enabled;
              ALTER TABLE waveforms DROP COLUMN attacks;
+             DROP INDEX waveforms_sound;
+             ALTER TABLE waveforms DROP COLUMN sound;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

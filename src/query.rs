@@ -1,6 +1,6 @@
 // The search box's language, shared so that it can be tested without the
 // interface: words found in the path or a tag, `#tag`, and the filters
-// `bpm:`, `key:`, `loop:` and `type:`.
+// `bpm:`, `key:`, `loop:`, `type:` and `dup:`.
 
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -24,6 +24,9 @@ pub struct Query {
     /// In sharps, whatever the spelling typed (`key:bbm` gives "A#m").
     pub key: Option<String>,
     pub looped: Option<bool>,
+    /// The samples that are the same sound as another one (`dup:yes`), or
+    /// those that are not.
+    pub duplicate: Option<bool>,
     /// A family (`drums`), a subtype (`kick`) or both (`guitar/electric`).
     pub sound_type: Option<String>,
 }
@@ -42,11 +45,11 @@ pub fn parse(text: &str) -> Query {
             continue;
         }
         if let Some(value) = lower.strip_prefix("loop:") {
-            query.looped = match value {
-                "yes" | "y" | "true" | "1" => Some(true),
-                "no" | "n" | "false" | "0" => Some(false),
-                _ => query.looped,
-            };
+            query.looped = yes_or_no(value).or(query.looped);
+            continue;
+        }
+        if let Some(value) = lower.strip_prefix("dup:") {
+            query.duplicate = yes_or_no(value).or(query.duplicate);
             continue;
         }
         if let Some(value) = lower.strip_prefix("type:") {
@@ -62,6 +65,14 @@ pub fn parse(text: &str) -> Query {
         }
     }
     query
+}
+
+fn yes_or_no(value: &str) -> Option<bool> {
+    match value {
+        "yes" | "y" | "true" | "1" => Some(true),
+        "no" | "n" | "false" | "0" => Some(false),
+        _ => None,
+    }
 }
 
 /// `120` or `118-124`, within the tempos samples have.
@@ -94,7 +105,10 @@ impl Query {
                 .as_deref()
                 .is_some_and(|found| sound_type::matches(found, wanted))
         });
-        tempo && key && looped && kind
+        let duplicate = self
+            .duplicate
+            .is_none_or(|wanted| sample.duplicate.is_some() == wanted);
+        tempo && key && looped && kind && duplicate
     }
 }
 
@@ -114,13 +128,15 @@ pub fn search(
 }
 
 /// What the left column counts: every sample shown, the favorites, those
-/// without a tag, and those of each family of sound (by its id, families
+/// without a tag, those that are the same sound as another one, and those
+/// of each family of sound (by its id, families
 /// without any left out).
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Counts {
     pub all: usize,
     pub favorites: usize,
     pub untagged: usize,
+    pub duplicates: usize,
     pub families: Vec<(String, usize)>,
 }
 
@@ -144,6 +160,7 @@ pub fn counts(db: &Connection) -> Result<Counts, Box<dyn Error>> {
         all: samples.len(),
         favorites: samples.iter().filter(|s| s.favorite).count(),
         untagged: samples.iter().filter(|s| s.tags.is_empty()).count(),
+        duplicates: samples.iter().filter(|s| s.duplicate.is_some()).count(),
         families,
     })
 }
@@ -338,6 +355,11 @@ mod tests {
 
     #[test]
     fn loop_filter() {
+        assert_eq!(parse("dup:yes").duplicate, Some(true));
+        assert_eq!(parse("DUP:n").duplicate, Some(false));
+        assert_eq!(parse("dup:").duplicate, None);
+        assert!(found("dup:yes").is_empty());
+        assert_eq!(found("dup:no").len(), 3);
         assert_eq!(parse("loop:yes").looped, Some(true));
         assert_eq!(parse("loop:N").looped, Some(false));
         assert_eq!(parse("loop:ye").looped, None);

@@ -81,8 +81,9 @@ async function loadTagList() {
 // The Library section: the whole library, its favorites, the samples
 // without a tag. One of them, or a collection, is open in the list.
 const libraryList = document.getElementById("library-list");
-let libraryCounts = { all: 0, favorites: 0, untagged: 0, families: [] };
-// "all", "favorites" or "untagged"; "all" while a collection is open.
+let libraryCounts = { all: 0, favorites: 0, untagged: 0, duplicates: 0, families: [] };
+// "all", "favorites", "untagged" or "duplicates"; "all" while a collection
+// is open.
 let libraryView = "all";
 
 function renderLibrary() {
@@ -90,6 +91,7 @@ function renderLibrary() {
     ["all", "All samples", libraryCounts.all],
     ["favorites", "Favorites", libraryCounts.favorites],
     ["untagged", "Untagged", libraryCounts.untagged],
+    ["duplicates", "Duplicates", libraryCounts.duplicates],
   ];
   libraryList.replaceChildren(
     ...views.map(([view, label, count]) =>
@@ -185,7 +187,7 @@ function filterChip(label, title, remove, hex = null) {
 }
 
 function renderContextBar() {
-  const views = { all: "All samples", favorites: "Favorites", untagged: "Untagged" };
+  const views = { all: "All samples", favorites: "Favorites", untagged: "Untagged", duplicates: "Duplicates" };
   viewTitle.textContent = views[libraryView];
   viewCount.textContent = `${samples.length} ${samples.length === 1 ? "sample" : "samples"}`;
   const chips = [];

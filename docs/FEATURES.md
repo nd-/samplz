@@ -116,6 +116,14 @@ A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a b
 
 The Info panel lists what the file says about itself: the title, the album (often the pack's name), the artist, the genre, the comment, the copyright and the software. It reads the `LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
 
+### Duplicates
+
+- samplr finds the samples that are **the same sound** under another name or in another folder: a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under two names.
+- **Duplicates**, in the left column, lists them with their count. The samples of one sound are listed together, a line between two sounds.
+- Sounds are compared on their waveform and their length, not on the file's bytes, so two files that differ only by their metadata are still found. A copy converted to a lossy format (MP3, OGG) is another sound.
+- samplr only shows them. Nothing is deleted for you: trash the copies you do not want from the row menu.
+- A sample counts once it has been measured by the background pass.
+
 ## Searching
 
 - **One search box** at the top. Press `/` to reach it from anywhere.
@@ -129,12 +137,13 @@ The Info panel lists what the file says about itself: the title, the album (ofte
 | `bpm:118-124` | a tempo between 118 and 124 |
 | `key:Am` | the key of A minor, in any spelling (`key:bbm`) |
 | `loop:yes`, `loop:no` | loops, or one-shots |
+| `dup:yes`, `dup:no` | samples that are the same sound as another one, or not |
 | `type:drums` | a family |
 | `type:kick` | a subtype, in any family |
 | `type:guitar/electric` | a subtype of one family |
 
 - **Left column:**
-  - **All samples**, **Favorites** and **Untagged**, each with its count;
+  - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
   - your **collections**;
   - the **types** your library holds, each with its colour and count: a click filters, a second click clears;
   - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so tags combine.

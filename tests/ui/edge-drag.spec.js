@@ -123,7 +123,7 @@ test.describe("where a drag starts", () => {
   });
 
   test("a press in a tempo being edited selects its text, no drag", async ({ page }) => {
-    const cell = row(page, 30).locator("td.bpm");
+    const cell = row(page, 26).locator("td.bpm");
     await cell.dblclick();
     await expect(cell.locator("input")).toBeFocused();
     await pullFrom(page, cell.locator("input"), 30);
@@ -360,7 +360,7 @@ test.describe("what is dropped", () => {
 test.describe("a drop while something else is open", () => {
   test("a tempo being typed is not lost", async ({ page }) => {
     const item = await createCollection(page, "Set");
-    const cell = row(page, 30).locator("td.bpm");
+    const cell = row(page, 26).locator("td.bpm");
     await cell.dblclick();
     await cell.locator("input").fill("99");
     await dragEvent(page, "drop", await middleOf(item), ["/lib/Drums/Kick 1.wav"]);

@@ -17,6 +17,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Waveforms computed once and cached, in the background for the whole library, its progress shown in the status line.
 - Loudness of each sample (integrated LUFS, peak and RMS), and its crest factor, dense or sparse, measured with its waveform.
 - Exact length of MP3 and OGG files, without the encoder's delay and padding.
+- Duplicates: the samples that are the same sound under another name or in another folder, listed together under Duplicates in the left column, and searched with `dup:yes`.
 
 #### Tags, favorites and collections
 
@@ -34,7 +35,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 #### Searching
 
-- One search box: words found in the path or the tags, `#tag`, and the filters `bpm:120`, `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick`; accents and case ignored.
+- One search box: words found in the path or the tags, `#tag`, and the filters `bpm:120`, `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick`, `dup:yes`; accents and case ignored.
 - The same syntax for `samplr search` on the command line.
 
 #### Interface

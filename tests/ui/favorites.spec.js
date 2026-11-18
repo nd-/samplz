@@ -52,7 +52,7 @@ test("F does as Ctrl+D, but types an f in a text box", async ({ page }) => {
 test("Favorites in the left column shows the favorites only, counted", async ({ page }) => {
   await expect(filter(page).locator(".count")).toHaveText("0");
   await star(page, 3).click();
-  await star(page, 30).click();
+  await star(page, 26).click();
   await expect(filter(page).locator(".count")).toHaveText("2");
   await filter(page).click();
   await expect(filter(page)).toHaveClass(/active/);
@@ -81,6 +81,29 @@ test("Untagged shows the samples without a tag, counted", async ({ page }) => {
   await filter(page).click();
   await expect(view(page, "Untagged")).not.toHaveClass(/active/);
   await expect(page.locator("#status")).toHaveText("0 sample(s)");
+});
+
+test("Duplicates shows the samples that are the same sound, each sound's together", async ({ page }) => {
+  await expect(view(page, "Duplicates").locator(".count")).toHaveText("5");
+  await view(page, "Duplicates").click();
+  await expect(view(page, "Duplicates")).toHaveClass(/active/);
+  await expect(page.locator("#view-title")).toHaveText("Duplicates");
+  await expect(page.locator("#status")).toHaveText("5 sample(s)");
+  // The snare and the pad that are one sound, then the pad sold three times.
+  await expect(page.locator("#samples td.name")).toHaveText([
+    "Snare 3.wav",
+    "Pad 3.wav",
+    "Pad 7.wav",
+    "Pad 8.wav",
+    "Pad 9.wav",
+  ]);
+  // A line under the last sample of each sound but the last.
+  await expect(row(page, 1)).toHaveClass(/group-end/);
+  await expect(page.locator("#samples tr.group-end")).toHaveCount(1);
+
+  // The search box applies within them.
+  await page.locator("#search").fill("pad 7");
+  await expect(page.locator("#status")).toHaveText("1 sample(s)");
 });
 
 test("a sample no longer a favorite stays in the filtered list until the next search", async ({

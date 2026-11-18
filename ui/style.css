@@ -2133,7 +2133,7 @@ tbody tr.selected:hover td:first-child {
    neighbours. Drawn as a background rather than a border, which would make
    the row a pixel taller than the virtual list's fixed height, and would
    clash with the current row's inner shadows. */
-tbody tr.last-reference td {
+tbody tr.last-reference td, tbody tr.group-end td {
 	background-image: linear-gradient(to top, var(--muted) 1px, transparent 1px);
 }
 

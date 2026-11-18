@@ -6,11 +6,11 @@ const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers")
 
 openFakeLibrary();
 
-// In the fake library: Kick 1 (no tempo), Snare 1 (no type), Bass 7 and
-// Bass 8 (120 BPM, Am), and Pad 13, the last row, removed on disk below.
+// In the fake library: Kick 1 (no tempo), Snare 1 (no type), Bass 3 and
+// Bass 4 (120 BPM, Am), and Pad 13, the last row, removed on disk below.
 const KICK = 0;
 const SNARE = 12;
-const BASS = 30;
+const BASS = 26;
 const PAD_13 = "/lib/Pads/Pad 13.wav";
 
 const emit = (page, event) => page.evaluate((event) => window.__emit(event, null), event);
@@ -120,14 +120,14 @@ test.describe("a change on disk while a tempo is edited", () => {
 
   test("the sample edited deleted meanwhile: refused, and gone after Esc", async ({ page }) => {
     const box = await editTempo(page, BASS, "99");
-    await library(page, "remove", "/lib/Loops/Bass 7 120BPM Am.wav");
+    await library(page, "remove", "/lib/Loops/Bass 3 120BPM Am.wav");
     await emit(page, "library-changed");
     await box.press("Enter");
     await expect(page.locator("#error-text")).toContainText("is not in the database");
     await expect(box).toHaveClass(/invalid/);
     await box.press("Escape");
     await expect(page.locator("#status")).toHaveText("49 sample(s)");
-    await expect(name(page, BASS)).toHaveText("Bass 8 120BPM Am.wav");
+    await expect(name(page, BASS)).toHaveText("Bass 4 120BPM Am.wav");
     await page.locator("#error-close").click();
   });
 
@@ -291,9 +291,9 @@ test("a double-click on a selection, a change on disk between the clicks", async
   await input.fill("99");
   await input.press("Enter");
   expect((await calls(page, "set_tempo")).at(-1).paths).toEqual([
-    "/lib/Loops/Bass 7 120BPM Am.wav",
-    "/lib/Loops/Bass 8 120BPM Am.wav",
-    "/lib/Loops/Bass 9 120BPM Am.wav",
+    "/lib/Loops/Bass 3 120BPM Am.wav",
+    "/lib/Loops/Bass 4 120BPM Am.wav",
+    "/lib/Loops/Bass 5 120BPM Am.wav",
   ]);
   await expect(page.locator("#samples tr.selected")).toHaveCount(3);
   for (const index of [BASS, BASS + 1, BASS + 2]) {
@@ -379,7 +379,7 @@ test.describe("tempos at the limits", () => {
       const box = await editTempo(page, BASS, typed);
       await box.press("Enter");
       expect((await calls(page, "set_tempo")).at(-1)).toEqual({
-        paths: ["/lib/Loops/Bass 7 120BPM Am.wav"],
+        paths: ["/lib/Loops/Bass 3 120BPM Am.wav"],
         value: sent,
       });
       if (shown === null) {
@@ -400,7 +400,7 @@ test.describe("tempos at the limits", () => {
       await box.press("Enter");
       await expect(bpmCell(page, BASS)).toHaveText("");
       expect((await calls(page, "set_tempo")).at(-1).value).toBe("");
-      await library(page, "set", "/lib/Loops/Bass 7 120BPM Am.wav", {
+      await library(page, "set", "/lib/Loops/Bass 3 120BPM Am.wav", {
         bpm: 120,
         bpm_source: "name",
       });

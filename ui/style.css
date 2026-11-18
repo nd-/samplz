@@ -1732,6 +1732,91 @@ table.measure td {
 
 /* The list's header, above it and outside its scrolling (see `listHead` in
    main.js): sideways, it follows the list through `scrollLeft`. */
+/* The bar above the list, after the design: the view's name, its count,
+   the search's words as chips. */
+#context-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: var(--space-4) var(--space-12);
+	border-bottom: 1px solid var(--border);
+}
+
+#view-title {
+	flex: none;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+#view-count, #list-hints {
+	font: 11px var(--font-mono);
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+#view-count {
+	flex: none;
+}
+
+#filter-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.filter-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 22px;
+	padding: 0 var(--space-2) 0 var(--space-6);
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--wave) 14%, var(--bg));
+	color: color-mix(in srgb, var(--wave) 55%, var(--fg));
+	font-size: 12px;
+}
+
+.filter-chip button, #clear-filters {
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.filter-chip button {
+	padding: 0 var(--space-2);
+	opacity: 0.7;
+}
+
+.filter-chip button:hover {
+	opacity: 1;
+}
+
+#clear-filters {
+	padding: 0 var(--space-3);
+	color: var(--muted);
+	font-size: 12px;
+}
+
+#clear-filters:hover {
+	color: var(--fg);
+}
+
+/* Takes what the rest leaves: the first to give way in a narrow window. */
+#list-hints {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	text-align: right;
+	text-overflow: ellipsis;
+}
+
 #list-head {
 	flex: none;
 	overflow: hidden;

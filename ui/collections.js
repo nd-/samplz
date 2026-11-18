@@ -153,6 +153,69 @@ function renderTypes() {
   typeList.replaceChildren(...items);
 }
 
+// The bar above the list (after the design): the Library's view, how many
+// samples are listed, then what narrows them as chips, each taken out by its
+// ×, all of them by Clear: the open collection, and the search box's words. The words are shown as typed ("bpm:120", "#kick"):
+// the chips then teach the search box's own writing.
+const viewTitle = document.getElementById("view-title");
+const viewCount = document.getElementById("view-count");
+const filterChips = document.getElementById("filter-chips");
+
+function searchWords() {
+  return searchBox.value.split(/\s+/).filter((word) => word !== "");
+}
+
+function setSearchWords(words) {
+  searchBox.value = words.join(" ");
+  search();
+}
+
+function filterChip(label, title, remove, hex = null) {
+  const chip = document.createElement("span");
+  chip.className = "filter-chip";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "×";
+  button.title = title;
+  button.setAttribute("aria-label", `${title}: ${label}`);
+  button.addEventListener("click", remove);
+  if (hex !== null) chip.append(dot(hex));
+  chip.append(label, button);
+  return chip;
+}
+
+function renderContextBar() {
+  const views = { all: "All samples", favorites: "Favorites", untagged: "Untagged" };
+  viewTitle.textContent = views[libraryView];
+  viewCount.textContent = `${samples.length} ${samples.length === 1 ? "sample" : "samples"}`;
+  const chips = [];
+  const collection = collections.find((each) => each.id === currentCollection);
+  if (collection) {
+    const chip = filterChip(collection.name, "Close the collection", () => openCollection(null), colorHex(collection.color_id));
+    chip.classList.add("collection");
+    chips.push(chip);
+  }
+  const words = searchWords();
+  for (const [index, word] of words.entries()) {
+    chips.push(filterChip(word, "Take out of the search", () => setSearchWords(words.toSpliced(index, 1))));
+  }
+  if (chips.length > 0) {
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.id = "clear-filters";
+    clear.textContent = "Clear";
+    clear.title = "Close the collection and empty the search box";
+    clear.addEventListener("click", () => {
+      searchBox.value = "";
+      // Either searches again.
+      if (currentCollection !== null) openCollection(null);
+      else search();
+    });
+    chips.push(clear);
+  }
+  filterChips.replaceChildren(...chips);
+}
+
 // `type:value` in the search box, in place of any other; "" takes it out.
 function searchType(value) {
   const kept = searchBox.value
@@ -295,6 +358,8 @@ function renderCollections() {
     items.push(item);
   }
   collectionList.replaceChildren(...items);
+  // The open collection's chip follows its name and its colour.
+  renderContextBar();
 }
 
 function openCollection(id) {

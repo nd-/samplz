@@ -218,6 +218,7 @@ function render() {
   drawRows();
   applyColumnWidths();
   status.textContent = listStatus();
+  renderContextBar();
 }
 
 // The small waveform of a row: `miniBars` bars, each the loudest of its

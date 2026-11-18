@@ -138,6 +138,7 @@ The Info panel lists what the file says about itself: the title, the album (ofte
   - your **collections**;
   - the **types** your library holds, each with its colour and count: a click filters, a second click clears;
   - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so tags combine.
+- **The bar above the list** names the view (All samples, Favorites or Untagged) and counts the samples listed. What narrows the list shows there as chips: the open collection, and each word of the search. A chip's × takes it out, and **Clear** takes them all out.
 - **Sorting:** click any column header, and click again to reverse. The order is natural, so "kick 2" comes before "kick 10". Missing values always go last.
 
 ## Listening

@@ -43,6 +43,21 @@ function store(key, value) {
   }
 }
 
+// Keys as shown: notes ("Am"), or Camelot's wheel ("8A"), chosen in
+// Settings. Stored and searched as notes in sharps either way.
+let camelotKeys = stored("keyNotation") === "camelot";
+
+// The number goes round the fifths, A is minor and B major: C is 8B, its
+// relative A minor 8A.
+function keyText(key) {
+  if (!key || !camelotKeys) return key ?? "";
+  const minor = key.endsWith("m");
+  const note = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"].indexOf(minor ? key.slice(0, -1) : key);
+  if (note < 0) return key;
+  // 7 semitones a number, and 7 × 7 is 1 round the octave.
+  return `${((7 * (note - (minor ? 9 : 0)) + 91) % 12) + 1}${minor ? "A" : "B"}`;
+}
+
 // A value stored as JSON, or `fallback` when missing or unreadable.
 function storedJson(key, fallback) {
   try {

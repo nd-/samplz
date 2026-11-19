@@ -1,6 +1,7 @@
 // The Loop and Key cells: switching a loop with a double-click and back to
-// automatic, a key typed in any spelling, and editing that stays silent.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+// automatic, a key typed in any spelling or shown in Camelot, and editing
+// that stays silent.
+const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
 
@@ -99,4 +100,36 @@ test("editing a cell stays silent; a single click on it plays, a little later", 
   // Not at once: a second click could still make it an edit.
   expect(await calls(page, "play")).toHaveLength(0);
   await expect.poll(() => calls(page, "play")).toHaveLength(1);
+});
+
+test("keys shown in Camelot, typed either way, remembered", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, BASS).click();
+  await page.locator("#show-settings").click();
+  await page.locator("#key-notation").selectOption("camelot");
+  await page.keyboard.press("Escape");
+  await expect(keyCell(page, BASS)).toHaveText("8A");
+  await expect(keyCell(page, BASS)).toHaveAttribute("title", "Am");
+  await expect(page.locator("#inspect-one")).toContainText("8A");
+  await expect(page.locator("#now-details")).toContainText("8A");
+
+  // The box holds the key as shown, and takes a Camelot key or a note.
+  await keyCell(page, BASS).dblclick();
+  const box = keyCell(page, BASS).locator("input");
+  await expect(box).toHaveValue("8A");
+  await box.fill("5a");
+  await box.press("Enter");
+  await expect(keyCell(page, BASS)).toHaveText("5A");
+  await expect(keyCell(page, BASS)).toHaveAttribute("title", "Cm");
+  await keyCell(page, SNARE).dblclick();
+  await keyCell(page, SNARE).locator("input").fill("F#");
+  await keyCell(page, SNARE).locator("input").press("Enter");
+  await expect(keyCell(page, SNARE)).toHaveText("2B");
+
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await expect(page.locator("#key-notation")).toHaveValue("camelot");
+  // The first loop, brought to the top of the list.
+  await page.locator("#search").fill("Bass");
+  await expect(keyCell(page, 0)).toHaveText("8A");
 });

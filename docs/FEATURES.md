@@ -91,6 +91,7 @@ Other ways to set it:
 
 - From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so "Kick_A" is not in A), else from the ACID chunk's root note.
 - Double-click a Key cell to set it, in any spelling: it is shown in sharps.
+- **Camelot notation** (Settings › Display › Keys): keys are shown as on the Camelot wheel DJs use, "8A" for A minor, "8B" for C major. Two keys mix well when their numbers are the same or next to each other, and sorting by Key puts them in that order. A Camelot key can be typed in a Key cell or searched (`key:8A`) whatever the setting.
 
 ### Bars
 
@@ -135,7 +136,7 @@ The Info panel lists what the file says about itself: the title, the album (ofte
 | `#kick` | samples tagged exactly "kick" |
 | `bpm:120` | a tempo of 120 |
 | `bpm:118-124` | a tempo between 118 and 124 |
-| `key:Am` | the key of A minor, in any spelling (`key:bbm`) |
+| `key:Am` | the key of A minor, in any spelling (`key:bbm`) or in Camelot (`key:8A`) |
 | `loop:yes`, `loop:no` | loops, or one-shots |
 | `dup:yes`, `dup:no` | samples that are the same sound as another one, or not |
 | `type:drums` | a family |
@@ -294,7 +295,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Accent colour:** amber by default, or one of eight colours, or any hue with a slider (Settings). Only the hue changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
+- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
 
 ## Keyboard shortcuts
 

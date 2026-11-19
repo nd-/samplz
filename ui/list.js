@@ -676,7 +676,8 @@ const sortValues = {
   folder: (sample) => splitPath(sample.path).folder,
   length: (sample) => sample.duration_secs,
   bpm: (sample) => sample.bpm,
-  key: (sample) => sample.key,
+  // As shown: Camelot's numbers sort round the fifths, "2A" before "10A".
+  key: (sample) => keyText(sample.key) || null,
   loop: (sample) => (sample.looped ? 1 : 0),
   type: (sample) => typeLabel(sample) || null,
   lufs: (sample) => sample.lufs,

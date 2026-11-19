@@ -388,7 +388,7 @@ fn key_value(value: &str) -> Result<Option<String>, String> {
         "" | "-" => Ok(Some(String::new())),
         _ => match analysis::normalize_key(value) {
             Some(key) => Ok(Some(key)),
-            None => Err(format!("“{value}” is not a key (e.g. Am, F#, Bbm)")),
+            None => Err(format!("“{value}” is not a key (e.g. Am, F#, Bbm, 8A)")),
         },
     }
 }

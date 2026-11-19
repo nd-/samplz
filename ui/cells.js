@@ -131,7 +131,7 @@ tbody.addEventListener("dblclick", (event) => {
 // out through the row menu.
 function editCell(index, td, command) {
   const sample = samples[index];
-  const initial = String((command === "set_tempo" ? sample.bpm : sample.key) ?? "");
+  const initial = String((command === "set_tempo" ? sample.bpm : keyText(sample.key)) ?? "");
   const input = document.createElement("input");
   input.type = "text";
   input.value = initial;
@@ -487,7 +487,9 @@ typeFilterButton.addEventListener("click", () => {
 });
 
 function keyCell(sample) {
-  return cell(sample.key ?? "", "key");
+  const td = cell(keyText(sample.key), "key");
+  if (camelotKeys && sample.key) td.title = sample.key;
+  return td;
 }
 
 // The names of collections, by `id`, in the order of the left column.

@@ -110,7 +110,7 @@ function drawOne(sample) {
   // Not while it is being typed in.
   if (document.activeElement !== inspectName) inspectName.value = nameWithoutExtension(name);
   const rows = [
-    ["Key", sample.key || "—"],
+    ["Key", keyText(sample.key) || "—"],
     ["BPM", sample.bpm === null ? "—" : `${tempoEstimated(sample) ? "≈ " : ""}${sample.bpm}`],
     ["Length", sample.duration_secs === null ? "—" : [formatDuration(sample.duration_secs), barsText(sample)].filter(Boolean).join(" · ")],
     ["Format", formatOf(sample)],
@@ -314,7 +314,7 @@ function renderPlayer(sample) {
   }
   if (sample.key) {
     const heard = transpose(sample.key, Math.round(heardSemitones(sample)));
-    details.push(heard === sample.key ? heard : `${heard} (${sample.key})`);
+    details.push(heard === sample.key ? keyText(heard) : `${keyText(heard)} (${keyText(sample.key)})`);
   }
   if (sample.loop_source) details.push(sample.looped ? "Loop" : "One-shot");
   if (sample.duration_secs !== null) {

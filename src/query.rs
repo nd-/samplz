@@ -21,7 +21,7 @@ pub struct Query {
     /// Words to find in the path or in one of the tags.
     pub words: Vec<String>,
     pub tempos: Option<RangeInclusive<u32>>,
-    /// In sharps, whatever the spelling typed (`key:bbm` gives "A#m").
+    /// In sharps, whatever the spelling typed (`key:bbm` or `key:3A` gives "A#m").
     pub key: Option<String>,
     pub looped: Option<bool>,
     /// The samples that are the same sound as another one (`dup:yes`), or
@@ -351,6 +351,7 @@ mod tests {
         assert_eq!(parse("key:").key, None);
         assert_eq!(found("key:am"), ["Bass 120BPM Am.wav"]);
         assert_eq!(found("key:Ebm"), ["Djembe 100BPM D#m.wav"]);
+        assert_eq!(found("key:8a"), ["Bass 120BPM Am.wav"]);
     }
 
     #[test]

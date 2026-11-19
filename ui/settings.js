@@ -325,6 +325,15 @@ densitySelect.addEventListener("change", () => {
   drawRows();
 });
 
+const keyNotationSelect = document.getElementById("key-notation");
+keyNotationSelect.value = camelotKeys ? "camelot" : "notes";
+keyNotationSelect.addEventListener("change", () => {
+  camelotKeys = keyNotationSelect.value === "camelot";
+  store("keyNotation", keyNotationSelect.value);
+  // The list sorted by key takes its new order.
+  refresh({ stopIfGone: false });
+});
+
 const askCheckbox = document.getElementById("ask-before-deleting");
 askCheckbox.checked = askBeforeDeleting;
 askCheckbox.addEventListener("change", () => {

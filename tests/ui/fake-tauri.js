@@ -75,10 +75,16 @@
   // As Rust's `normalize_key`: the flat a lower-case "b", nothing between
   // the note and its quality.
   function normalizeKey(text) {
+    const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    // Camelot's "8A", as Rust's `camelot_key`.
+    const camelot = /^(\d{1,2})([abAB])$/.exec(text);
+    if (camelot && camelot[1] >= 1 && camelot[1] <= 12) {
+      const minor = camelot[2].toLowerCase() === "a";
+      return notes[((minor ? 9 : 0) + 7 * (Number(camelot[1]) + 4)) % 12] + (minor ? "m" : "");
+    }
     const found = /^([a-gA-G])([#b]?)(.*)$/.exec(text);
     const quality = found?.[3].toLowerCase();
     if (!found || !["", "m", "min", "minor", "maj", "major"].includes(quality)) return null;
-    const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const shift = { "#": 1, b: -1, "": 0 }[found[2]];
     const note = notes[(notes.indexOf(found[1].toUpperCase()) + shift + 12) % 12];
     return quality.startsWith("mi") || quality === "m" ? `${note}m` : note;
@@ -441,7 +447,7 @@
       else if (text === "" || text === "-") key = null;
       else {
         key = normalizeKey(text);
-        if (key === null) throw `“${text}” is not a key (e.g. Am, F#, Bbm)`;
+        if (key === null) throw `“${text}” is not a key (e.g. Am, F#, Bbm, 8A)`;
       }
       for (const sample of chosen(paths)) {
         sample.key = key === undefined ? automaticKey.get(sample.path) : key;

@@ -245,8 +245,33 @@ pub fn looped(path: &std::path::Path, acid_loop: Option<bool>, has_tempo: bool) 
     (has_tempo, Source::Length)
 }
 
-/// The same key whatever the spelling: "Bbm", "A#m", "bbmin" give "A#m".
+/// A key on Camelot's wheel, "8A" or "12b": the number goes round the
+/// fifths, A is minor and B major (8B is C, 8A its relative A minor).
+fn camelot_key(word: &str) -> Option<String> {
+    let minor = match word.chars().last()? {
+        'a' | 'A' => true,
+        'b' | 'B' => false,
+        _ => return None,
+    };
+    let digits = &word[..word.len() - 1];
+    if digits.is_empty() || digits.len() > 2 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let number: usize = digits.parse().ok()?;
+    if !(1..=12).contains(&number) {
+        return None;
+    }
+    // A fifth, 7 semitones, from a number to the next; 4 more keeps the sum positive.
+    let note = NOTES[(if minor { 9 } else { 0 } + 7 * (number + 4)) % 12];
+    Some(format!("{note}{}", if minor { "m" } else { "" }))
+}
+
+/// The same key whatever the spelling: "Bbm", "A#m", "bbmin" give "A#m",
+/// and so does Camelot's "3A".
 pub fn normalize_key(key_text: &str) -> Option<String> {
+    if let Some(key) = camelot_key(key_text.trim()) {
+        return Some(key);
+    }
     let mut word = key_text.trim().to_string();
     // A lower-case first letter is fine when someone types it.
     if let Some(first) = word.get(..1) {
@@ -416,6 +441,29 @@ mod tests {
         assert_eq!(normalize_key("Bb minor"), None);
         assert_eq!(normalize_key("BB"), None);
         assert_eq!(normalize_key("dMinor").as_deref(), Some("Dm"));
+    }
+
+    #[test]
+    fn keys_typed_in_camelot() {
+        let minors = [
+            "G#m", "D#m", "A#m", "Fm", "Cm", "Gm", "Dm", "Am", "Em", "Bm", "F#m", "C#m",
+        ];
+        let majors = [
+            "B", "F#", "C#", "G#", "D#", "A#", "F", "C", "G", "D", "A", "E",
+        ];
+        for number in 1..=12 {
+            assert_eq!(
+                normalize_key(&format!("{number}A")).as_deref(),
+                Some(minors[number - 1])
+            );
+            assert_eq!(
+                normalize_key(&format!("{number}b")).as_deref(),
+                Some(majors[number - 1])
+            );
+        }
+        for refused in ["0A", "13B", "8", "8C", "008A", "8 A", "A8", "-1A", "é"] {
+            assert_eq!(normalize_key(refused), None, "{refused:?}");
+        }
     }
 
     /// Pseudo-random strings, the same at each run, from pieces a sample's

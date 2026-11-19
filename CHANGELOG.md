@@ -31,6 +31,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Tempo and key from the file name, from the WAV files' ACID chunk, else the tempo from a loop's length, or detected from its sound as a last resort; set by hand, or chosen by method with Detect BPM.
 - Loop or one-shot, from the ACID chunk, the words of the path or the tempo, switchable by hand.
 - A loop's length in bars.
+- Keys shown in Camelot notation (8A, 8B) when chosen in Settings; a Camelot key typed in a Key cell or searched (`key:8A`) is understood either way.
 - The kind of sound in two levels (Drums › Kick), worked out from the path, after LANDR's and Splice's categories; set or searched with a type picker.
 
 #### Searching

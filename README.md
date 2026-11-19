@@ -119,7 +119,7 @@ How to run the tests, and what they cover: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Supported formats
 
-WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A.
+WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, and CAF (Apple Loops) when they hold PCM audio.
 
 ## Credits
 

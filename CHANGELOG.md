@@ -8,7 +8,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 #### Library
 
-- Scan a sample folder and its subfolders (WAV, AIFF, FLAC, MP3, OGG, M4A) into a SQLite database, in the system's data folder; a new scan updates without duplicates and keeps tags.
+- Scan a sample folder and its subfolders (WAV, AIFF, FLAC, MP3, OGG, M4A, and CAF holding PCM audio) into a SQLite database, in the system's data folder; a new scan updates without duplicates and keeps tags.
 - Follow the scanned folders live: added, renamed, moved and deleted files follow, renames keep the tags; the changes made while samplr was closed are caught up with at startup.
 - An unplugged disk loses nothing: its samples and their tags stay until it comes back.
 - Hidden files and folders below a scanned folder (a disk's trash, `._*` files left by macOS) are never samples.
@@ -66,6 +66,6 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Command line
 
 - `samplr scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
-- `samplr similar`: the samples that sound most like a given one (brightness, noise, attack, length), nearest first.
+- `samplr similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
 [Unreleased]: https://github.com/nd-/samplr/commits/main

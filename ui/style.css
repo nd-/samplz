@@ -123,7 +123,7 @@
 	--wave: light-dark(oklch(0.56 0.13 var(--accent-hue)), oklch(0.82 0.15 var(--accent-hue)));
 }
 
-/* Settings > Appearance: Light or Dark whatever the computer says. */
+/* Settings > Display: Light or Dark whatever the computer says. */
 :root[data-theme="light"] {
 	color-scheme: light;
 }

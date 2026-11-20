@@ -158,7 +158,7 @@ samplr plays the sound itself rather than through the web view, so every format 
 ### Browsing
 
 - **↑ and ↓** move through the list and play each sample.
-- **Space** or the round play button plays and pauses, wherever the focus is. **Esc** stops and selects nothing.
+- **Space** or the round play button plays and pauses, wherever the focus is: the regions you chose on the waveform, or the whole sample when none is chosen. **Esc** stops, selects nothing and forgets the regions chosen.
 - **Autoplay** (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so you can tag or drag in silence.
 - **Loop** (the LOOP switch, or L) loops every sample played. Switching it never restarts the sound playing.
 - **Previous and next** buttons sit around the play button.
@@ -181,7 +181,7 @@ samplr cuts each sound into **regions** at its attacks: each drum hit of a loop,
 - **Drag along the waveform** to choose several regions: they play from the first one's start to the last one's end, and loop when Loop is on.
 - **Shift+click** extends the choice from the first region chosen.
 - **← and →** play the region before or after.
-- **Enter** plays the chosen regions again.
+- **Enter**, **Space** or the play button plays the chosen regions again. **Esc** forgets them: the whole sample plays again. The play button of a row always plays the whole sample.
 - **Drag the chosen regions out of the waveform** into your DAW or file manager. They arrive as a WAV file of their own, cut to the sample.
 
 Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions into a file needs ffmpeg.
@@ -306,10 +306,10 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Keys | Action |
 |---|---|
 | ↑ ↓ | Browse the list and play |
-| Space | Play or pause |
+| Space | Play or pause: the chosen regions, or the sample |
 | Enter | Play the chosen regions again, or the sample |
 | ← → | Play the region before or after |
-| Esc | Stop, close a menu, select nothing |
+| Esc | Stop, close a menu, select nothing, forget the chosen regions |
 | L | Loop on or off |
 | F, Ctrl+D | Favorite the selection, or no longer |
 | / | Go to the search box |

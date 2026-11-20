@@ -163,8 +163,8 @@ window.addEventListener("resize", drawWaveform);
 // once whatever the Loop box says, several round from their start with it;
 // ← and → play the one before or after, Enter
 // the same again. Dragged out of the waveform, the regions chosen go to
-// another app as a file of their own. Space and the play button still play
-// the whole sample.
+// another app as a file of their own. Space and the play button play the
+// regions chosen too; Esc forgets them, and the whole sample plays again.
 const waveMarks = document.getElementById("wave-marks");
 const waveRegion = document.getElementById("wave-region");
 // The attacks known, and the sample they are of: those of another sample
@@ -226,6 +226,12 @@ function drawRegions() {
     waveRegion.style.left = `${viewPercent(start / duration)}%`;
     waveRegion.style.width = `${viewPercent(end / duration) - viewPercent(start / duration)}%`;
   }
+}
+
+// Esc: no region chosen any more, the whole sample is what plays next.
+function forgetRegions() {
+  chosenRegion = { path: null, first: 0, last: 0, anchor: 0 };
+  drawRegions();
 }
 
 async function loadAttacks(path) {
@@ -378,12 +384,12 @@ let paused = false;
 
 // Space and the play button: the sound playing pauses, a paused one goes on
 // where it was; nothing playing (or another sample's sound), the selected
-// sample plays. A one-shot played to its end plays again from the start.
-// Esc stops: there is no Stop button.
+// sample plays, its regions chosen alone when some are. A one-shot played
+// to its end plays again from the start. Esc stops: there is no Stop button.
 function playOrPause() {
   const sample = samples[selected];
   if (playingPath === null || (sample && sample.path !== playingPath)) {
-    play();
+    playChosen();
     return;
   }
   paused = !paused;

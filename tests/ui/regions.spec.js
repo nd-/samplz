@@ -1,7 +1,8 @@
 // Regions: the sound's attacks cut its waveform into regions. A click plays
 // one alone, once; dragged along, several, round with Loop; ← and → the one
 // before or after; Enter the same again;
-// Space and the play button the whole sample.
+// Space and the play button the regions chosen too, the whole sample once
+// Esc has forgotten them.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
 openFakeLibrary();
@@ -87,7 +88,7 @@ test("← with no region chosen plays the last one", async ({ page }) => {
   expect(await lastPlay(page)).toMatchObject({ start: 1.5, end: 2 });
 });
 
-test("Enter plays the chosen region again; Space and the play button the whole sample", async ({ page }) => {
+test("Enter, Space and the play button play the chosen region again; Esc forgets it", async ({ page }) => {
   // No region chosen: Enter plays the sample.
   await page.keyboard.press("Enter");
   expect(await lastPlay(page)).toMatchObject({ start: 0, end: null });
@@ -99,12 +100,42 @@ test("Enter plays the chosen region again; Space and the play button the whole s
   await page.keyboard.press(" ");
   await page.keyboard.press(" ");
   expect((await calls(page, "pause")).map((call) => call.paused)).toEqual([true, false]);
-  // Stopped, Space plays the whole sample, in the Loop box's mode.
+  // Played to its end: Space plays the region again, and so does the play
+  // button, rather than the whole sample.
+  const ended = async () => {
+    const { id } = await lastPlay(page);
+    await page.evaluate((id) => window.__emit("playback-ended", id), id);
+    await expect(page.locator("#play")).toHaveText("▶");
+  };
+  await ended();
+  await page.keyboard.press(" ");
+  expect(await calls(page, "play")).toHaveLength(4);
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1, looping: false });
+  await ended();
+  await page.locator("#play").click();
+  expect(await calls(page, "play")).toHaveLength(5);
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1 });
+  // Esc forgets the region: Space plays the whole sample, in the Loop box's
+  // mode.
   await page.keyboard.press("Escape");
   await name(page, BASS).click();
+  await expect(region(page)).toBeHidden();
   await page.locator("#loop").check();
   await page.keyboard.press(" ");
   expect(await lastPlay(page)).toMatchObject({ start: 0, end: null, looping: true });
+});
+
+test("several regions chosen: Space plays them, round with Loop", async ({ page }) => {
+  await page.locator("#loop").check();
+  await dragAlong(page, 0.3, [0.6]);
+  const { id } = await lastPlay(page);
+  await page.locator("#loop").uncheck();
+  await page.evaluate((id) => window.__emit("playback-ended", id), id);
+  await expect(page.locator("#play")).toHaveText("▶");
+  await page.locator("#loop").check();
+  await page.keyboard.press(" ");
+  expect(await calls(page, "play")).toHaveLength(2);
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5, looping: true });
 });
 
 test("another sample has its own regions, none chosen", async ({ page }) => {

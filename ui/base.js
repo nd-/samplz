@@ -192,6 +192,25 @@ function formatDuration(seconds) {
   return `${Math.floor(seconds / 60)}:${String(s).padStart(2, "0")}`;
 }
 
+// The single-key shortcuts (S, L, F, R, /), on unless switched off in
+// Settings: they may get in the way of a screen reader's own keys or of
+// dictation (WCAG 2.1.4).
+let letterShortcuts = stored("letterShortcuts") !== "false";
+
+// An element that is no `<button>` but is pressed like one (a line of the
+// left column, a tag): reached with Tab, pressed with Enter or Space.
+function asButton(element) {
+  element.setAttribute("role", "button");
+  element.tabIndex = 0;
+  element.addEventListener("keydown", (event) => {
+    if (event.target !== element || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    element.click();
+  });
+  return element;
+}
+
 // Text for screen readers only (`.for-readers`): what a number shown
 // alone counts, said after it.
 function forReaders(text) {

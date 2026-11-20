@@ -2767,3 +2767,16 @@ kbd {
 	font: inherit;
 	font-size: 0.9em;
 }
+
+/* A text box and a switch are told from what is around them by their
+   outline: 3:1 at least (WCAG 1.4.11), which `--border` did not reach. */
+#search, #new-tags, .toggle:not(:has(:checked)) {
+	border-color: color-mix(in srgb, var(--fg) 55%, var(--bg));
+}
+
+/* Switched on: outlined in the full accent (3:1), and in bold, so that on
+   and off are not told apart by colour alone (WCAG 1.4.1). */
+.toggle:has(input:checked) {
+	border-color: var(--wave);
+	font-weight: 600;
+}

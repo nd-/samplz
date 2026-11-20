@@ -229,7 +229,37 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeContextMenu();
       event.preventDefault();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      // From an entry to the next, round the ends; Tab does it too.
+      const entries = [...contextMenu.querySelectorAll("button:enabled")];
+      const at = entries.indexOf(document.activeElement);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      entries[(at + step + entries.length) % entries.length]?.focus();
+      event.preventDefault();
     }
+    return;
+  }
+  // Shift+F10 or the Menu key: the menu a right-click opens, for what has
+  // the focus (a header, a folder, a collection, a tag), else for the
+  // current row.
+  if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !isTextEntry(event.target)) {
+    const onControl = event.target instanceof Element && event.target.matches("[tabindex], button") && event.target !== listBox;
+    const target = onControl ? event.target : rowElement(selected)?.querySelector("td.name");
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    menuFromKeys = true;
+    target.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: box.left + 16, clientY: box.bottom }),
+    );
+    event.preventDefault();
+    return;
+  }
+  // F2 edits the current row's tempo, Shift+F2 its key, as a double-click on
+  // the cell does.
+  if (event.key === "F2" && !isTextEntry(event.target)) {
+    const td = rowElement(selected)?.querySelector(event.shiftKey ? "td.key" : "td.bpm");
+    if (td) editCell(selected, td, event.shiftKey ? "set_key" : "set_tempo");
+    event.preventDefault();
     return;
   }
   // Del (Backspace on a Mac keyboard) takes the selected sample out of the
@@ -307,6 +337,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (keepsItsKey(event)) return;
+  if (!letterShortcuts && ["l", "L", "f", "F", "s", "S", "r", "R", "/"].includes(event.key)) return;
   switch (event.key) {
     case "ArrowDown":
       select(selected + 1, event.shiftKey ? "range" : "single");

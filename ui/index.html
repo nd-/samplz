@@ -25,14 +25,14 @@
     <div id="sidebar">
       <section>
         <h2>Library</h2>
-        <ul id="library-list" class="side-list"></ul>
+        <ul id="library-list" class="side-list" role="group" aria-label="Library"></ul>
       </section>
       <section>
         <h2>Collections <button id="add-collection" type="button" title="New collection">+</button></h2>
         <form id="new-collection" hidden>
           <input id="collection-name" type="text" placeholder="Name, then Enter" spellcheck="false" required>
         </form>
-        <ul id="collection-list" class="side-list"></ul>
+        <ul id="collection-list" class="side-list" role="group" aria-label="Collections"></ul>
       </section>
       <section>
         <h2 id="folders-title">Folders <button id="toggle-folders" type="button" aria-controls="folder-tree"></button></h2>
@@ -40,7 +40,7 @@
       </section>
       <section>
         <h2>Type <button id="type-filter" type="button" title="Every type and subtype, to show one kind of sound only">…</button></h2>
-        <ul id="type-list" class="side-list"></ul>
+        <ul id="type-list" class="side-list" role="group" aria-label="Types"></ul>
       </section>
       <section>
         <h2 id="tags-title" title="Click a tag to search for it, again to take it out of the search; right-click to give it a colour">Tags
@@ -49,7 +49,7 @@
             <button type="button" data-sort="count" title="Sort the tags by number of samples, most first" aria-pressed="false">Count</button>
           </span>
         </h2>
-        <ul id="tag-list"></ul>
+        <ul id="tag-list" role="group" aria-label="Tags"></ul>
       </section>
     </div>
     <span id="collections-resizer" class="resizer" title="Drag to widen; double-click for the default width"></span>
@@ -164,7 +164,7 @@
   <footer>
     <span id="status-box">
       <progress id="scan-bar" hidden></progress>
-      <span id="status"></span>
+      <span id="status" role="status"></span>
     </span>
     <span id="measuring" hidden title="The waveform, loudness, tempo and timbre of each sample, measured once in the background. Similar compares only the samples measured.">Measuring the sounds <progress id="measure-bar"></progress> <span id="measure-count"></span></span>
   </footer>
@@ -319,6 +319,7 @@
       </section>
       <section id="panel-options" role="tabpanel" aria-labelledby="tab-options" hidden>
         <label class="check"><input id="ask-before-deleting" type="checkbox"> Ask before deleting a collection, removing a folder or deleting a colour</label>
+        <label class="check"><input id="letter-shortcuts" type="checkbox"> Single-key shortcuts: S, L, F, R and /. Untick them if they get in the way of a screen reader or of dictation</label>
         <p class="hint">Taking samples out of a collection is never asked: only the links go.</p>
       </section>
       <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" tabindex="0" hidden>

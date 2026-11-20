@@ -741,6 +741,8 @@ function setSort(key, ascending) {
     const sorted = header.dataset.sort === key;
     header.classList.toggle("sorted-ascending", sorted && ascending);
     header.classList.toggle("sorted-descending", sorted && !ascending);
+    if (sorted) header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    else header.removeAttribute("aria-sort");
   }
 }
 
@@ -766,6 +768,30 @@ function sortSamples() {
   });
 }
 
+// A header with the keys: reached with Tab, Enter or Space sorts as a
+// click does, Shift+← and Shift+→ make the column narrower or wider (what
+// its handle does by dragging).
+for (const header of sortHeaders) {
+  header.tabIndex = 0;
+  header.addEventListener("keydown", (event) => {
+    if (event.target !== header) return;
+    const name = header.dataset.sort;
+    if (event.key === "Enter" || event.key === " ") {
+      header.click();
+    } else if (event.shiftKey && (event.key === "ArrowRight" || event.key === "ArrowLeft") && name in columnWidths) {
+      const least = name === "folder" ? minFolderWidth : 40;
+      const width = name === restColumn() ? header.offsetWidth : columnWidths[name];
+      columnWidths[name] = Math.max(least, width + (event.key === "ArrowRight" ? 16 : -16));
+      applyColumnWidths();
+      saveColumnWidths();
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  });
+}
+
 for (const header of sortHeaders) {
   header.addEventListener("click", () => {
     const key = header.dataset.sort;
@@ -788,6 +814,13 @@ function paintSelection() {
     row.classList.toggle("selected", selectedPaths.has(samples[index].path));
     row.classList.toggle("current", index === selected && selectedPaths.size > 1);
     row.classList.toggle("focus", index === selected);
+    // Said to screen readers, the classes being only seen.
+    const chosen = selectedPaths.has(samples[index].path);
+    const told = index === selected ? "Current, selected. " : chosen ? "Selected. " : "";
+    const cell = row.querySelector("td.play");
+    let state = cell?.querySelector(".for-readers");
+    if (cell && !state) state = cell.appendChild(forReaders(""));
+    if (state) state.textContent = told;
   }
 }
 

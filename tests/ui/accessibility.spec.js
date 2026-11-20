@@ -3,8 +3,7 @@
 // without a screen reader. Every control says what it is, the keyboard
 // reaches the controls and shows where it is, windows keep the focus and
 // give it back, pointer targets are large enough, text stands out from its
-// background on both themes. The parts written before the constraint that
-// do not meet it yet are listed at the end, as tests to make pass.
+// background on both themes, and what a pointer does is done with the keys.
 const { test, expect, openFakeLibrary, name } = require("./helpers");
 
 openFakeLibrary();
@@ -129,7 +128,7 @@ test("Tab goes through the page's controls, each one showing the focus, and come
   await name(page, 0).click();
   await page.locator("#search").focus();
   const seen = [];
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 300; i++) {
     await page.keyboard.press("Tab");
     const state = await page.evaluate(focusState);
     // Out of the page for a moment (the browser's own bar) is no control.
@@ -330,45 +329,147 @@ for (const theme of ["dark", "light"]) {
   });
 }
 
-// What a pointer does must be done with the keys too (WCAG 2.1.1). These
-// parts were written before the constraint and do not meet it yet: each
-// test says what is missing, and is to be made to pass.
-// `SAMPLR_A11Y_GAPS=1 npx playwright test accessibility` runs them.
-const gap = process.env.SAMPLR_A11Y_GAPS ? test : test.fixme;
-
-test.describe("with the keys, what only a pointer does today", () => {
-  gap("the list is sorted from the keyboard", async ({ page }) => {
+// What a pointer does is done with the keys too (WCAG 2.1.1).
+test.describe("with the keys, what a pointer does", () => {
+  test("the list is sorted from a header, which says its order", async ({ page }) => {
     const header = page.locator('th[data-sort="name"]');
     await header.focus();
     await expect(header).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(header).toHaveClass(/sorted-ascending/);
     await expect(header).toHaveAttribute("aria-sort", "ascending");
+    await page.keyboard.press(" ");
+    await expect(header).toHaveAttribute("aria-sort", "descending");
+    await expect(page.locator('th[data-sort="length"]')).not.toHaveAttribute("aria-sort");
   });
 
-  gap("a row's menu opens from the keyboard", async ({ page }) => {
+  test("a column is made wider and narrower from its header", async ({ page }) => {
+    const header = page.locator('th[data-sort="bpm"]');
+    const width = async () => (await header.boundingBox()).width;
+    const before = await width();
+    await header.focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    expect(await width()).toBe(before + 16);
+    await page.keyboard.press("Shift+ArrowLeft");
+    expect(await width()).toBe(before);
+  });
+
+  test("a row's menu opens with Shift+F10, is gone through with the arrows, and gives the focus back", async ({ page }) => {
     await page.locator("#autoplay").uncheck();
     await page.locator("#list").focus();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Shift+F10");
-    await expect(page.locator("#context-menu")).toBeVisible();
+    const menu = page.locator("#context-menu");
+    await expect(menu).toBeVisible();
+    // The focus is in the menu, on its first entry; ↓ goes to the next.
+    const first = menu.locator("button:enabled").first();
+    await expect(first).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.locator("button:enabled").nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(first).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(page.locator("#list")).toBeFocused();
+    // The header's menu, from a header.
+    await page.locator('th[data-sort="name"]').focus();
+    await page.keyboard.press("Shift+F10");
+    await expect(menu.locator("button", { hasText: "Show all columns" })).toBeVisible();
   });
 
-  gap("a tempo is edited from the keyboard", async ({ page }) => {
+  test("a tempo and a key are edited with F2 and Shift+F2", async ({ page }) => {
     await page.locator("#autoplay").uncheck();
     await page.locator("#list").focus();
     await page.keyboard.press("ArrowDown");
-    // A key of its own, as F2 renames in a file manager.
     await page.keyboard.press("F2");
     await expect(page.locator("#samples td.bpm input")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Shift+F2");
+    await expect(page.locator("#samples td.key input")).toBeFocused();
   });
 
-  gap("a column is made wider from the keyboard", async ({ page }) => {
-    const handle = page.locator('th[data-sort="name"] .resizer');
-    await handle.focus();
-    await expect(handle).toBeFocused();
-    const before = (await page.locator('th[data-sort="name"]').boundingBox()).width;
-    await page.keyboard.press("ArrowRight");
-    expect((await page.locator('th[data-sort="name"]').boundingBox()).width).toBeGreaterThan(before);
+  test("a view of the left column, a type and a tag are opened with Tab and Enter", async ({ page }) => {
+    await page.evaluate(() => {
+      window.__library.tag("/lib/Drums/Kick 1.wav", "dry");
+      window.__emit("library-changed", null);
+    });
+    const untagged = page.locator("#library-list").getByRole("button", { name: /Untagged/ });
+    await untagged.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#status")).toHaveText("49 sample(s)");
+    // The open view is told, not only lit.
+    await expect(untagged).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#tag-list").getByRole("button", { name: /dry/ }).focus();
+    await page.keyboard.press(" ");
+    await expect(page.locator("#search")).toHaveValue("#dry");
   });
 });
+
+test("what the page tells without the focus going there: the status line, the selection", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  // WCAG 4.1.3: the count of a search is announced.
+  await expect(page.locator("#status")).toHaveAttribute("role", "status");
+  await name(page, 0).click();
+  await name(page, 2).click({ modifiers: ["Shift"] });
+  const told = (index) => page.locator(`#samples tr[data-index="${index}"] td.play .for-readers`);
+  await expect(told(0)).toHaveText("Selected.");
+  await expect(told(2)).toHaveText("Current, selected.");
+  await expect(told(3)).toHaveText("");
+});
+
+test("the single-key shortcuts are switched off in Settings", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 0).click();
+  await page.locator("#show-settings").click();
+  await page.getByRole("tab", { name: "Options" }).click();
+  await page.getByRole("checkbox", { name: /Single-key shortcuts/ }).uncheck();
+  await page.keyboard.press("Escape");
+  await page.locator("#list").focus();
+  for (const key of ["s", "l", "f", "/"]) await page.keyboard.press(key);
+  await expect(page.locator("#similar-trail")).toBeHidden();
+  await expect(page.locator("#loop")).not.toBeChecked();
+  await expect(page.locator("#search")).not.toBeFocused();
+  // The others still work.
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('#samples tr[data-index="1"]')).toHaveClass(/focus/);
+});
+
+for (const theme of ["dark", "light"]) {
+  test(`text boxes and switches stand out from what is around them, ${theme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await name(page, 0).click();
+    // WCAG 1.4.11: the outline that tells a control from its surroundings.
+    const ratios = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const rgb = (color) => {
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const luminance = (colour) => {
+        const [r, g, b] = colour.map((value) => {
+          const channel = value / 255;
+          return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const opaque = (element) => {
+        for (let each = element; each; each = each.parentElement) {
+          const colour = getComputedStyle(each).backgroundColor;
+          if (!/, 0\)$|transparent/.test(colour)) return rgb(colour);
+        }
+        return [255, 255, 255];
+      };
+      return ["#search", "#new-tags", "#autoplay-box", "#loop-box"].map((selector) => {
+        const element = document.querySelector(selector);
+        const [light, dark] = [luminance(rgb(getComputedStyle(element).borderTopColor)), luminance(opaque(element.parentElement))].sort((x, y) => y - x);
+        return [selector, (light + 0.05) / (dark + 0.05)];
+      });
+    });
+    for (const [selector, ratio] of ratios) expect(ratio, selector).toBeGreaterThanOrEqual(3);
+  });
+}

@@ -308,7 +308,9 @@ samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly wi
 - **Screen readers:** the tags listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.
 - **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.
 - **Checked by the tests:** every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.
-- **Not done yet:** four actions still need the pointer: sorting the list, opening a row's menu, editing a cell, and resizing a column. The interface has never been tried with a screen reader.
+- **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or of the header, folder, collection or tag the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key.
+- **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.
+- **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the side panels still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.
 
 ## Keyboard shortcuts
 
@@ -329,6 +331,8 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | R | Similar: play the references in turn |
 | Ctrl+A | Select the whole list |
 | Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range |
+| Shift+F10 | The menu of the current row, or of what the keyboard is on |
+| F2, Shift+F2 | Edit the current row's tempo, its key |
 | Ctrl+T | Go to the tag box |
 | Tab | Complete the tag being typed, in the tag box or after `#` in the search box |
 | ← →, Enter, Esc | In the tags listed under the search box: choose one, write it, close the list |

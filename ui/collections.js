@@ -285,6 +285,7 @@ function renderTagList() {
     number.className = "count";
     number.textContent = count;
     item.append(label, number);
+    asButton(item);
     item.addEventListener("click", () => toggleSearchedTag(name));
     item.addEventListener("contextmenu", (event) => openTagColorMenu(event, name));
     return item;
@@ -292,6 +293,7 @@ function renderTagList() {
   if (items.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty";
+    empty.setAttribute("role", "none");
     empty.textContent = "No tag yet";
     items.push(empty);
   }
@@ -310,8 +312,10 @@ function toggleSearchedTag(name) {
 // when `hex` is "" so that names stay aligned; none for `null`), its count.
 // `id`: a collection's, kept on the item to find it under a drop.
 function sideItem(label, count, active, open, id, hex = null) {
-  const item = document.createElement("li");
+  const item = asButton(document.createElement("li"));
   if (active) item.classList.add("active");
+  // The view open in the list, told to screen readers.
+  item.setAttribute("aria-pressed", String(active));
   if (id !== undefined) item.dataset.id = id;
   const name = document.createElement("span");
   name.className = "name";
@@ -339,6 +343,7 @@ function renderCollections() {
   if (collections.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty";
+    empty.setAttribute("role", "none");
     empty.textContent = "None yet: + to create one";
     items.push(empty);
   }

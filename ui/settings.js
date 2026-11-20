@@ -22,6 +22,9 @@ const shortcutList = [
   ["Shift+click, Shift+↑ ↓", "Select from the last sample clicked"],
   ["Ctrl+A", "Select every sample of the list"],
   ["↑ ↓ → ←", "In the folders of the left column: from one to the next, unfold or fold; Enter opens"],
+  ["Shift+F10", "The menu of the current row, or of the header, folder, collection or tag the keyboard is on; ↑ ↓ in it"],
+  ["F2", "Edit the current row's tempo; Shift+F2 its key"],
+  ["Enter, Shift+← →", "On a column's header: sort by it, make it narrower or wider"],
   ["Ctrl+T", "Go to the tag box: Enter adds the tags typed, Backspace on an empty box removes the last one"],
   ["Tab", "Complete the tag being typed, in the tag box or after # in the search box; there, ← → choose another tag, Esc closes the list"],
   ["F, Ctrl+D", "Make the selection favorites, or no longer"],
@@ -332,6 +335,13 @@ keyNotationSelect.addEventListener("change", () => {
   store("keyNotation", keyNotationSelect.value);
   // The list sorted by key takes its new order.
   refresh({ stopIfGone: false });
+});
+
+const lettersCheckbox = document.getElementById("letter-shortcuts");
+lettersCheckbox.checked = letterShortcuts;
+lettersCheckbox.addEventListener("change", () => {
+  letterShortcuts = lettersCheckbox.checked;
+  store("letterShortcuts", letterShortcuts);
 });
 
 const askCheckbox = document.getElementById("ask-before-deleting");

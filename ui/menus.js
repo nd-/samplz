@@ -214,10 +214,16 @@ async function detectChosen(method) {
 }
 
 // Shows the shared menu with `items` at (x, y), kept inside the window.
+// Set when a menu is asked from the keyboard (Shift+F10, the Menu key):
+// the menu then takes the focus, on its first entry.
+let menuFromKeys = false;
+
 function showMenu(items, x, y) {
   contextMenu.replaceChildren(...items);
   contextMenu.hidden = false;
   placeInWindow(contextMenu, x, y);
+  if (menuFromKeys) contextMenu.querySelector("button:enabled")?.focus();
+  menuFromKeys = false;
 }
 
 function placeInWindow(element, x, y) {
@@ -235,6 +241,8 @@ function menuLabel(text, tag = "div") {
 }
 
 function closeContextMenu() {
+  // The focus was in the menu: back to the list rather than nowhere.
+  if (contextMenu.contains(document.activeElement)) listBox.focus();
   contextMenu.hidden = true;
   menuOpening += 1;
 }

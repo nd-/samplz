@@ -81,12 +81,11 @@ test("an accent chosen colours the page at once and at the next start", async ({
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   expect(await accent()).toBe(blue);
   await openSettings(page);
-  await expect(page.locator("#accent-hue")).toHaveValue("255");
+  await expect(page.locator("#accent button[title=Blue]")).toHaveAttribute("aria-checked", "true");
 
-  // Any other hue with the slider; Amber gives the default back.
-  await page.locator("#accent-hue").fill("120");
-  await expect(page.locator("html")).toHaveAttribute("data-accent", "120");
-  await expect(page.locator("#accent button[aria-checked=true]")).toHaveCount(0);
+  // Eight colours, no other control; Amber gives the default back.
+  await expect(page.locator("#accent button")).toHaveCount(8);
+  await expect(page.locator("#panel-display input[type=range]")).toHaveCount(0);
   await page.locator("#accent button[title=Amber]").click();
   await expect(page.locator("html")).not.toHaveAttribute("data-accent");
   expect(await accent()).toBe(amber);

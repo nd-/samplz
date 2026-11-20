@@ -270,8 +270,6 @@ const accentHues = [
   ["Green", 145],
 ];
 const accentBox = document.getElementById("accent");
-const accentSlider = document.getElementById("accent-hue");
-const defaultAccentHue = 75;
 
 function currentAccent() {
   const hue = document.documentElement.dataset.accent;
@@ -280,7 +278,6 @@ function currentAccent() {
 
 function renderAccent() {
   const current = currentAccent();
-  accentSlider.value = current ?? defaultAccentHue;
   for (const swatch of accentBox.children) {
     const hue = swatch.dataset.hue === "" ? null : Number(swatch.dataset.hue);
     swatch.setAttribute("aria-checked", String(hue === current));
@@ -314,7 +311,6 @@ for (const [name, hue] of accentHues) {
   swatch.addEventListener("click", () => setAccent(hue));
   accentBox.append(swatch);
 }
-accentSlider.addEventListener("input", () => setAccent(Number(accentSlider.value)));
 renderAccent();
 
 // The list's rows: compact (30 px) or comfortable (40 px). The virtual list

@@ -2651,11 +2651,6 @@ footer {
 	outline-offset: 2px;
 }
 
-#accent-hue {
-	width: 8rem;
-	accent-color: var(--wave);
-}
-
 /* `display: flex` would otherwise win over the `hidden` attribute. */
 .setting[hidden],
 .check[hidden] {

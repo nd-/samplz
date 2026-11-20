@@ -233,3 +233,50 @@ test("without ffmpeg, dragging regions out says so", async ({ page }) => {
   expect(await page.evaluate(() => window.__drags.length)).toBe(0);
   await page.locator("#error-close").click();
 });
+
+// The part of the big waveform lit as played, in fractions of its width.
+async function played(page) {
+  return page.evaluate(() => {
+    // "inset(0px 50% 0px 25%)": top, right, bottom, left; a zero comes back as "0px".
+    const insets = /inset\(\S+ (\S+) \S+ (\S+)\)/.exec(getComputedStyle(document.getElementById("wave-played")).clipPath);
+    return [parseFloat(insets[2]) / 100, 1 - parseFloat(insets[1]) / 100];
+  });
+}
+
+test("regions playing light only what they played: from their start, not the sample's", async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now());
+  await page.locator("#loop").check();
+  // The second and third regions, 0.5 s to 1.5 s of 2 s.
+  await dragAlong(page, 0.3, [0.6]);
+  const { id } = await lastPlay(page);
+  await page.evaluate((id) => window.__emit("playback-position", { id, seconds: 1 }), id);
+  await page.clock.runFor(50);
+  let [from, to] = await played(page);
+  expect(from).toBeCloseTo(0.25, 2);
+  expect(to).toBeGreaterThan(0.49);
+  expect(to).toBeLessThan(0.56);
+  // The row's small waveform too.
+  const small = await page.locator("#samples tr.playing").evaluate((row) => [
+    row.style.getPropertyValue("--played-from"),
+    row.style.getPropertyValue("--played"),
+  ]);
+  expect(parseFloat(small[0])).toBeCloseTo(25, 0);
+  expect(parseFloat(small[1])).toBeLessThan(51);
+
+  // Round again: back to the regions' start, nothing lit before it.
+  await page.evaluate((id) => window.__emit("playback-position", { id, seconds: 1.6 }), id);
+  await page.clock.runFor(50);
+  [from, to] = await played(page);
+  expect(from).toBeCloseTo(0.25, 2);
+  expect(to).toBeGreaterThan(0.29);
+  expect(to).toBeLessThan(0.36);
+
+  // The whole sample, played by the row's button, lights from its start.
+  await page.locator("#samples tr.playing td.play button").click();
+  await page.locator("#samples tr.focus td.play button").click();
+  expect((await lastPlay(page)).end).toBeNull();
+  await page.clock.runFor(50);
+  expect((await played(page))[0]).toBe(0);
+  expect(await page.locator("#samples tr.playing").evaluate((row) => row.style.getPropertyValue("--played-from"))).toBe("0%");
+});

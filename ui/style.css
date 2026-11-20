@@ -2026,7 +2026,7 @@ tbody tr.selected td.wave .mini {
 
 td.wave .played {
 	fill: var(--wave);
-	clip-path: inset(0 var(--played, 100%) 0 0);
+	clip-path: inset(0 var(--played, 100%) 0 var(--played-from, 0%));
 }
 
 /* A tag in a row: a small chip; how many more in the mono face. */

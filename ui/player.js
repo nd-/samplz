@@ -461,7 +461,17 @@ function placePlayhead() {
   const at = viewPercent(playheadAt);
   playhead.style.left = `${at}%`;
   const shown = playhead.hidden ? 0 : Math.min(Math.max(at, 0), 100);
-  playedCanvas.style.clipPath = `inset(0 ${100 - shown}% 0 0)`;
+  // Lit from where the sound started: regions played alone light nothing
+  // before them, which was never heard.
+  const from = Math.min(Math.max(viewPercent(playedFrom()), 0), shown);
+  playedCanvas.style.clipPath = `inset(0 ${100 - shown}% 0 ${from}%)`;
+}
+
+// Where the part played begins, in fractions of the sample playing: the
+// start of the regions played alone, the sample's own otherwise.
+function playedFrom() {
+  const duration = playingSample?.duration_secs;
+  return playingEnd !== null && duration > 0 ? playingStart / duration : 0;
 }
 
 // The wheel over the waveform zooms on the time under the pointer, which
@@ -630,7 +640,10 @@ function markPlayingRow() {
     const playing = playingPath !== null && samples[index].path === playingPath;
     row.classList.toggle("playing", playing);
     row.classList.toggle("paused", playing && paused);
-    if (!playing) row.style.removeProperty("--played");
+    if (!playing) {
+      row.style.removeProperty("--played");
+      row.style.removeProperty("--played-from");
+    }
   }
   // The inspector's Play or Stop.
   if (!infoColumn.classList.contains("collapsed")) renderActions(selectedSamples());
@@ -672,6 +685,7 @@ function trackPlayedRow() {
   }
   const row = tbody.querySelector("tr.playing");
   row?.style.setProperty("--played", `${(1 - playedFraction()) * 100}%`);
+  row?.style.setProperty("--played-from", `${playedFrom() * 100}%`);
   requestAnimationFrame(trackPlayedRow);
 }
 

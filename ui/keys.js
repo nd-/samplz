@@ -15,7 +15,7 @@ async function fetchSamples() {
   };
   // Similar: the same filters, applied to the sounds like the reference.
   if (similarOn()) {
-    const found = await invoke("similar", { paths: similarPath.at(-1), ...filters });
+    const found = await invoke("similar", { paths: similarPath.at(-1), ...filters, ...weightsToSend() });
     if (request !== searchRequest) return null;
     similarUnmeasured = found.unmeasured;
     const keeps = viewFilters[libraryView];
@@ -199,7 +199,7 @@ function isTextEntry(element) {
 document.addEventListener("keydown", (event) => {
   // The folders window has its own keys (Esc closes it, Tab moves between
   // its buttons): the list behind must not react.
-  if (foldersDialog.open || foundDialog.open || settingsDialog.open || convertDialog.open || picker) return;
+  if (foldersDialog.open || foundDialog.open || settingsDialog.open || convertDialog.open || weightsDialog.open || picker) return;
   // Typing a collection name: Enter creates it (the form's own behaviour),
   // and the list's keys must not react.
   if (event.target === collectionName) return;

@@ -10,6 +10,7 @@
   <header>
     <div id="brand"><svg viewBox="0 0 322 322" aria-hidden="true"><rect y="120" width="42" height="82" fill="#f5a524"/><rect x="70" y="60" width="42" height="202" fill="#f5a524"/><rect x="140" width="42" height="322" fill="#f5a524"/><rect x="210" y="80" width="42" height="162" fill="#f5a524"/><rect x="280" y="130" width="42" height="62" fill="#f5a524"/></svg>samplr</div>
     <div id="similar-trail" hidden></div>
+    <button id="show-weights" type="button" aria-haspopup="dialog" hidden>Compare by…</button>
     <div id="search-box">
       <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-tags" autocomplete="off">
       <kbd>/</kbd>
@@ -246,6 +247,23 @@
       </div>
     </form>
   </dialog>
+  <dialog id="weights" aria-labelledby="weights-title">
+    <div class="dialog-head">
+      <h2 id="weights-title">Compare sounds by</h2>
+      <form method="dialog"><button class="close" title="Close (Esc)" aria-label="Close">×</button></form>
+    </div>
+    <p class="hint">How much each side of a sound counts when comparing it with the references. 100 % is its plain share, 0 leaves it out. Double-click a slider to bring it back to 100 %.</p>
+    <div id="weights-sliders">
+      <label class="weight" title="The tone colour: how the spectrum is shaped, and how it moves along the sound">Timbre <input type="range" min="0" max="200" step="10" value="100" data-weight="timbre"> <output></output></label>
+      <label class="weight" title="How bright and how noisy the sound is">Brightness <input type="range" min="0" max="200" step="10" value="100" data-weight="brightness"> <output></output></label>
+      <label class="weight" title="How fast the sound reaches its loudest: a hit, or a slow swell">Attack <input type="range" min="0" max="200" step="10" value="100" data-weight="attack"> <output></output></label>
+      <label class="weight" title="How long the sound lasts. At 0, a loop may be found like a one-shot">Length <input type="range" min="0" max="200" step="10" value="100" data-weight="length"> <output></output></label>
+    </div>
+    <div class="dialog-buttons">
+      <button id="weights-reset" type="button" title="Every slider back to 100 %">Reset</button>
+    </div>
+  </dialog>
+
   <dialog id="settings">
     <div class="dialog-head">
       <h2>Settings</h2>

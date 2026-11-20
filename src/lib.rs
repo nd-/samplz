@@ -670,11 +670,13 @@ pub fn update_waveform(
 /// The samples shown, ranked by how close their timbre is to the sample
 /// `file_id`'s, nearest first, with their distance (see `timbre::rank`); the
 /// sample itself left out. Its timbre is measured first if needed; samples
-/// not measured yet, or silent, are left out.
+/// not measured yet, or silent, are left out. `weights`: what counts more or
+/// less in the comparison.
 pub fn similar(
     db: &Connection,
     file_id: i64,
     path: &Path,
+    weights: timbre::Weights,
 ) -> Result<Vec<(PathBuf, f32)>, Box<dyn Error>> {
     match update_waveform(db, file_id, path)? {
         WaveformUpdate::Missing => return Err(format!("{} not found", path.display()).into()),
@@ -689,7 +691,7 @@ pub fn similar(
         .enumerate()
         .map(|(index, (_, _, fingerprint))| (index, *fingerprint))
         .collect();
-    Ok(timbre::rank(&target, &library)
+    Ok(timbre::rank(&target, &library, weights)
         .into_iter()
         .filter(|(index, _)| timbres[*index].0 != file_id)
         .map(|(index, distance)| (timbres[index].1.clone(), distance))
@@ -2113,8 +2115,16 @@ mod edge_case_tests {
         write_wav(&unmeasured);
         db::save(&db, &read_info(&unmeasured).unwrap()).unwrap();
 
-        let all =
-            query::similar(&db, std::slice::from_ref(&reference), "", false, None, 10).unwrap();
+        let all = query::similar(
+            &db,
+            std::slice::from_ref(&reference),
+            "",
+            false,
+            None,
+            10,
+            timbre::Weights::default(),
+        )
+        .unwrap();
         assert_eq!(
             names(&all),
             [
@@ -2140,6 +2150,7 @@ mod edge_case_tests {
             false,
             None,
             1,
+            timbre::Weights::default(),
         )
         .unwrap();
         assert_eq!(names(&kicks), ["kick 1.wav", "kick near.wav"]);
@@ -2151,6 +2162,7 @@ mod edge_case_tests {
             false,
             None,
             10,
+            timbre::Weights::default(),
         )
         .unwrap();
         assert_eq!(names(&snares), ["kick 1.wav", "snare near.wav"]);
@@ -2169,13 +2181,23 @@ mod edge_case_tests {
         with_timbre(&db, &dir.path().join("near high.wav"), Some(ramp(3.5)));
 
         let both = [low.clone(), high.clone()];
-        let found = query::similar(&db, &both, "", false, None, 10).unwrap();
+        let found =
+            query::similar(&db, &both, "", false, None, 10, timbre::Weights::default()).unwrap();
         // Each a sound as far as from the reference it is least like: the one
         // between them first, the references at the top in their order.
         assert_eq!(names(&found)[..3], ["low.wav", "high.wav", "between.wav"]);
         assert_eq!(found.samples[1].distance, 0.0);
         let between = found.samples[2].distance;
-        let alone = query::similar(&db, std::slice::from_ref(&low), "", false, None, 10).unwrap();
+        let alone = query::similar(
+            &db,
+            std::slice::from_ref(&low),
+            "",
+            false,
+            None,
+            10,
+            timbre::Weights::default(),
+        )
+        .unwrap();
         let near_low = alone
             .samples
             .iter()
@@ -2190,9 +2212,31 @@ mod edge_case_tests {
         let db = memory_db();
         let silent = dir.path().join("silent.wav");
         with_timbre(&db, &silent, None);
-        assert!(query::similar(&db, std::slice::from_ref(&silent), "", false, None, 10).is_err());
+        assert!(
+            query::similar(
+                &db,
+                std::slice::from_ref(&silent),
+                "",
+                false,
+                None,
+                10,
+                timbre::Weights::default()
+            )
+            .is_err()
+        );
         let unknown = dir.path().join("unknown.wav");
-        assert!(query::similar(&db, std::slice::from_ref(&unknown), "", false, None, 10).is_err());
+        assert!(
+            query::similar(
+                &db,
+                std::slice::from_ref(&unknown),
+                "",
+                false,
+                None,
+                10,
+                timbre::Weights::default()
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -2228,7 +2272,11 @@ mod edge_case_tests {
         let db = memory_db();
         let path = dir.path().join("only.wav");
         let id = with_timbre(&db, &path, Some(ramp(0.0)));
-        assert!(similar(&db, id, &path).unwrap().is_empty());
+        assert!(
+            similar(&db, id, &path, timbre::Weights::default())
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -2238,8 +2286,16 @@ mod edge_case_tests {
         let path = dir.path().join("silent.wav");
         let id = with_timbre(&db, &path, None);
         with_timbre(&db, &dir.path().join("other.wav"), Some(ramp(0.0)));
-        assert!(similar(&db, id, &path).is_err());
-        assert!(similar(&db, id, &dir.path().join("gone.wav")).is_err());
+        assert!(similar(&db, id, &path, timbre::Weights::default()).is_err());
+        assert!(
+            similar(
+                &db,
+                id,
+                &dir.path().join("gone.wav"),
+                timbre::Weights::default()
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -2251,7 +2307,7 @@ mod edge_case_tests {
         for name in ["b.wav", "c.wav"] {
             with_timbre(&db, &dir.path().join(name), Some(ramp(1.0)));
         }
-        let ranked = similar(&db, id, &path).unwrap();
+        let ranked = similar(&db, id, &path, timbre::Weights::default()).unwrap();
         let names: Vec<_> = ranked.iter().map(|(p, _)| p.file_name().unwrap()).collect();
         assert_eq!(names, ["b.wav", "c.wav"]);
         // No spread at all: every distance 0, never NaN.
@@ -2271,7 +2327,7 @@ mod edge_case_tests {
         db::add_folder(&db, &dir.path().join("gone")).unwrap();
         db::remove_folder(&db, &dir.path().join("gone")).unwrap();
 
-        let ranked = similar(&db, id, &path).unwrap();
+        let ranked = similar(&db, id, &path, timbre::Weights::default()).unwrap();
         let names: Vec<_> = ranked.iter().map(|(p, _)| p.file_name().unwrap()).collect();
         assert_eq!(names, ["near.wav", "far.wav"]);
         assert!(ranked.iter().all(|(_, distance)| distance.is_finite()));

@@ -145,6 +145,7 @@ function namesOf(paths) {
 // Each reference a button, in the order added, joined by "+".
 function renderSimilarTrail() {
   similarTrail.hidden = !similarOn();
+  showWeights.hidden = !similarOn();
   const parts = [document.createTextNode("≈")];
   similarPath.forEach((step, index) => {
     if (index > 0) {
@@ -243,3 +244,74 @@ function similarButtons() {
   }
   return buttons;
 }
+
+// Weights: what counts more or less when comparing the sounds, chosen in a
+// small window opened from the header while Similar is on. Four sliders,
+// from 0 (left out) to 200 %, 100 % the plain share of each family of the
+// fingerprint's numbers (see `timbre::Weights`); the list is ranked again
+// as they move, and they are remembered.
+const showWeights = document.getElementById("show-weights");
+const weightsDialog = document.getElementById("weights");
+const weightSliders = [...weightsDialog.querySelectorAll("input[data-weight]")];
+const plainWeights = { timbre: 1, brightness: 1, attack: 1, length: 1 };
+let similarWeights = { ...plainWeights };
+for (const [family, weight] of Object.entries(storedJson("similarWeights", {}))) {
+  if (family in plainWeights && weight >= 0 && weight <= 2) similarWeights[family] = weight;
+}
+
+function weightsArePlain() {
+  return Object.values(similarWeights).every((weight) => weight === 1);
+}
+
+// What `similar` is sent: nothing while every weight is plain.
+function weightsToSend() {
+  return weightsArePlain() ? {} : { weights: similarWeights };
+}
+
+function renderWeights() {
+  for (const slider of weightSliders) {
+    const percent = Math.round(similarWeights[slider.dataset.weight] * 100);
+    slider.value = percent;
+    slider.setAttribute("aria-valuetext", `${percent} %`);
+    const output = slider.parentElement.querySelector("output");
+    output.textContent = `${percent} %`;
+    output.classList.toggle("shifted", percent !== 100);
+  }
+  const plain = weightsArePlain();
+  showWeights.classList.toggle("changed", !plain);
+  showWeights.title = plain
+    ? "Choose what makes two sounds alike: their timbre, brightness, attack or length"
+    : `Sounds compared by: ${Object.entries(similarWeights)
+        .map(([family, weight]) => `${family} ${Math.round(weight * 100)} %`)
+        .join(", ")}`;
+  document.getElementById("weights-reset").disabled = plain;
+}
+
+// The list ranked again once the sliders pause, the current sample kept.
+let weightsTimer;
+function weightsChanged() {
+  store("similarWeights", JSON.stringify(similarWeights));
+  renderWeights();
+  clearTimeout(weightsTimer);
+  weightsTimer = setTimeout(() => {
+    if (similarOn()) refresh({ stopIfGone: false });
+  }, 150);
+}
+
+for (const slider of weightSliders) {
+  slider.addEventListener("input", () => {
+    similarWeights[slider.dataset.weight] = Number(slider.value) / 100;
+    weightsChanged();
+  });
+  slider.addEventListener("dblclick", () => {
+    similarWeights[slider.dataset.weight] = 1;
+    weightsChanged();
+  });
+}
+document.getElementById("weights-reset").addEventListener("click", () => {
+  similarWeights = { ...plainWeights };
+  weightsChanged();
+});
+showWeights.addEventListener("click", () => openDialog(weightsDialog));
+closeOnPressOutside(weightsDialog);
+renderWeights();

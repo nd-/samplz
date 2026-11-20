@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::{SampleInfo, analysis, db, sound_type};
+use crate::{SampleInfo, analysis, db, sound_type, timbre};
 
 /// What a search asks for. A filter still being typed and not valid yet
 /// (`bpm:1`, `key:`, `loop:`) filters nothing.
@@ -187,7 +187,8 @@ pub struct Similar {
 /// search keeps (the same as `search`'s) that sound most like all of them,
 /// nearest first: with several references, a sample is as far as the one it
 /// sounds least like. Each reference's timbre is measured if needed; an
-/// error when one has none (silence) or is not in the library.
+/// error when one has none (silence) or is not in the library. `weights`:
+/// what counts more or less in the comparison (see `timbre::Weights`).
 pub fn similar(
     db: &Connection,
     references: &[PathBuf],
@@ -195,13 +196,14 @@ pub fn similar(
     favorites_only: bool,
     collection: Option<i64>,
     count: usize,
+    weights: timbre::Weights,
 ) -> Result<Similar, Box<dyn Error>> {
     // Each reference's distance to every sample measured.
     let mut rankings: Vec<HashMap<PathBuf, f32>> = Vec::new();
     for reference in references {
         let file_id = db::require_file_id(db, reference)?;
         rankings.push(
-            crate::similar(db, file_id, reference)?
+            crate::similar(db, file_id, reference, weights)?
                 .into_iter()
                 .collect(),
         );

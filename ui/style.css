@@ -399,6 +399,67 @@ header button:disabled,
 	color: var(--muted);
 }
 
+/* Similar's weights: the button after the references, lit when a weight is
+   not plain, and its small window, under the header at the right, without
+   a veil: the list behind is ranked again as the sliders move. */
+#show-weights.changed {
+	color: var(--signal);
+	box-shadow: inset 0 0 0 1px var(--signal);
+}
+
+#weights {
+	width: 22rem;
+	max-width: calc(100vw - 2 * var(--space-12));
+	margin: 56px var(--space-12) auto auto;
+}
+
+#weights::backdrop {
+	background: none;
+}
+
+#weights {
+	box-shadow: 0 8px 24px light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 50%));
+}
+
+#weights .hint {
+	color: var(--muted);
+}
+
+#weights-reset:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+#weights-sliders {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: var(--space-6) var(--space-8);
+	margin: var(--space-8) 0;
+}
+
+/* The grid places the label's text, slider and value in its columns. */
+.weight {
+	display: contents;
+}
+
+#weights-sliders input {
+	accent-color: var(--wave);
+}
+
+#weights-sliders output {
+	min-width: 3.6em;
+	text-align: right;
+	font: 12px var(--font-mono);
+	color: var(--muted);
+}
+
+/* Not at 100 %: the sounds are not compared as they plainly are. */
+#weights-sliders output.shifted {
+	color: var(--signal);
+	font-weight: 600;
+}
+
 /* Similar's Match column: a thin bar, longer the nearer, and its percentage. */
 td.distance .match {
 	display: flex;
@@ -505,7 +566,7 @@ td.distance.reference {
 	width: min(40rem, 90vw);
 }
 
-#folders, #settings, #convert, #found-folders {
+#folders, #settings, #convert, #found-folders, #weights {
 	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
 	border-radius: 6px;
 	background: var(--surface);
@@ -516,7 +577,7 @@ dialog::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 
-#folders h2, #found-folders h2 {
+#folders h2, #found-folders h2, #weights h2 {
 	margin-top: 0;
 	font-size: 1.1rem;
 }

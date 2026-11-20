@@ -201,6 +201,7 @@
     // with several references, as far as from the farthest. The references
     // first, then all those the filters keep, nearest first. A sample
     // set `silent` has no timbre; one set `unmeasured` is not compared.
+    // `weights` is only recorded with the call: the fake's order is the same.
     similar: ({ paths, query, favorites, collection }) => {
       const references = paths.map((path) => {
         const reference = shown().find((sample) => sample.path === path);

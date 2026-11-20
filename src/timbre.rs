@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use realfft::{RealFftPlanner, RealToComplex};
+use serde::Deserialize;
 
 /// Samples per analysed frame: 46 ms at 44.1 kHz, a bin every 21.5 Hz.
 const FRAME: usize = 2048;
@@ -250,12 +251,72 @@ impl Timbre {
     }
 }
 
+/// How much each family of the fingerprint's numbers counts in `rank`: 1 is
+/// its plain share, every number counting alike (24 of the 30 are the
+/// timbre's, 4 the brightness's, the attack and the length one each), 0
+/// leaves the family out, 2 doubles it. A field missing is 1.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Weights {
+    /// The spectrum's shape: the MFCC, their means and deviations.
+    pub timbre: f32,
+    /// How bright and how noisy: the centroid and the flatness.
+    pub brightness: f32,
+    pub attack: f32,
+    pub length: f32,
+}
+
+impl Default for Weights {
+    fn default() -> Self {
+        Weights {
+            timbre: 1.0,
+            brightness: 1.0,
+            attack: 1.0,
+            length: 1.0,
+        }
+    }
+}
+
+impl Weights {
+    /// The weight of each of the fingerprint's numbers. A weight that is no
+    /// number, or below 0, counts for 0; every family left out, nothing
+    /// could be compared: the plain weights then.
+    fn per_number(&self) -> [f32; DIMENSIONS] {
+        let clean = |weight: f32| {
+            if weight.is_finite() {
+                weight.max(0.0)
+            } else {
+                0.0
+            }
+        };
+        let (timbre, brightness) = (clean(self.timbre), clean(self.brightness));
+        let (attack, length) = (clean(self.attack), clean(self.length));
+        if timbre + brightness + attack + length == 0.0 {
+            return [1.0; DIMENSIONS];
+        }
+        std::array::from_fn(|number| match number {
+            ATTACK => attack,
+            LENGTH => length,
+            // The means, then the deviations, of the same values per frame.
+            _ if number % PER_FRAME < COEFFICIENTS => timbre,
+            _ => brightness,
+        })
+    }
+}
+
 /// The samples of `library` ranked by how close their timbre is to
 /// `target`'s, nearest first, with their distance. Each number is first
 /// brought to the library's own scale (its mean and standard deviation over
 /// the library), so that none weighs more for its unit: a distance of 1 is a
-/// difference of one standard deviation on every number.
-pub fn rank<K: Copy>(target: &Fingerprint, library: &[(K, Fingerprint)]) -> Vec<(K, f32)> {
+/// difference of one standard deviation on every number. `weights` makes
+/// some families of numbers count more or less than the others.
+pub fn rank<K: Copy>(
+    target: &Fingerprint,
+    library: &[(K, Fingerprint)],
+    weights: Weights,
+) -> Vec<(K, f32)> {
+    let weights = weights.per_number();
+    let total: f32 = weights.iter().sum();
     // A fingerprint holding NaN (measured by an older samplr, see `push`)
     // would make the library's scale NaN, hence every distance 0.
     let library: Vec<&(K, Fingerprint)> = library
@@ -294,9 +355,10 @@ pub fn rank<K: Copy>(target: &Fingerprint, library: &[(K, Fingerprint)]) -> Vec<
                 .iter()
                 .zip(fingerprint.0)
                 .zip(&scales)
-                .map(|((a, b), scale)| ((a - b) * scale).powi(2))
+                .zip(&weights)
+                .map(|(((a, b), scale), weight)| weight * ((a - b) * scale).powi(2))
                 .sum();
-            (*key, (squares / DIMENSIONS as f32).sqrt())
+            (*key, (squares / total).sqrt())
         })
         .collect();
     ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
@@ -445,7 +507,7 @@ mod tests {
         let high = fingerprint(sine(3000.0, 1.0, 0.5)).unwrap();
         let hiss = fingerprint(noise(1.0, 0.5)).unwrap();
         let library = [("hiss", hiss), ("high", high), ("near", near), ("low", low)];
-        let ranked = rank(&low, &library);
+        let ranked = rank(&low, &library, Weights::default());
         let order: Vec<&str> = ranked.iter().map(|(key, _)| *key).collect();
         assert_eq!(order[..2], ["low", "near"]);
         assert_eq!(ranked[0].1, 0.0);
@@ -458,11 +520,11 @@ mod tests {
         let mut other = tone;
         other.0[CENTROID] += 1.0;
         // Only the centroid differs, and only between the two.
-        let ranked = rank(&tone, &[(1, tone), (2, other)]);
+        let ranked = rank(&tone, &[(1, tone), (2, other)], Weights::default());
         assert!(ranked.iter().all(|(_, distance)| distance.is_finite()));
         assert!(ranked[1].1 > 0.0);
-        assert!(rank(&tone, &[(1, tone)])[0].1 == 0.0);
-        assert!(rank::<u8>(&tone, &[]).is_empty());
+        assert!(rank(&tone, &[(1, tone)], Weights::default())[0].1 == 0.0);
+        assert!(rank::<u8>(&tone, &[], Weights::default()).is_empty());
     }
 
     #[test]
@@ -554,6 +616,114 @@ mod tests {
     }
 
     /// Fingerprints spread around, the same at each run.
+    /// A library whose numbers all spread alike, and a target at its centre:
+    /// `attack` is one step away on the attack alone, `tone` one step away
+    /// on a number of the timbre alone, `bright` on the brightness alone.
+    fn one_step_away() -> (Fingerprint, Vec<(&'static str, Fingerprint)>) {
+        let target = Fingerprint([0.0; DIMENSIONS]);
+        let mut library = Vec::new();
+        for (name, number) in [
+            ("attack", ATTACK),
+            ("length", LENGTH),
+            ("tone", 3),
+            ("bright", CENTROID),
+        ] {
+            let mut values = [0.0; DIMENSIONS];
+            values[number] = 1.0;
+            library.push((name, Fingerprint(values)));
+        }
+        (target, library)
+    }
+
+    fn distances(weights: Weights) -> std::collections::HashMap<&'static str, f32> {
+        let (target, library) = one_step_away();
+        rank(&target, &library, weights).into_iter().collect()
+    }
+
+    #[test]
+    fn plain_weights_count_every_number_alike() {
+        // As before the weights: the mean over the 30 numbers. One step on
+        // a number whose spread over these four sounds is √0.1875.
+        let found = distances(Weights::default());
+        assert_eq!(found["attack"], found["tone"]);
+        assert_eq!(found["attack"], found["bright"]);
+        assert_eq!(found["attack"], found["length"]);
+        let expected = (1.0 / 0.1875 / DIMENSIONS as f32).sqrt();
+        assert!(
+            (found["attack"] - expected).abs() < 1e-6,
+            "{}",
+            found["attack"]
+        );
+    }
+
+    #[test]
+    fn a_family_at_zero_is_left_out_and_a_heavier_one_counts_more() {
+        let without_length = distances(Weights {
+            length: 0.0,
+            ..Weights::default()
+        });
+        assert_eq!(without_length["length"], 0.0);
+        assert!(without_length["attack"] > 0.0);
+
+        let attack_first = distances(Weights {
+            attack: 2.0,
+            ..Weights::default()
+        });
+        assert!(attack_first["attack"] > attack_first["tone"]);
+        assert_eq!(attack_first["tone"], attack_first["bright"]);
+
+        // The deviations belong to the same family as their means.
+        let timbre_only = Weights {
+            timbre: 1.0,
+            brightness: 0.0,
+            attack: 0.0,
+            length: 0.0,
+        };
+        let numbers = timbre_only.per_number();
+        assert_eq!(
+            numbers.iter().filter(|weight| **weight == 1.0).count(),
+            2 * COEFFICIENTS
+        );
+        assert_eq!(numbers[DEVIATIONS + CENTROID], 0.0);
+        assert_eq!(numbers[DEVIATIONS + FLATNESS], 0.0);
+        assert_eq!(numbers[DEVIATIONS], 1.0);
+    }
+
+    #[test]
+    fn weights_that_compare_nothing_fall_back_to_the_plain_ones() {
+        let plain = distances(Weights::default());
+        for odd in [0.0, -1.0, f32::NAN, f32::NEG_INFINITY] {
+            let weights = Weights {
+                timbre: odd,
+                brightness: odd,
+                attack: odd,
+                length: odd,
+            };
+            assert_eq!(distances(weights), plain, "{odd}");
+        }
+        // One that is no number counts for nothing, the others still do.
+        let found = distances(Weights {
+            attack: f32::NAN,
+            ..Weights::default()
+        });
+        assert_eq!(found["attack"], 0.0);
+        assert!(found["tone"] > 0.0 && found["tone"].is_finite());
+    }
+
+    #[test]
+    fn weights_read_from_the_page_a_missing_one_plain() {
+        let weights: Weights = serde_json::from_str(r#"{"attack": 2, "length": 0}"#).unwrap();
+        assert_eq!(
+            weights,
+            Weights {
+                timbre: 1.0,
+                brightness: 1.0,
+                attack: 2.0,
+                length: 0.0,
+            }
+        );
+    }
+
     fn random_fingerprints(count: usize, seed: u32) -> Vec<(usize, Fingerprint)> {
         let mut state = seed;
         (0..count)
@@ -569,8 +739,8 @@ mod tests {
     }
 
     fn assert_well_ranked(target: &Fingerprint, library: &[(usize, Fingerprint)]) {
-        let ranked = rank(target, library);
-        assert_eq!(ranked, rank(target, library));
+        let ranked = rank(target, library, Weights::default());
+        assert_eq!(ranked, rank(target, library, Weights::default()));
         assert_eq!(ranked.len(), library.len());
         assert!(
             ranked
@@ -602,10 +772,10 @@ mod tests {
     #[test]
     fn rank_of_a_lone_or_repeated_fingerprint() {
         let one = random_fingerprints(1, 3)[0].1;
-        assert_eq!(rank(&one, &[(0, one)]), [(0, 0.0)]);
+        assert_eq!(rank(&one, &[(0, one)], Weights::default()), [(0, 0.0)]);
         // Every number the same over the library: nothing tells them apart.
         let same: Vec<(usize, Fingerprint)> = (0..5).map(|key| (key, one)).collect();
-        let ranked = rank(&one, &same);
+        let ranked = rank(&one, &same, Weights::default());
         assert_well_ranked(&one, &same);
         assert!(ranked.iter().all(|(_, distance)| *distance == 0.0));
         // Ties keep the library's order.
@@ -613,7 +783,11 @@ mod tests {
         assert_eq!(keys, [0, 1, 2, 3, 4]);
         let other = random_fingerprints(1, 4)[0].1;
         assert_well_ranked(&other, &same);
-        assert!(rank(&other, &same).iter().all(|(_, d)| *d == 0.0));
+        assert!(
+            rank(&other, &same, Weights::default())
+                .iter()
+                .all(|(_, d)| *d == 0.0)
+        );
     }
 
     #[test]
@@ -626,7 +800,7 @@ mod tests {
         tiny.0[FLATNESS] = f32::MIN_POSITIVE;
         let library = [(0, low), (1, high), (2, tiny)];
         for (_, target) in &library {
-            let ranked = rank(target, &library);
+            let ranked = rank(target, &library, Weights::default());
             assert!(ranked.iter().all(|(_, d)| !d.is_nan()), "{ranked:?}");
             assert!(ranked.windows(2).all(|pair| pair[0].1 <= pair[1].1));
         }
@@ -638,7 +812,7 @@ mod tests {
         // library's scale, so the others are still told apart.
         let mut library = random_fingerprints(10, 5);
         library.push((10, Fingerprint([f32::NAN; DIMENSIONS])));
-        let ranked = rank(&library[0].1, &library);
+        let ranked = rank(&library[0].1, &library, Weights::default());
         let others: Vec<f32> = ranked
             .iter()
             .filter(|(key, _)| *key != 0 && *key != 10)

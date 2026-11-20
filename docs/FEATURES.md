@@ -199,6 +199,7 @@ Sounds without a clear attack, such as pads or short hats, are a single region. 
 
 - **S** on a sample lists the whole library, the sounds most like it first. Each sample has a Match percentage, and its exact distance in the tooltip.
 - **Compared on timbre:** the tone colour (MFCC), brightness, noisiness, attack and length. No AI model or GPU is needed: a library of 3,000 samples ranks in a fraction of a second.
+- **Compare by…:** while Similar is on, this button opens four sliders, Timbre, Brightness, Attack and Length, from 0 to 200 %. Raise what matters to you, or set one to 0 to leave it out: with Length at 0, a loop can be found that sounds like a one-shot. The list is ranked again as you move them, and they are remembered. At 100 % everywhere, the timbre counts for most of the comparison. Not available on the command line yet.
 - **Shift+S adds a reference.** The list then shows the sounds like all the references at once, for instance a kick both punchy and dark.
 - **The references are shown before the search box,** joined by "+". Each one has its ×. A click on one drops the references added after it. **R** plays the references in turn.
 - **The search box, Favorites and the open collection** filter the neighbours: for instance, the snares that sound like this one, in this collection.

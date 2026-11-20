@@ -102,17 +102,27 @@ fn search(
 /// then every sample measured, nearest first. The whole library: ranking it
 /// is needed anyway, and the list draws only the rows on screen (0.27 s for
 /// 3359 samples in a debug build, 0.15 s for 30); the Match column shows
-/// where the sounds stop being alike.
+/// where the sounds stop being alike. `weights`: what the page's Compare by…
+/// panel makes count more or less; none, every number alike.
 #[tauri::command(async)]
 fn similar(
     paths: Vec<PathBuf>,
     query: String,
     favorites: bool,
     collection: Option<i64>,
+    weights: Option<samplr::timbre::Weights>,
 ) -> Result<samplr::query::Similar, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::similar(&db, &paths, &query, favorites, collection, usize::MAX)
-        .map_err(|e| e.to_string())
+    samplr::query::similar(
+        &db,
+        &paths,
+        &query,
+        favorites,
+        collection,
+        usize::MAX,
+        weights.unwrap_or_default(),
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// The tempos a sample can be given by hand.

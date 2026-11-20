@@ -39,6 +39,7 @@ withApp("the page loads every script and lists the library", async (app) => {
     "player.js",
     "library.js",
     "collections.js",
+    "tree.js",
     "menus.js",
     "keys.js",
     "similar.js",

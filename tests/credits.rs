@@ -24,6 +24,7 @@ const CREDITED: &[(&str, &str)] = &[
     ("tauri-plugin-drag", "crabnebula-dev/drag-rs"),
     ("ssstretch", "ssstretch"),
     ("@playwright/test", "Playwright"),
+    ("@axe-core/playwright", "axe-core"),
 ];
 
 /// Small helpers the Credits leave out on purpose.

@@ -255,5 +255,7 @@ test("Rate, Bits, Size and Added, shown from the header's menu; the last added f
   await page.locator("#list").evaluate((box) => {
     box.scrollTop = 0;
   });
+  // The rows are drawn again at the next frame.
+  await expect(row(page, 0)).toBeInViewport();
   expect((await cellOf(0, "size"))[0]).toBe("98 KB");
 });

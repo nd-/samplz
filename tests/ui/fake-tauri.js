@@ -61,6 +61,10 @@
       rms_db: loop ? -5 - (i % 3) : -11 - (i % 8),
       crest_db: loop ? 4 + (i % 3) : 10 + (i % 8),
       codec: "pcm_s24le",
+      // Added a day apart, the last of the list first; the last one of
+      // before the date was kept.
+      added: i === 49 ? null : 1_763_600_000 - i * 86_400,
+      size: 100_000 + i * 2_048,
       duplicate: sameSounds[name] ?? null,
     };
   });

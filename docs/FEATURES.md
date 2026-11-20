@@ -279,7 +279,8 @@ samplr never moves, renames or deletes a file unless you ask for it.
   - Play, Waveform and Name;
   - Length, BPM, Key, Loop and Type;
   - LUFS, RMS and Crest;
-  - Channels and Codec;
+  - Channels, Codec, sample Rate, Bits and Size;
+  - Added, the day the sample joined the library: sort by it to find the last packs you added;
   - Collections, Tags and Folder;
   - Favorite.
 

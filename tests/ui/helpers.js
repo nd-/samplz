@@ -28,11 +28,13 @@ function openFakeLibrary() {
       });
     });
     await page.addInitScript({ path: path.join(__dirname, "fake-tauri.js") });
-    // Every column shown, whatever the first launch's choice: the tests look
-    // at all of them (columns.spec.js tries that choice).
+    // The columns shown, whatever the first launch's choice: the tests look
+    // at all of them (columns.spec.js tries that choice), but Rate, Bits,
+    // Size and Added, which columns.spec.js shows: with them the table no
+    // longer fits the tests' window, and scrolls sideways.
     await page.addInitScript(() => {
       if (localStorage.getItem("hiddenColumns") === null && !sessionStorage.getItem("firstLaunch")) {
-        localStorage.setItem("hiddenColumns", "[]");
+        localStorage.setItem("hiddenColumns", '["rate","bits","size","added"]');
       }
     });
     await page.goto(pageUrl);

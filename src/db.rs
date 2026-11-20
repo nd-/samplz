@@ -93,7 +93,7 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 18;
+const SCHEMA_VERSION: i64 = 19;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
@@ -322,6 +322,15 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         }
         db.execute_batch("PRAGMA user_version = 18;")?;
     }
+    if version < 19 {
+        // When each sample joined the library, in seconds since 1970 (see
+        // `save`). Unknown for those already there: left NULL rather than
+        // given the day of the migration.
+        db.execute_batch(
+            "ALTER TABLE files ADD COLUMN added INTEGER;
+             PRAGMA user_version = 19;",
+        )?;
+    }
     db.execute_batch("COMMIT")?;
     Ok(())
 }
@@ -521,11 +530,12 @@ pub fn save(db: &Connection, info: &SampleInfo) -> Result<i64, Box<dyn Error>> {
     // `ON CONFLICT … DO UPDATE` updates the existing row instead of replacing
     // it: the sample keeps its `id`, hence its tags. `RETURNING id` gives
     // that `id` in both cases, insert or update. A sample hidden with its
-    // folder shows again when found again.
+    // folder shows again when found again. `added` is only written with a
+    // new row: a sample scanned again keeps the day it joined the library.
     let id = db.query_row(
         "INSERT INTO files (path, duration_secs, sample_rate, channels, bits,
-                            acid_beats, acid_root, acid_loop, codec)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                            acid_beats, acid_root, acid_loop, codec, added)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CAST(strftime('%s', 'now') AS INTEGER))
          ON CONFLICT (path) DO UPDATE SET
              duration_secs = excluded.duration_secs,
              sample_rate   = excluded.sample_rate,
@@ -1182,7 +1192,8 @@ pub fn search(
                 CASE WHEN EXISTS (
                     SELECT 1 FROM waveforms w2 JOIN files f2 ON f2.id = w2.file_id
                     WHERE w2.sound = w.sound AND w2.file_id <> f.id AND {})
-                THEN w.sound END
+                THEN w.sound END,
+                f.added, w.size
          FROM files f
          LEFT JOIN waveforms w ON w.file_id = f.id AND w.measured >= 1
          WHERE ",
@@ -1328,6 +1339,8 @@ pub fn search(
             duplicate: row
                 .get::<_, Option<i64>>(21)?
                 .map(|sound| format!("{sound:016x}")),
+            added: row.get(22)?,
+            size: row.get(23)?,
             acid: acid_loop.map(|looped| acid::Acid {
                 beats: acid_beats.unwrap_or(0),
                 root: acid_root,
@@ -1391,6 +1404,8 @@ mod tests {
             crest_db: None,
             codec: None,
             duplicate: None,
+            added: None,
+            size: None,
             acid: None,
         };
         save(db, &info).unwrap()
@@ -1430,6 +1445,38 @@ mod tests {
         tag(&db, id, &["drums"]);
         assert_eq!(add(&db, "/lib/kick.wav"), id);
         assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+    }
+
+    #[test]
+    fn the_day_a_sample_joined_is_kept_and_its_size_comes_with_its_waveform() {
+        let db = new_db();
+        let id = add(&db, "/lib/kick.wav");
+        let before = shown(&db, "/lib/kick.wav");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let added = before.added.unwrap();
+        assert!((now - 60..=now).contains(&added), "{added} against {now}");
+        assert_eq!(before.size, None);
+
+        // Scanned again later: the same day; a sample of before the
+        // migration (no date) gets none either.
+        db.execute("UPDATE files SET added = 1000 WHERE id = ?1", [id])
+            .unwrap();
+        add(&db, "/lib/kick.wav");
+        assert_eq!(shown(&db, "/lib/kick.wav").added, Some(1000));
+        db.execute("UPDATE files SET added = NULL WHERE id = ?1", [id])
+            .unwrap();
+        add(&db, "/lib/kick.wav");
+        assert_eq!(shown(&db, "/lib/kick.wav").added, None);
+
+        let stamp = FileStamp {
+            size: 4321,
+            modified: 5,
+        };
+        save_waveform(&db, id, stamp, &[], waveform::Measures::default()).unwrap();
+        assert_eq!(shown(&db, "/lib/kick.wav").size, Some(4321));
     }
 
     #[test]
@@ -1728,6 +1775,7 @@ mod tests {
         db.execute_batch(
             "DROP INDEX waveforms_sound;
              ALTER TABLE waveforms DROP COLUMN sound;
+             ALTER TABLE files DROP COLUMN added;
              PRAGMA user_version = 17;",
         )
         .unwrap();
@@ -2048,6 +2096,7 @@ mod tests {
              ALTER TABLE waveforms DROP COLUMN attacks;
              DROP INDEX waveforms_sound;
              ALTER TABLE waveforms DROP COLUMN sound;
+             ALTER TABLE files DROP COLUMN added;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

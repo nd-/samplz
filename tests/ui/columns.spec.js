@@ -17,7 +17,6 @@ test("the header's menu: Name always shown, several switched in a row", async ({
   await openColumnMenu(page);
   await expect(entry(page, "Name")).toBeDisabled();
   await expect(entry(page, "Name")).toHaveAttribute("title", "Always shown");
-  await expect(entry(page, "Show all columns")).toBeDisabled();
   await expect(entry(page, "Codec").locator(".tick")).toHaveText("✓");
 
   // The menu stays open: two columns hidden one after the other.
@@ -54,7 +53,29 @@ test("at the first launch, the columns of the design; the others a right-click a
   const shown = await page.locator("#list-head th:not([hidden])").evaluateAll((headers) =>
     headers.map((header) => header.dataset.sort ?? header.dataset.col),
   );
-  expect(shown).toEqual(["play", "wave", "name", "length", "bpm", "key", "type", "tags", "favorite"]);
+  expect(shown).toEqual(["play", "wave", "name", "length", "bpm", "key", "type", "added", "tags", "favorite"]);
+});
+
+test("a choice of columns stored before Rate, Bits and Size came: they start hidden, then follow the choice", async ({ page }) => {
+  // Every column shown, as chosen in a version without them.
+  await page.evaluate(() => {
+    localStorage.setItem("hiddenColumns", "[]");
+    localStorage.removeItem("knownColumns");
+  });
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  for (const key of ["rate", "bits", "size"]) await expect(header(page, key)).toBeHidden();
+  await expect(header(page, "added")).toBeVisible();
+  await expect(header(page, "codec")).toBeVisible();
+
+  // Shown by hand, Rate stays shown at the next launch.
+  await openColumnMenu(page);
+  await entry(page, "Rate").click();
+  await page.keyboard.press("Escape");
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await expect(header(page, "rate")).toBeVisible();
+  await expect(header(page, "bits")).toBeHidden();
 });
 
 test("Folder hidden, Name takes the width left, its handle gone", async ({ page }) => {
@@ -195,4 +216,44 @@ test("two tags at most in a row, then how many more", async ({ page }) => {
   await expect(tags.locator(".tag-chip")).toHaveCount(2);
   await expect(tags.locator(".more")).toHaveText(" +2");
   await expect(tags).toHaveAttribute("title", /dry/);
+});
+
+test("Rate, Bits, Size and Added, shown from the header's menu; the last added first", async ({ page }) => {
+  await openColumnMenu(page);
+  for (const label of ["Rate", "Bits", "Size", "Added"]) {
+    await expect(entry(page, label).locator(".tick")).toHaveText("");
+  }
+  await entry(page, "Show all columns").click();
+  await page.keyboard.press("Escape");
+  const cellOf = (index, key) =>
+    page.evaluate(
+      ([index, key]) => {
+        const at = [...document.querySelectorAll("#list-head th")].filter((th) => !th.hidden).findIndex((th) => th.dataset.sort === key);
+        const td = document.querySelector(`#samples tr[data-index="${index}"]`).children[at];
+        return [td.textContent, td.title];
+      },
+      [index, key],
+    );
+  expect(await cellOf(0, "rate")).toEqual(["44.1 kHz", ""]);
+  expect(await cellOf(0, "bits")).toEqual(["24", ""]);
+  expect(await cellOf(0, "size")).toEqual(["98 KB", "100000 bytes"]);
+  const [day, when] = await cellOf(0, "added");
+  expect(day).toMatch(/^2025-11-(19|20)$/);
+  expect(when).toMatch(/^Added /);
+
+  // Sorted downwards: the last added first, the sample without a date last.
+  await header(page, "added").click();
+  await header(page, "added").click();
+  await expect(name(page, 0)).toHaveText("Kick 1.wav");
+  expect((await cellOf(1, "added"))[0] < day).toBe(true);
+  await page.locator("#list").evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+  });
+  await expect(row(page, 49)).toBeInViewport();
+  expect(await cellOf(49, "added")).toEqual(["", ""]);
+  await header(page, "size").click();
+  await page.locator("#list").evaluate((box) => {
+    box.scrollTop = 0;
+  });
+  expect((await cellOf(0, "size"))[0]).toBe("98 KB");
 });

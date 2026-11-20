@@ -50,6 +50,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Drag samples into a DAW or a file manager, offered as copies.
 - Similar (S): the samples that sound most like the current one, nearest first with how much each one is like it, filtered by the search box, Favorites and the open collection; S on another sample makes it the reference, Shift+S adds it (or the selection) to the references, the neighbours then sounding like all of them; the references shown before the search box and at the top of the list, set apart by a line, each dropped by its × or S on its row; R plays each reference in turn.
 - Multiple selection with Ctrl, Shift and Ctrl+A; a double-click edits the tempo, key, loop or type of the whole selection.
+- Columns Added (the day a sample joined the library: sorted by it, the last packs added come first), and Rate, Bits and Size, hidden until chosen from the header's menu.
 - Sort by any column, in natural order; resize, hide and show the columns, Folder widened past the list's edge to read long paths; a double-click on a column's edge fits it to its widest content.
 - Rename a sample's file, move it to another folder, convert it with ffmpeg (WAV, AIFF, FLAC, MP3, OGG, optionally to mono, the copy keeping the tags and collections), move it to the system's trash, show it in the Finder or the file manager, or copy its path.
 - Export the samples of a collection, of a tag (right-click, Export to…) or of the selection (row menu) to a folder: copies, the originals staying where they are, nothing overwritten.

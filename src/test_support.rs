@@ -42,6 +42,8 @@ pub fn save_sample(db: &Connection, path: &str) -> i64 {
         crest_db: None,
         codec: None,
         duplicate: None,
+        added: None,
+        size: None,
         acid: None,
     };
     db::save(db, &info).unwrap()

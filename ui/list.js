@@ -60,6 +60,14 @@ function columnCells(sample) {
     crest: () => levelCell(sample.crest_db, sample),
     channels: () => cell(sample.channels === null ? "" : String(sample.channels), "number"),
     codec: () => cell(sample.codec ?? "", "codec"),
+    rate: () => cell(sample.sample_rate ? `${sample.sample_rate / 1000} kHz` : "", "number"),
+    bits: () => cell(sample.bits ? String(sample.bits) : "", "number"),
+    size: () => {
+      const td = cell(sample.size === null ? "" : formatSize(sample.size), "number");
+      if (sample.size !== null) td.title = `${sample.size} bytes`;
+      return td;
+    },
+    added: () => addedCell(sample),
     collections: () => collectionsCell(sample.collections),
     tags: () => tagsCell(sample.tags),
     folder: () => cell(folder, "folder"),
@@ -70,6 +78,17 @@ function columnCells(sample) {
       return star;
     },
   };
+}
+
+// The day the sample joined the library, as "2026-11-20" (the same on
+// every computer, and read in its order); the time in the tooltip.
+function addedCell(sample) {
+  if (sample.added === null) return cell("", "number");
+  const date = new Date(sample.added * 1000);
+  const two = (number) => String(number).padStart(2, "0");
+  const td = cell(`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`, "number");
+  td.title = `Added ${date.toLocaleString()}`;
+  return td;
 }
 
 function buildRow(index) {
@@ -409,15 +428,32 @@ const columnLabels = {
   crest: "Crest (dense or sparse)",
   channels: "Ch (channels)",
   codec: "Codec",
+  rate: "Rate (sample rate)",
+  bits: "Bits",
+  size: "Size",
+  added: "Added",
   collections: "Collections",
   tags: "Tags",
   folder: "Folder",
   favorite: "★ Favorite",
 };
 // Shown at first: those of the design; the others are a right-click away.
-const defaultHidden = ["loop", "lufs", "rms", "crest", "channels", "codec", "collections", "folder"];
+const defaultHidden = ["loop", "lufs", "rms", "crest", "channels", "codec", "rate", "bits", "size", "collections", "folder"];
 const hiddenColumns = new Set(storedJson("hiddenColumns", defaultHidden));
 hiddenColumns.delete("name");
+// A column that came after the choice was stored starts as at a first
+// launch: hidden when it is hidden there. The columns the choice was made
+// among are stored with it; a choice stored without them was made before
+// Rate, Bits and Size.
+const knownColumns = new Set(
+  storedJson("knownColumns", Object.keys(columnLabels).filter((key) => !["rate", "bits", "size"].includes(key))),
+);
+const hiddenBefore = hiddenColumns.size;
+for (const key of defaultHidden) {
+  if (!knownColumns.has(key)) hiddenColumns.add(key);
+}
+if (hiddenColumns.size > hiddenBefore) store("hiddenColumns", JSON.stringify([...hiddenColumns]));
+store("knownColumns", JSON.stringify(Object.keys(columnLabels)));
 
 // Distance is shown in Similar only, and cannot be hidden there; the play
 // button is always there.
@@ -529,6 +565,10 @@ const defaultWidths = {
   crest: 60,
   channels: 40,
   codec: 90,
+  rate: 80,
+  bits: 50,
+  size: 80,
+  added: 100,
   collections: 160,
   tags: 200,
   // Folder's least width: it takes the rest of the list's.
@@ -685,6 +725,10 @@ const sortValues = {
   crest: (sample) => sample.crest_db ?? null,
   channels: (sample) => sample.channels,
   codec: (sample) => sample.codec,
+  rate: (sample) => sample.sample_rate,
+  bits: (sample) => sample.bits,
+  size: (sample) => sample.size,
+  added: (sample) => sample.added,
   tags: (sample) => sample.tags.join(" ") || null,
   collections: (sample) => collectionNames(sample.collections).join(" ") || null,
 };

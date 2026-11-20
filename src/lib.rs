@@ -85,6 +85,13 @@ pub struct SampleInfo {
     /// another folder: a key those samples share (`db::sound_print`); `None`
     /// for a sound of its own, and until measured.
     pub duplicate: Option<String>,
+    /// When the sample joined the library, in seconds since 1970; `None`
+    /// for one added before the date was kept, and until it is read back
+    /// from the database.
+    pub added: Option<i64>,
+    /// The file's size in bytes, as it was when its waveform was measured;
+    /// `None` until then.
+    pub size: Option<i64>,
     /// The file's ACID chunk, read with the file (`read_info`) and kept in
     /// the database; not sent to the page.
     #[serde(skip)]
@@ -607,6 +614,8 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         crest_db: None,
         codec,
         duplicate: None,
+        added: None,
+        size: None,
         acid: acid::read(path),
     })
 }

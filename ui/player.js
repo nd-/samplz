@@ -284,7 +284,8 @@ function regionAt(event) {
 }
 
 // The press going on over the waveform: `inside`, it began on a region
-// already chosen, which is dragged out rather than chosen again.
+// already chosen, which is dragged out rather than chosen again, unless the
+// pointer goes along the waveform into another region first.
 let regionPress = null;
 
 canvas.addEventListener("pointerdown", (event) => {
@@ -312,7 +313,17 @@ canvas.addEventListener("pointermove", (event) => {
   const box = canvas.getBoundingClientRect();
   const out =
     event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-  if (!out) return;
+  if (!out) {
+    // Along the waveform, into another region: a new choice from the one
+    // pressed, not a drag out. With many regions chosen, hardly any press
+    // falls outside them.
+    const index = regionAt(event);
+    if (index !== regionPress.index) {
+      regionPress.inside = false;
+      chooseRegions(regionPress.index, index);
+    }
+    return;
+  }
   // Out of the waveform: the regions chosen go to another app.
   regionPress = null;
   canvas.releasePointerCapture(event.pointerId);

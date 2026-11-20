@@ -222,6 +222,23 @@ test("a click on one of several regions chosen keeps that one alone", async ({ p
   expect(await lit(page)).toEqual([0.5, 0.75]);
 });
 
+test("pressed on regions already chosen and dragged along: a new choice from there", async ({ page }) => {
+  // Every region chosen: any press is on one of them.
+  await dragAlong(page, 0.1, [0.9]);
+  expect(await lit(page)).toEqual([0, 1]);
+  await dragAlong(page, 0.3, [0.6], { hold: true });
+  // Lit as the pointer goes, as for a first choice.
+  expect(await lit(page)).toEqual([0.25, 0.75]);
+  await page.mouse.up();
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5 });
+  // The other way, from inside the new choice to outside it.
+  await dragAlong(page, 0.6, [0.1]);
+  expect(await lit(page)).toEqual([0, 0.75]);
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 1.5 });
+  // Nothing went to another app.
+  expect(await page.evaluate(() => window.__drags.length)).toBe(0);
+});
+
 test("the regions chosen, dragged out of the waveform, go to another app as a file of their own", async ({ page }) => {
   await dragAlong(page, 0.3, [0.6]);
   const played = (await calls(page, "play")).length;

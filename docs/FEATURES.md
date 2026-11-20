@@ -182,7 +182,7 @@ samplr cuts each sound into **regions** at its attacks: each drum hit of a loop,
 - **Shift+click** extends the choice from the first region chosen.
 - **← and →** play the region before or after.
 - **Enter**, **Space** or the play button plays the chosen regions again. **Esc** forgets them: the whole sample plays again. The play button of a row always plays the whole sample.
-- **Drag the chosen regions out of the waveform** into your DAW or file manager. They arrive as a WAV file of their own, cut to the sample.
+- **Drag the chosen regions out of the waveform**, upwards or downwards, into your DAW or file manager. Dragging along the waveform chooses other regions instead. They arrive as a WAV file of their own, cut to the sample.
 
 Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions into a file needs ffmpeg.
 
@@ -297,7 +297,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Accent colour:** amber by default, or one of eight colours, or any hue with a slider (Settings). Only the hue changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, volume, Loop, Autoplay and Tape.
+- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, what Similar compares by, volume, Loop, Autoplay and Tape.
 
 ## Keyboard shortcuts
 

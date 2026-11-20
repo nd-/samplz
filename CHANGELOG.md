@@ -64,6 +64,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the open collection and the search's words, each taken out by its ×, all by Clear.
 - Settings in tabs (Display, Colours, Options, Shortcuts), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
+- Accessibility (WCAG 2.2 level AA as the aim): a button, a switch or a slider reached with Tab is used with its own keys, every window and control has a name for screen readers, and text keeps its contrast on both themes.
 - F makes the selection favorites, as Ctrl+D; adding samples to a collection, or taking them out, is told for a moment above the playback bar.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 

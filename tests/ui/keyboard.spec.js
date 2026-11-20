@@ -50,14 +50,42 @@ test("in the search box, Space and L are typed", async ({ page }) => {
   expect(await calls(page, "pause")).toHaveLength(0);
 });
 
-test("Space plays even with the focus left on a checkbox", async ({ page }) => {
+test("Space plays with the focus left on a switch by a click; reached with Tab, Space switches it", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, 0).click();
-  // The checkbox just used keeps the focus: Space must not tick it again.
-  await page.locator("#autoplay").focus();
+  // The switch just clicked keeps the focus, without showing it: Space must
+  // not switch it again.
+  await page.locator("#loop").click();
+  await expect(page.locator("#loop")).toBeChecked();
   await page.keyboard.press(" ");
-  await expect(page.locator("#autoplay")).not.toBeChecked();
+  await expect(page.locator("#loop")).toBeChecked();
   expect(await calls(page, "play")).toHaveLength(1);
+
+  // Reached with the keys, its focus shown, a control keeps its own keys:
+  // Space switches it, and plays nothing more.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#autoplay")).toBeFocused();
+  await page.keyboard.press(" ");
+  await expect(page.locator("#autoplay")).toBeChecked();
+  expect(await calls(page, "play")).toHaveLength(1);
+  expect(await calls(page, "pause")).toHaveLength(0);
+});
+
+test("a button reached with Tab is pressed by Enter and by Space", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 0).click();
+  await page.locator("#search").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#show-folders")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Scanned folders" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#show-settings")).toBeFocused();
+  await page.keyboard.press(" ");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  // Neither key reached the playback.
+  expect(await calls(page, "play")).toHaveLength(0);
 });
 
 test("Ctrl+A in the search box selects its text, not the samples", async ({ page }) => {

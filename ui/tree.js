@@ -65,21 +65,22 @@ function renderFolderTree() {
   const hadFocus = folderTree.contains(document.activeElement);
   const lines = folderLines();
   const paths = [];
+  // A folder is its own line (`.folder-row`, the tree item), the folders
+  // inside it a group next to it that the line owns (`aria-owns`), as in
+  // the WAI-ARIA navigation tree: the item's content is then its line
+  // alone, name, state and count, and so is its name.
   const item = (line, parent) => {
     paths.push(line.path);
     const li = document.createElement("li");
-    li.setAttribute("role", "treeitem");
-    li.setAttribute("aria-level", line.level);
-    li.setAttribute("aria-selected", String(line.path === currentFolder));
-    li.dataset.path = line.path;
-    if (parent !== null) li.dataset.parent = parent;
-    if (!line.enabled) li.setAttribute("aria-disabled", "true");
-    // Named by itself: its content would also name every folder below it.
-    const state = !line.enabled ? ", switched off" : !line.found ? ", not found" : "";
-    const counted = line.enabled ? `, ${line.samples} ${line.samples === 1 ? "sample" : "samples"}` : "";
-    li.setAttribute("aria-label", `${line.label}${counted}${state}`);
+    li.setAttribute("role", "none");
     const row = document.createElement("div");
     row.className = "folder-row";
+    row.setAttribute("role", "treeitem");
+    row.setAttribute("aria-level", line.level);
+    row.setAttribute("aria-selected", String(line.path === currentFolder));
+    row.dataset.path = line.path;
+    if (parent !== null) row.dataset.parent = parent;
+    if (!line.enabled) row.setAttribute("aria-disabled", "true");
     row.style.paddingLeft = `${8 + (line.level - 1) * 12}px`;
     const twisty = document.createElement("span");
     twisty.className = "twisty";
@@ -93,22 +94,24 @@ function renderFolderTree() {
       const state = document.createElement("span");
       state.className = "state";
       state.textContent = line.enabled ? "not found" : "off";
-      row.append(state);
+      row.append(" ", state);
     }
     if (line.enabled) {
       const count = document.createElement("span");
       count.className = "count";
       count.textContent = line.samples;
-      row.append(count);
+      row.append(" ", count, forReaders(line.samples === 1 ? " sample" : " samples"));
     }
     li.append(row);
     if (line.below.length > 0) {
       const open = expandedFolders.has(line.path);
-      li.setAttribute("aria-expanded", String(open));
+      row.setAttribute("aria-expanded", String(open));
       twisty.textContent = open ? "▾" : "▸";
       if (open) {
         const group = document.createElement("ul");
         group.setAttribute("role", "group");
+        group.id = `folder-group-${paths.length}`;
+        row.setAttribute("aria-owns", group.id);
         group.append(...line.below.map((each) => item(each, line.path)));
         li.append(group);
       }
@@ -126,7 +129,7 @@ function renderFolderTree() {
   // One folder takes the focus from Tab: the one the keys were on, else the
   // open one, else the first.
   if (!paths.includes(focusedFolder)) focusedFolder = paths.includes(currentFolder) ? currentFolder : (paths[0] ?? null);
-  for (const li of folderItems()) li.tabIndex = li.dataset.path === focusedFolder ? 0 : -1;
+  for (const row of folderItems()) row.tabIndex = row.dataset.path === focusedFolder ? 0 : -1;
   if (hadFocus) folderItem(focusedFolder)?.focus();
 }
 
@@ -135,7 +138,7 @@ function folderItems() {
 }
 
 function folderItem(path) {
-  return folderItems().find((li) => li.dataset.path === path);
+  return folderItems().find((row) => row.dataset.path === path);
 }
 
 function setFolderExpanded(path, expanded) {
@@ -162,30 +165,30 @@ function openFolder(path) {
 }
 
 folderTree.addEventListener("click", (event) => {
-  const li = event.target.closest('[role="treeitem"]');
-  if (!li) return;
-  focusedFolder = li.dataset.path;
-  if (event.target.closest(".twisty") && li.hasAttribute("aria-expanded")) {
-    setFolderExpanded(li.dataset.path, li.getAttribute("aria-expanded") !== "true");
+  const row = event.target.closest('[role="treeitem"]');
+  if (!row) return;
+  focusedFolder = row.dataset.path;
+  if (event.target.closest(".twisty") && row.hasAttribute("aria-expanded")) {
+    setFolderExpanded(row.dataset.path, row.getAttribute("aria-expanded") !== "true");
     return;
   }
   // Switched off in the Folders window: none of its samples is shown.
-  if (li.getAttribute("aria-disabled") === "true") {
+  if (row.getAttribute("aria-disabled") === "true") {
     renderFolderTree();
     return;
   }
-  openFolder(li.dataset.path);
+  openFolder(row.dataset.path);
 });
 
 // The tree's own keys, as in a file manager: ↑ ↓ from a folder to the next,
 // → unfolds then goes in, ← folds then goes to the folder above, Home and
 // End, Enter or Space opens. They stop here: the list behind does not move.
 folderTree.addEventListener("keydown", (event) => {
-  const li = event.target.closest('[role="treeitem"]');
-  if (!li || event.ctrlKey || event.metaKey || event.altKey) return;
+  const row = event.target.closest('[role="treeitem"]');
+  if (!row || event.ctrlKey || event.metaKey || event.altKey) return;
   const items = folderItems();
-  const at = items.indexOf(li);
-  const expanded = li.getAttribute("aria-expanded");
+  const at = items.indexOf(row);
+  const expanded = row.getAttribute("aria-expanded");
   let to = null;
   switch (event.key) {
     case "ArrowDown":
@@ -201,16 +204,16 @@ folderTree.addEventListener("keydown", (event) => {
       to = items.at(-1);
       break;
     case "ArrowRight":
-      if (expanded === "false") setFolderExpanded(li.dataset.path, true);
+      if (expanded === "false") setFolderExpanded(row.dataset.path, true);
       else if (expanded === "true") to = items[at + 1];
       break;
     case "ArrowLeft":
-      if (expanded === "true") setFolderExpanded(li.dataset.path, false);
-      else if (li.dataset.parent !== undefined) to = folderItem(li.dataset.parent);
+      if (expanded === "true") setFolderExpanded(row.dataset.path, false);
+      else if (row.dataset.parent !== undefined) to = folderItem(row.dataset.parent);
       break;
     case "Enter":
     case " ":
-      if (li.getAttribute("aria-disabled") !== "true") openFolder(li.dataset.path);
+      if (row.getAttribute("aria-disabled") !== "true") openFolder(row.dataset.path);
       break;
     default:
       return;
@@ -225,10 +228,10 @@ folderTree.addEventListener("keydown", (event) => {
 });
 
 folderTree.addEventListener("contextmenu", (event) => {
-  const li = event.target.closest('[role="treeitem"]');
-  if (!li) return;
+  const row = event.target.closest('[role="treeitem"]');
+  if (!row) return;
   event.preventDefault();
-  const path = li.dataset.path;
+  const path = row.dataset.path;
   // Shares the menu with the rows: a row's menu still waiting for its answer
   // must not replace this one.
   menuOpening += 1;

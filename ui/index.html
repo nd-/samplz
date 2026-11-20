@@ -109,7 +109,7 @@
       </section>
       <section id="inspect-details" hidden>
         <h3>Details</h3>
-        <dl id="info-list"></dl>
+        <div id="info-list"></div>
       </section>
     </div>
   </aside>
@@ -173,9 +173,9 @@
     <button id="error-close" type="button" title="Close" aria-label="Close">×</button>
   </div>
   <div id="toast" role="status" hidden></div>
-  <dialog id="folders">
+  <dialog id="folders" aria-labelledby="folders-window-title">
     <div class="dialog-head">
-      <h2>Scanned folders</h2>
+      <h2 id="folders-window-title">Scanned folders</h2>
       <form method="dialog"><button class="close" title="Close (Esc)" aria-label="Close">×</button></form>
     </div>
     <ul id="folder-list"></ul>
@@ -186,10 +186,10 @@
       <button id="add-folder" type="button" title="Choose a folder of samples to scan and follow">Add a folder</button>
     </div>
   </dialog>
-  <dialog id="found-folders">
+  <dialog id="found-folders" aria-labelledby="found-folders-title">
     <form method="dialog">
       <div class="dialog-head">
-        <h2>Sample folders found</h2>
+        <h2 id="found-folders-title">Sample folders found</h2>
         <button class="close" value="cancel" title="Not now (Esc)" aria-label="Not now">×</button>
       </div>
       <p>samplr found the folders where these apps keep their sounds. Add the ones you want to the library: their samples stay where they are.</p>
@@ -201,7 +201,7 @@
       </div>
     </form>
   </dialog>
-  <dialog id="convert">
+  <dialog id="convert" aria-labelledby="convert-title">
     <form id="convert-form" method="dialog">
       <div class="dialog-head">
         <h2 id="convert-title">Convert</h2>
@@ -268,9 +268,9 @@
     </div>
   </dialog>
 
-  <dialog id="settings">
+  <dialog id="settings" aria-labelledby="settings-title">
     <div class="dialog-head">
-      <h2>Settings</h2>
+      <h2 id="settings-title">Settings</h2>
       <form method="dialog"><button class="close" title="Close (Esc)" aria-label="Close">×</button></form>
     </div>
     <div id="settings-body">
@@ -322,12 +322,12 @@
         <label class="check"><input id="ask-before-deleting" type="checkbox"> Ask before deleting a collection, removing a folder or deleting a colour</label>
         <p class="hint">Taking samples out of a collection is never asked: only the links go.</p>
       </section>
-      <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" hidden>
+      <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" tabindex="0" hidden>
         <dl id="shortcuts"></dl>
       </section>
     </div>
   </dialog>
-  <div id="context-menu" role="menu" hidden></div>
+  <div id="context-menu" hidden></div>
   <script src="base.js"></script>
   <script src="list.js"></script>
   <script src="details.js"></script>

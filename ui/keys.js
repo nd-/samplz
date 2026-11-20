@@ -126,11 +126,11 @@ function renderSearchTags() {
       const option = document.createElement("div");
       option.id = `search-tag-${index}`;
       option.setAttribute("role", "option");
-      option.setAttribute("aria-label", `${name}, ${count} ${count === 1 ? "sample" : "samples"}`);
-      option.textContent = `#${name}`;
+      // Named by what it shows, "#dry 2": the visible text must be in the
+      // name (WCAG 2.5.3), which an `aria-label` worded otherwise broke.
       const number = document.createElement("span");
       number.textContent = count;
-      option.append(number);
+      option.append(`#${name}`, " ", number, forReaders(count === 1 ? " sample" : " samples"));
       // The press must not take the focus from the box.
       option.addEventListener("mousedown", (event) => event.preventDefault());
       option.addEventListener("click", () => completeSearchTag(name));
@@ -184,6 +184,26 @@ searchBox.addEventListener("input", () => {
 });
 for (const type of ["input", "focus", "blur", "click", "keyup"]) {
   searchBox.addEventListener(type, renderSearchTags);
+}
+
+// A control the keyboard is on (its focus shown, `:focus-visible`) keeps
+// its own keys: Enter and Space press a button, Space ticks a box, the
+// arrows move a slider or a list. Without this the keys below took them,
+// and nothing outside the windows could be pressed from the keyboard. The
+// focus only left on a control by a click is not shown: there, the keys
+// stay the list's and the playback's (Space plays, it does not press the
+// button again). Text boxes always show their focus: they are not
+// concerned, and keep ↑ ↓ for the list.
+function keepsItsKey(event) {
+  const target = event.target;
+  if (!(target instanceof Element) || !target.matches(":focus-visible")) return false;
+  const pressing = event.key === "Enter" || event.key === " ";
+  if (target.matches('button, a[href], [role="tab"]')) return pressing;
+  if (target.matches('input[type="checkbox"], input[type="radio"]')) return event.key === " ";
+  if (target.matches('input[type="range"], input[type="number"], select')) {
+    return pressing || event.key === "ArrowUp" || event.key === "ArrowDown";
+  }
+  return false;
 }
 
 // A box where keys type text: search, tags, a tempo… not a slider or a
@@ -286,6 +306,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
+  if (keepsItsKey(event)) return;
   switch (event.key) {
     case "ArrowDown":
       select(selected + 1, event.shiftKey ? "range" : "single");

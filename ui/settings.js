@@ -58,6 +58,7 @@ function renderSettings() {
     const picker = document.createElement("input");
     picker.type = "color";
     picker.value = color.hex;
+    picker.setAttribute("aria-label", `Colour of ${color.name}`);
     // The name is read only until the pencil is pressed, so that a stray
     // click or key does not rename a colour already used.
     const name = document.createElement("input");
@@ -65,6 +66,7 @@ function renderSettings() {
     name.value = color.name;
     name.spellcheck = false;
     name.readOnly = true;
+    name.setAttribute("aria-label", "Name of the colour");
     const rename = document.createElement("button");
     rename.type = "button";
     rename.textContent = "✎";

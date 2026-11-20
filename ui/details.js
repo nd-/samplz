@@ -281,7 +281,18 @@ function drawInfo(sample) {
     heading("In the file");
     for (const [label, value] of infoOfFile.tags) add(label, value);
   }
-  infoList.replaceChildren(...items);
+  // Each run of names and values in a list of its own: a heading or a hint
+  // may not stand inside a `<dl>`.
+  const blocks = [];
+  for (const item of items) {
+    if (!item.matches("dt, dd")) {
+      blocks.push(item);
+      continue;
+    }
+    if (blocks.at(-1)?.tagName !== "DL") blocks.push(document.createElement("dl"));
+    blocks.at(-1).append(item);
+  }
+  infoList.replaceChildren(...blocks);
 }
 
 // The playback bar: the selected sample's name, then its tempo, key, loop,

@@ -192,6 +192,15 @@ function formatDuration(seconds) {
   return `${Math.floor(seconds / 60)}:${String(s).padStart(2, "0")}`;
 }
 
+// Text for screen readers only (`.for-readers`): what a number shown
+// alone counts, said after it.
+function forReaders(text) {
+  const span = document.createElement("span");
+  span.className = "for-readers";
+  span.textContent = text;
+  return span;
+}
+
 function cell(text, className) {
   const td = document.createElement("td");
   td.textContent = text;

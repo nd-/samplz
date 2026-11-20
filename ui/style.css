@@ -158,6 +158,16 @@
 	outline: none;
 }
 
+/* Said by a screen reader, not shown (`forReaders`). */
+.for-readers {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 body {
 	margin: 0;
 	font-size: 13px;
@@ -394,7 +404,10 @@ header button:disabled,
 	white-space: nowrap;
 }
 
+/* 24 px: a pointer target of its own, next to the reference's name. */
 #similar-trail .reference .close {
+	min-width: 24px;
+	min-height: 24px;
 	padding: var(--space-1) var(--space-2);
 	color: var(--muted);
 }
@@ -925,6 +938,10 @@ dialog::backdrop {
 	font-size: 0.9em;
 }
 
+#info-list dl {
+	margin: 0;
+}
+
 /* When the panel overflows, WebKitGTK draws it on a scrolling layer of its
    own, where text without a background of its own is smoothed otherwise and
    looks bold (the same as the list's rows, see `tbody tr`). */
@@ -1111,6 +1128,12 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
+/* On the lit background the muted count was under 4.5:1. */
+.side-list li.active .count,
+.folder-row[aria-selected="true"] .count {
+	color: inherit;
+}
+
 .side-list .name {
 	flex: 1;
 	min-width: 0;
@@ -1149,17 +1172,12 @@ dialog::backdrop {
 	border-radius: 5px;
 }
 
-#folder-tree li[aria-selected="true"] > .folder-row {
+.folder-row[aria-selected="true"] {
 	background: var(--button);
 	color: var(--fg);
 }
 
-#folder-tree li:focus-visible {
-	outline: none;
-}
-
-#folder-tree li:focus-visible > .folder-row {
-	outline: 2px solid var(--wave);
+.folder-row:focus-visible {
 	outline-offset: -2px;
 }
 
@@ -1183,7 +1201,7 @@ dialog::backdrop {
 	font-size: 11px;
 }
 
-#folder-tree li[aria-disabled="true"] > .folder-row {
+.folder-row[aria-disabled="true"] {
 	color: var(--muted);
 	cursor: default;
 }
@@ -1284,8 +1302,9 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
+/* A little stronger than `--muted`, which was under 4.5:1 on the chip. */
 #tag-list .count {
-	color: var(--muted);
+	color: color-mix(in srgb, var(--fg) 68%, var(--field));
 	font: 10px var(--font-mono);
 }
 
@@ -1445,7 +1464,9 @@ dialog::backdrop {
 	max-height: 20rem;
 }
 
+/* 24 px high at least: one under the other, pointer targets of their own. */
 #type-picker button {
+	min-height: 24px;
 	display: block;
 	width: 100%;
 	padding: var(--space-2) var(--space-4);
@@ -1648,8 +1669,11 @@ dialog::backdrop {
 	display: contents;
 }
 
+/* 24 px high: one under the other, they were too close for a pointer. */
 #pitch, #fine, #target-bpm {
 	width: 6rem;
+	height: 24px;
+	box-sizing: border-box;
 }
 
 #target-bpm {
@@ -2223,6 +2247,12 @@ tbody tr.spacer:hover {
 
 td.star {
 	cursor: pointer;
+}
+
+/* The header's star as the other headers: in the accent it was under 4.5:1
+   on the light theme. */
+th.star {
+	color: inherit;
 }
 
 /* Not a favorite: the empty star, grey. */

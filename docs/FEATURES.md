@@ -307,7 +307,8 @@ samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly wi
 - **Keyboard:** browsing, playing, searching, tagging, the regions of the waveform, the folders and the windows all have their keys (see *Keyboard shortcuts*). The focus is shown by a line in the accent colour, and Esc closes what was opened.
 - **Screen readers:** the tags listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.
 - **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.
-- **Not done yet:** the interface has not been audited as a whole, and has never been tried with a screen reader. Some actions may still need the pointer, such as resizing a column or opening a row's menu.
+- **Checked by the tests:** every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.
+- **Not done yet:** four actions still need the pointer: sorting the list, opening a row's menu, editing a cell, and resizing a column. The interface has never been tried with a screen reader.
 
 ## Keyboard shortcuts
 

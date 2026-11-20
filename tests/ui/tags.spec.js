@@ -152,3 +152,96 @@ test("the Tags box sorted by count, and remembered", async ({ page }) => {
     "true",
   );
 });
+
+test("Tab completes the tag being typed in the tag box", async ({ page }) => {
+  // Kick 5 has no tag.
+  await select(page, 4);
+  const box = page.locator("#new-tags");
+  await page.keyboard.press("ControlOrMeta+t");
+  await box.pressSequentially("new pu");
+  await expect(page.locator("#tag-suggestions button.completion")).toHaveText("+ punchy");
+  await page.keyboard.press("Tab");
+  await expect(box).toHaveValue("new punchy");
+  await expect(box).toBeFocused();
+  // The word is a tag now: nothing left to complete.
+  await expect(page.locator("#tag-suggestions button.completion")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  expect((await calls(page, "add_tags")).at(-1)).toEqual({ paths: ["/lib/Drums/Kick 5.wav"], tags: ["new", "punchy"] });
+});
+
+test("a # word in the search box lists the tags, Tab or a click completes it", async ({ page }) => {
+  const box = page.locator("#search");
+  const listed = page.getByRole("listbox", { name: "Tags" }).getByRole("option");
+  await box.focus();
+  await page.keyboard.type("#");
+  // Most used first, then by name.
+  await expect(listed).toHaveText(["#dry2", "#hard2", "#punchy1"]);
+  // Those starting with the text first, then those holding it.
+  await page.keyboard.type("H");
+  await expect(listed).toHaveText(["#hard2", "#punchy1"]);
+  await page.keyboard.press("Tab");
+  await expect(box).toHaveValue("#hard ");
+  await expect(box).toBeFocused();
+  await expect(page.locator("#search-tags")).toBeHidden();
+  await expect(page.locator("#status")).toHaveText("2 sample(s)");
+
+  // A click, on a word in the middle of the search.
+  await box.fill("#r kick");
+  await box.evaluate((input) => input.setSelectionRange(2, 2));
+  await box.dispatchEvent("keyup");
+  await expect(listed).toHaveText(["#dry2", "#hard2"]);
+  await listed.nth(0).click();
+  await expect(box).toHaveValue("#dry kick");
+  await expect(page.locator("#status")).toHaveText("2 sample(s)");
+  // A word that is no tag word lists nothing.
+  await expect(page.locator("#search-tags")).toBeHidden();
+});
+
+test("the tags listed under the search box are used with the keys: ← → move, Enter writes, Esc closes", async ({ page }) => {
+  const box = page.getByRole("combobox", { name: "Search" });
+  const list = page.getByRole("listbox", { name: "Tags" });
+  const active = list.locator('[aria-selected="true"]');
+  await name(page, 0).click();
+  await expect(box).toHaveAttribute("aria-expanded", "false");
+  await box.focus();
+  await page.keyboard.type("#");
+  await expect(box).toHaveAttribute("aria-expanded", "true");
+  await expect(box).toHaveAttribute("aria-controls", "search-tags");
+  await expect(list.getByRole("option", { name: "dry, 2 samples" })).toBeVisible();
+  await expect(list.getByRole("option", { name: "punchy, 1 sample", exact: true })).toBeVisible();
+  // The first one is active, and the box names it.
+  await expect(active).toHaveText("#dry2");
+  await expect(box).toHaveAttribute("aria-activedescendant", await active.getAttribute("id"));
+
+  await page.keyboard.press("ArrowRight");
+  await expect(active).toHaveText("#hard2");
+  await expect(box).toHaveAttribute("aria-activedescendant", await active.getAttribute("id"));
+  // Round the ends.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(active).toHaveText("#dry2");
+  await page.keyboard.press("ArrowLeft");
+  await expect(active).toHaveText("#punchy1");
+  await expect(active).toHaveCount(1);
+  await expect(box).toBeFocused();
+
+  // Esc closes the list only, the sound is not stopped, and the list stays
+  // closed until the text changes.
+  const stops = (await calls(page, "stop")).length;
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(box).toHaveAttribute("aria-expanded", "false");
+  await expect(box).not.toHaveAttribute("aria-activedescendant");
+  expect((await calls(page, "stop")).length).toBe(stops);
+  await expect(box).toHaveValue("#");
+  await page.keyboard.press("ArrowLeft");
+  await expect(list).toBeHidden();
+
+  await box.press("End");
+  await page.keyboard.type("p");
+  await expect(active).toHaveText("#punchy1");
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveValue("#punchy ");
+  await expect(list).toBeHidden();
+  await expect(page.locator("#status")).toHaveText("1 sample(s)");
+});

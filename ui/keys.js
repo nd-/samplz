@@ -86,6 +86,104 @@ searchBox.addEventListener("input", () => {
   searchTimer = setTimeout(search, 150);
 });
 
+// Tags completed in the search box: while the word at the caret starts
+// with "#", the tags holding what follows are listed under the box, the
+// first one active; ← and → move to another, Tab or Enter writes the active
+// one, a click any of them, Esc closes the list. To assistive technology
+// the box is a combobox and the list its listbox: the focus stays in the
+// box, which names the active option (`aria-activedescendant`).
+const searchTags = document.getElementById("search-tags");
+// The tags listed, and which one is active.
+let searchTagNames = [];
+let activeSearchTag = 0;
+// Closed with Esc: stays closed until the text changes.
+let searchTagsDismissed = false;
+
+// Where the word at the caret starts, when it is a "#tag" being typed.
+function tagWordStart() {
+  const caret = searchBox.selectionStart ?? searchBox.value.length;
+  const start = searchBox.value.slice(0, caret).search(/\S*$/);
+  return searchBox.value[start] === "#" ? start : -1;
+}
+
+function renderSearchTags() {
+  const start = tagWordStart();
+  const found =
+    start < 0 || searchTagsDismissed || document.activeElement !== searchBox
+      ? []
+      : matchingTags(searchBox.value.slice(start + 1, searchBox.selectionStart).toLowerCase());
+  const names = found.map(([name]) => name);
+  // The same tags as before (the caret moved, a key released): the active
+  // one stays.
+  if (names.join(" ") !== searchTagNames.join(" ")) activeSearchTag = 0;
+  searchTagNames = names;
+  searchTags.hidden = found.length === 0;
+  searchBox.setAttribute("aria-expanded", String(found.length > 0));
+  searchTags.replaceChildren(
+    ...found.map(([name, count], index) => {
+      const option = document.createElement("div");
+      option.id = `search-tag-${index}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-label", `${name}, ${count} ${count === 1 ? "sample" : "samples"}`);
+      option.textContent = `#${name}`;
+      const number = document.createElement("span");
+      number.textContent = count;
+      option.append(number);
+      // The press must not take the focus from the box.
+      option.addEventListener("mousedown", (event) => event.preventDefault());
+      option.addEventListener("click", () => completeSearchTag(name));
+      return option;
+    }),
+  );
+  markActiveSearchTag();
+}
+
+function markActiveSearchTag() {
+  [...searchTags.children].forEach((option, index) => {
+    option.setAttribute("aria-selected", String(index === activeSearchTag));
+  });
+  if (searchTagNames.length > 0) searchBox.setAttribute("aria-activedescendant", `search-tag-${activeSearchTag}`);
+  else searchBox.removeAttribute("aria-activedescendant");
+}
+
+// The word at the caret replaced by `#name` and a space, ready for the
+// next word.
+function completeSearchTag(name) {
+  const start = tagWordStart();
+  if (start < 0) return;
+  const before = `${searchBox.value.slice(0, start)}#${name} `;
+  searchBox.value = before + searchBox.value.slice(searchBox.selectionStart).trimStart();
+  searchBox.setSelectionRange(before.length, before.length);
+  renderSearchTags();
+  clearTimeout(searchTimer);
+  search();
+}
+
+// The list's own keys, while it is open; `false` for any other key.
+function searchTagsKey(event) {
+  if (searchTags.hidden || event.ctrlKey || event.metaKey || event.altKey) return false;
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (step !== undefined && !event.shiftKey) {
+    activeSearchTag = (activeSearchTag + step + searchTagNames.length) % searchTagNames.length;
+    markActiveSearchTag();
+  } else if ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter") {
+    completeSearchTag(searchTagNames[activeSearchTag]);
+  } else if (event.key === "Escape") {
+    searchTagsDismissed = true;
+    renderSearchTags();
+  } else {
+    return false;
+  }
+  return true;
+}
+
+searchBox.addEventListener("input", () => {
+  searchTagsDismissed = false;
+});
+for (const type of ["input", "focus", "blur", "click", "keyup"]) {
+  searchBox.addEventListener(type, renderSearchTags);
+}
+
 // A box where keys type text: search, tags, a tempo… not a slider or a
 // checkbox.
 function isTextEntry(element) {
@@ -125,7 +223,15 @@ document.addEventListener("keydown", (event) => {
   }
   // In the tag box, Enter adds the tags typed, Backspace on an empty box
   // removes the last tag, and Esc goes back to the search box.
+  if (event.target === searchBox && searchTagsKey(event)) {
+    event.preventDefault();
+    return;
+  }
   if (event.target === tagInput) {
+    if (event.key === "Tab" && !event.shiftKey && completeTag()) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === "Enter") {
       addTags();
       event.preventDefault();

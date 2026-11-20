@@ -11,8 +11,9 @@
     <div id="brand"><svg viewBox="0 0 322 322" aria-hidden="true"><rect y="120" width="42" height="82" fill="#f5a524"/><rect x="70" y="60" width="42" height="202" fill="#f5a524"/><rect x="140" width="42" height="322" fill="#f5a524"/><rect x="210" y="80" width="42" height="162" fill="#f5a524"/><rect x="280" y="130" width="42" height="62" fill="#f5a524"/></svg>samplr</div>
     <div id="similar-trail" hidden></div>
     <div id="search-box">
-      <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)">
+      <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-tags" autocomplete="off">
       <kbd>/</kbd>
+      <div id="search-tags" role="listbox" aria-label="Tags" hidden></div>
     </div>
     <button id="show-folders" type="button" title="The scanned folders">Folders…</button>
     <button id="show-settings" type="button" title="Settings">Settings…</button>

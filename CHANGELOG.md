@@ -22,6 +22,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Tags, favorites and collections
 
 - Tags, lowercase, added and removed for a whole selection; a tag no sample carries goes.
+- Tags completed while typed: Tab writes the first suggestion in the tag box, and a `#` word in the search box lists the tags holding it: ← and → choose one, Tab, Enter or a click writes it, Esc closes the list; the list is announced to screen readers.
 - Favorites, and a filter showing them only.
 - Collections: samples gathered by hand, by the row menu or by dropping rows or files on them; names lowercase, as tags.
 - A palette of colours, editable, for tags and collections.

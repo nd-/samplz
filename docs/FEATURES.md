@@ -133,7 +133,7 @@ The Info panel lists what the file says about itself: the title, the album (ofte
 
 | Filter | Finds |
 |---|---|
-| `#kick` | samples tagged exactly "kick" |
+| `#kick` | samples tagged exactly "kick"; type `#` and your tags are listed under the box: **← →** choose one, **Tab**, **Enter** or a click writes it, **Esc** closes the list |
 | `bpm:120` | a tempo of 120 |
 | `bpm:118-124` | a tempo between 118 and 124 |
 | `key:Am` | the key of A minor, in any spelling (`key:bbm`) or in Camelot (`key:8A`) |
@@ -218,7 +218,7 @@ Sounds without a clear attack, such as pads or short hats, are a single region. 
   - type one or more tags, separated by spaces;
   - **Enter** adds them;
   - **Backspace** in the empty box removes the last tag.
-- **Suggestions:** up to 8 of your tags, the most used first, filtered by what you type. A click adds one.
+- **Suggestions:** up to 8 of your tags, the most used first, filtered by what you type. A click adds one, and **Tab** completes the word you are typing with the first one.
 - **Several samples selected:** a tag that only some of them carry is dashed, with how many carry it ("2/4"). Its × removes it from them all.
 - **Tags are lowercase, without spaces.** A tag no sample carries any more disappears.
 
@@ -317,6 +317,8 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Ctrl+A | Select the whole list |
 | Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range |
 | Ctrl+T | Go to the tag box |
+| Tab | Complete the tag being typed, in the tag box or after `#` in the search box |
+| ← →, Enter, Esc | In the tags listed under the search box: choose one, write it, close the list |
 | Ctrl+B | Show or hide the left column |
 | Ctrl+I | Show or hide the inspector |
 | Del | Take the selection out of the open collection |

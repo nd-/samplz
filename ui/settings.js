@@ -22,6 +22,7 @@ const shortcutList = [
   ["Shift+click, Shift+↑ ↓", "Select from the last sample clicked"],
   ["Ctrl+A", "Select every sample of the list"],
   ["Ctrl+T", "Go to the tag box: Enter adds the tags typed, Backspace on an empty box removes the last one"],
+  ["Tab", "Complete the tag being typed, in the tag box or after # in the search box; there, ← → choose another tag, Esc closes the list"],
   ["F, Ctrl+D", "Make the selection favorites, or no longer"],
   ["Ctrl+B", "Show or hide the collections"],
   ["Ctrl+I", "Show or hide the Info panel"],

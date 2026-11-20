@@ -858,10 +858,36 @@ function renderTags() {
 
 // Under the tag box: the tags of the library not on every sample selected,
 // most used first, those holding the text typed (its last word); a click
-// adds one. A word typed that is no tag yet is said to be new.
+// adds one, Tab writes the first one in the box. A word typed that is no tag
+// yet is said to be new.
 const tagSuggestions = document.getElementById("tag-suggestions");
 const tagNewHint = document.getElementById("tag-new-hint");
 const maxSuggestions = 8;
+
+// The library's tags holding the text typed, those starting with it first,
+// then most used first; `left` out those the caller has no use for.
+function matchingTags(typed, left = new Set()) {
+  return [...tagCounts]
+    .filter(([name]) => !left.has(name) && name.includes(typed))
+    .sort(
+      (a, b) =>
+        b[0].startsWith(typed) - a[0].startsWith(typed) || b[1] - a[1] || collator.compare(a[0], b[0]),
+    )
+    .slice(0, maxSuggestions);
+}
+
+// The tag Tab completes the word being typed with, or `null`: nothing
+// typed, no tag holding it, or the word is that tag already.
+let tagCompletion = null;
+
+function completeTag() {
+  if (tagCompletion === null) return false;
+  const words = tagInput.value.split(/\s+/).filter(Boolean);
+  words[words.length - 1] = tagCompletion;
+  tagInput.value = words.join(" ");
+  renderTagSuggestions();
+  return true;
+}
 
 function renderTagSuggestions() {
   const chosen = selectedSamples();
@@ -870,18 +896,19 @@ function renderTagSuggestions() {
   const known = new Set(tagCounts.map(([name]) => name));
   tagNewHint.hidden = typed === "" || known.has(typed);
   tagNewHint.textContent = `Enter creates the new tag “${typed}”`;
-  const suggested = chosen.length === 0
-    ? []
-    : [...tagCounts]
-        .sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
-        .filter(([name]) => !onAll.has(name) && name.includes(typed))
-        .slice(0, maxSuggestions);
+  const suggested = chosen.length === 0 ? [] : matchingTags(typed, onAll);
+  const first = suggested[0]?.[0];
+  tagCompletion = typed !== "" && first !== undefined && first !== typed ? first : null;
   tagSuggestions.replaceChildren(
     ...suggested.map(([name]) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = `+ ${name}`;
       button.title = chosen.length > 1 ? `Add ${name} to the ${chosen.length} samples` : `Add ${name}`;
+      if (name === tagCompletion) {
+        button.className = "completion";
+        button.title += " (Tab writes it in the box)";
+      }
       button.addEventListener("click", () => addTags([name]));
       return button;
     }),

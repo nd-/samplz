@@ -390,6 +390,71 @@ pub fn folders(db: &Connection) -> Result<Vec<Folder>, Box<dyn Error>> {
     Ok(list)
 }
 
+/// A folder of the left column's tree: a scanned folder, or one below it
+/// holding samples shown.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct FolderNode {
+    pub path: PathBuf,
+    /// The folder it is in; `None` for a scanned folder, at the top of the
+    /// tree (one scanned inside another is a folder like the others there).
+    pub parent: Option<PathBuf>,
+    /// Samples shown in it and in the folders below.
+    pub samples: usize,
+    /// `false` for a scanned folder not on disk (unplugged disk, deleted).
+    pub found: bool,
+    /// `false` for a scanned folder switched off in the Folders window.
+    pub enabled: bool,
+}
+
+/// The scanned folders and, below them, every folder holding samples shown,
+/// each with how many it holds; a folder before those inside it. Worked out
+/// from the samples' paths: nothing is read on disk but whether the scanned
+/// folders are there.
+pub fn folder_tree(db: &Connection) -> Result<Vec<FolderNode>, Box<dyn Error>> {
+    let scanned = db::folders(db)?;
+    let disabled = db::disabled_folders(db)?;
+    let roots: Vec<&PathBuf> = scanned
+        .iter()
+        .filter(|folder| {
+            !scanned
+                .iter()
+                .any(|other| other != *folder && folder.starts_with(other))
+        })
+        .collect();
+    // Sorted by path: a folder comes before those inside it.
+    let mut counts: std::collections::BTreeMap<PathBuf, usize> =
+        roots.iter().map(|root| ((*root).clone(), 0)).collect();
+    for (_, path) in db::all_files(db)? {
+        let Some(root) = roots.iter().find(|root| path.starts_with(root)) else {
+            continue;
+        };
+        // Every folder from the sample's own up to its scanned folder.
+        for folder in path.ancestors().skip(1) {
+            *counts.entry(folder.to_path_buf()).or_default() += 1;
+            if folder == root.as_path() {
+                break;
+            }
+        }
+    }
+    Ok(counts
+        .into_iter()
+        .map(|(path, samples)| {
+            let root = roots.contains(&&path);
+            FolderNode {
+                parent: if root {
+                    None
+                } else {
+                    path.parent().map(Path::to_path_buf)
+                },
+                samples,
+                found: !root || path.is_dir(),
+                enabled: !disabled.contains(&path),
+                path,
+            }
+        })
+        .collect())
+}
+
 /// Removes a scanned folder from the library (see `db::remove_folder`):
 /// no longer followed, its samples hidden but kept with their tags. Returns
 /// the number of samples hidden. The audio files are not touched.
@@ -2118,9 +2183,7 @@ mod edge_case_tests {
         let all = query::similar(
             &db,
             std::slice::from_ref(&reference),
-            "",
-            false,
-            None,
+            query::Filters::default(),
             10,
             timbre::Weights::default(),
         )
@@ -2146,9 +2209,10 @@ mod edge_case_tests {
         let kicks = query::similar(
             &db,
             std::slice::from_ref(&reference),
-            "kick",
-            false,
-            None,
+            query::Filters {
+                text: "kick",
+                ..Default::default()
+            },
             1,
             timbre::Weights::default(),
         )
@@ -2158,15 +2222,121 @@ mod edge_case_tests {
         let snares = query::similar(
             &db,
             std::slice::from_ref(&reference),
-            "snare",
-            false,
-            None,
+            query::Filters {
+                text: "snare",
+                ..Default::default()
+            },
             10,
             timbre::Weights::default(),
         )
         .unwrap();
         assert_eq!(names(&snares), ["kick 1.wav", "snare near.wav"]);
         assert_eq!(snares.unmeasured, 0);
+    }
+
+    #[test]
+    fn similar_within_a_folder_keeps_its_neighbours_only() {
+        let dir = TempDir::new();
+        let db = memory_db();
+        let (kicks, snares) = (dir.path().join("Kicks"), dir.path().join("Snares"));
+        fs::create_dir_all(&kicks).unwrap();
+        fs::create_dir_all(&snares).unwrap();
+        let reference = kicks.join("kick.wav");
+        with_timbre(&db, &reference, Some(ramp(0.0)));
+        with_timbre(&db, &kicks.join("near.wav"), Some(ramp(1.0)));
+        with_timbre(&db, &snares.join("nearest.wav"), Some(ramp(0.5)));
+        // Not measured yet, in the other folder: not counted either.
+        let unmeasured = snares.join("new.wav");
+        write_wav(&unmeasured);
+        db::save(&db, &read_info(&unmeasured).unwrap()).unwrap();
+
+        let within = |folder: &Path| {
+            query::similar(
+                &db,
+                std::slice::from_ref(&reference),
+                query::Filters {
+                    folder: Some(folder),
+                    ..Default::default()
+                },
+                10,
+                timbre::Weights::default(),
+            )
+            .unwrap()
+        };
+        let found = within(&kicks);
+        assert_eq!(names(&found), ["kick.wav", "near.wav"]);
+        assert_eq!(found.unmeasured, 0);
+        // The reference comes first even from outside the folder.
+        let found = within(&snares);
+        assert_eq!(names(&found), ["kick.wav", "nearest.wav"]);
+        assert_eq!(found.unmeasured, 1);
+    }
+
+    #[test]
+    fn the_folder_tree_counts_each_folder_and_those_below() {
+        let db = memory_db();
+        for folder in [
+            "/no-such-disk/lib",
+            "/no-such-disk/lib/Loops",
+            "/no-such-disk/off",
+            "/no-such-disk/gone",
+        ] {
+            db::add_folder(&db, Path::new(folder)).unwrap();
+        }
+        for path in [
+            "/no-such-disk/lib/Drums/Kicks/a.wav",
+            "/no-such-disk/lib/Drums/Kicks/b.wav",
+            "/no-such-disk/lib/Drums/snare.wav",
+            "/no-such-disk/lib/Loops/bass.wav",
+            "/no-such-disk/lib/top.wav",
+            "/no-such-disk/off/pad.wav",
+            "/no-such-disk/elsewhere/lost.wav",
+        ] {
+            crate::test_support::save_sample(&db, path);
+        }
+        db::set_folder_enabled(&db, Path::new("/no-such-disk/off"), false).unwrap();
+
+        let tree: Vec<(String, Option<String>, usize, bool, bool)> = folder_tree(&db)
+            .unwrap()
+            .into_iter()
+            .map(|node| {
+                (
+                    node.path.display().to_string(),
+                    node.parent.map(|parent| parent.display().to_string()),
+                    node.samples,
+                    node.found,
+                    node.enabled,
+                )
+            })
+            .collect();
+        let lib = Some("/no-such-disk/lib".to_string());
+        assert_eq!(
+            tree,
+            [
+                // None of them is on disk. A scanned folder without a sample
+                // shown is still listed.
+                ("/no-such-disk/gone".to_string(), None, 0, false, true),
+                ("/no-such-disk/lib".to_string(), None, 5, false, true),
+                (
+                    "/no-such-disk/lib/Drums".to_string(),
+                    lib.clone(),
+                    3,
+                    true,
+                    true
+                ),
+                (
+                    "/no-such-disk/lib/Drums/Kicks".to_string(),
+                    Some("/no-such-disk/lib/Drums".to_string()),
+                    2,
+                    true,
+                    true
+                ),
+                // Scanned inside another: a folder like the others there.
+                ("/no-such-disk/lib/Loops".to_string(), lib, 1, true, true),
+                // Switched off: its samples are not shown, hence not counted.
+                ("/no-such-disk/off".to_string(), None, 0, false, false),
+            ]
+        );
     }
 
     #[test]
@@ -2181,8 +2351,14 @@ mod edge_case_tests {
         with_timbre(&db, &dir.path().join("near high.wav"), Some(ramp(3.5)));
 
         let both = [low.clone(), high.clone()];
-        let found =
-            query::similar(&db, &both, "", false, None, 10, timbre::Weights::default()).unwrap();
+        let found = query::similar(
+            &db,
+            &both,
+            query::Filters::default(),
+            10,
+            timbre::Weights::default(),
+        )
+        .unwrap();
         // Each a sound as far as from the reference it is least like: the one
         // between them first, the references at the top in their order.
         assert_eq!(names(&found)[..3], ["low.wav", "high.wav", "between.wav"]);
@@ -2191,9 +2367,7 @@ mod edge_case_tests {
         let alone = query::similar(
             &db,
             std::slice::from_ref(&low),
-            "",
-            false,
-            None,
+            query::Filters::default(),
             10,
             timbre::Weights::default(),
         )
@@ -2216,9 +2390,7 @@ mod edge_case_tests {
             query::similar(
                 &db,
                 std::slice::from_ref(&silent),
-                "",
-                false,
-                None,
+                query::Filters::default(),
                 10,
                 timbre::Weights::default()
             )
@@ -2229,9 +2401,7 @@ mod edge_case_tests {
             query::similar(
                 &db,
                 std::slice::from_ref(&unknown),
-                "",
-                false,
-                None,
+                query::Filters::default(),
                 10,
                 timbre::Weights::default()
             )

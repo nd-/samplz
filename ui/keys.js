@@ -12,6 +12,8 @@ async function fetchSamples() {
     query: searchBox.value,
     favorites: favoritesOnly,
     collection: currentCollection,
+    // Sent only with a folder open (the left column's Folders).
+    ...(currentFolder === null ? {} : { folder: currentFolder }),
   };
   // Similar: the same filters, applied to the sounds like the reference.
   if (similarOn()) {

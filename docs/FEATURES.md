@@ -13,7 +13,7 @@ samplr is a desktop sample manager for Linux and macOS. It finds a sound again, 
 - **One sound leads to another.** Similar lists the samples that sound most like the one you are listening to.
 - **Sorted your way.** Tags, favorites, collections and colours, kept in samplr's database and never written into your audio files.
 - **Made for your DAW.** Drag samples or parts of them into it, and rename, move, convert, export or trash files from samplr.
-- **A command line too.** Every library feature is also a `samplr` command, with JSON output for scripts.
+- **A command line too.** Scanning, searching, tagging and Similar are also `samplr` commands, with JSON output for scripts.
 
 ## Platforms and formats
 
@@ -146,9 +146,10 @@ The Info panel lists what the file says about itself: the title, the album (ofte
 - **Left column:**
   - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
   - your **collections**;
+  - your **folders**, as a tree: the scanned folders and the folders below them, each with its count. Click a folder to list its samples and those of the folders below; the search box, the filters and Similar then work within it. Unfold a folder with its arrow, or with the keys: ↑ ↓ move, → unfolds, ← folds, Enter opens. A right-click shows it in the file manager or exports its samples;
   - the **types** your library holds, each with its colour and count: a click filters, a second click clears;
   - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so tags combine.
-- **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates) and counts the samples listed. What narrows the list shows there as chips: the open collection, and each word of the search. A chip's × takes it out, and **Clear** takes them all out.
+- **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates) and counts the samples listed. What narrows the list shows there as chips: the open collection or folder, and each word of the search. A chip's × takes it out, and **Clear** takes them all out.
 - **Sorting:** click any column header, and click again to reverse. The order is natural, so "kick 2" comes before "kick 10". Missing values always go last.
 
 ## Listening
@@ -202,7 +203,7 @@ Sounds without a clear attack, such as pads or short hats, are a single region. 
 - **Compare by…:** while Similar is on, this button opens four sliders, Timbre, Brightness, Attack and Length, from 0 to 200 %. Raise what matters to you, or set one to 0 to leave it out: with Length at 0, a loop can be found that sounds like a one-shot. The list is ranked again as you move them, and they are remembered. At 100 % everywhere, the timbre counts for most of the comparison. Not available on the command line yet.
 - **Shift+S adds a reference.** The list then shows the sounds like all the references at once, for instance a kick both punchy and dark.
 - **The references are shown before the search box,** joined by "+". Each one has its ×. A click on one drops the references added after it. **R** plays the references in turn.
-- **The search box, Favorites and the open collection** filter the neighbours: for instance, the snares that sound like this one, in this collection.
+- **The search box, Favorites and the open collection or folder** filter the neighbours: for instance, the snares that sound like this one, in this collection.
 - **Dropping the last reference** gives you your list back as it was: search, sort and position.
 - **Samples not yet measured** by the background pass are counted in the status line.
 
@@ -271,7 +272,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 
 ## The interface
 
-- **Three columns:** library and filters on the left, the sample list in the middle, the inspector on the right. The playback bar is at the bottom.
+- **Three columns:** library, collections, folders and filters on the left, the sample list in the middle, the inspector on the right. The playback bar is at the bottom.
 - **The list:**
   - each row has a play button, a small waveform with the part played lit, the name, and the values in a monospaced face;
   - rows are **compact or comfortable** (Settings);
@@ -297,7 +298,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Accent colour:** amber by default, or one of eight colours, or any hue with a slider (Settings). Only the hue changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, what Similar compares by, volume, Loop, Autoplay and Tape.
+- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.
 
 ## Keyboard shortcuts
 
@@ -321,6 +322,7 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Ctrl+T | Go to the tag box |
 | Tab | Complete the tag being typed, in the tag box or after `#` in the search box |
 | ← →, Enter, Esc | In the tags listed under the search box: choose one, write it, close the list |
+| ↑ ↓, → ←, Enter | In the folders of the left column: move, unfold or fold, open |
 | Ctrl+B | Show or hide the left column |
 | Ctrl+I | Show or hide the inspector |
 | Del | Take the selection out of the open collection |

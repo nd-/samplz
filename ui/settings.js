@@ -21,6 +21,7 @@ const shortcutList = [
   ["Ctrl+click", "Add a sample to the selection, or take it out"],
   ["Shift+click, Shift+↑ ↓", "Select from the last sample clicked"],
   ["Ctrl+A", "Select every sample of the list"],
+  ["↑ ↓ → ←", "In the folders of the left column: from one to the next, unfold or fold; Enter opens"],
   ["Ctrl+T", "Go to the tag box: Enter adds the tags typed, Backspace on an empty box removes the last one"],
   ["Tab", "Complete the tag being typed, in the tag box or after # in the search box; there, ← → choose another tag, Esc closes the list"],
   ["F, Ctrl+D", "Make the selection favorites, or no longer"],

@@ -151,9 +151,10 @@
   // Words in the path or a tag, `#tag` exact, `type:` a family or a subtype;
   // the other filters (bpm:, key:…) belong to the Rust side and are not
   // imitated.
-  function search({ query, favorites, collection }) {
+  function search({ query, favorites, collection, folder = null }) {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return shown()
+      .filter((sample) => folder === null || under(folder, sample))
       .filter((sample) => !favorites || sample.favorite)
       .filter((sample) => collection === null || sample.collections.includes(collection))
       .filter((sample) =>
@@ -202,7 +203,7 @@
     // first, then all those the filters keep, nearest first. A sample
     // set `silent` has no timbre; one set `unmeasured` is not compared.
     // `weights` is only recorded with the call: the fake's order is the same.
-    similar: ({ paths, query, favorites, collection }) => {
+    similar: ({ paths, query, favorites, collection, folder: within = null }) => {
       const references = paths.map((path) => {
         const reference = shown().find((sample) => sample.path === path);
         if (!reference) throw `${path} is not in the database`;
@@ -214,7 +215,9 @@
       const from = (reference, sample) =>
         (folder(sample) === folder(reference) ? 0 : 1) + Math.abs(order(sample) - order(reference)) * 0.05;
       const distance = (sample) => Math.max(...references.map((reference) => from(reference, sample)));
-      const kept = search({ query, favorites, collection }).filter((sample) => !paths.includes(sample.path));
+      const kept = search({ query, favorites, collection, folder: within }).filter(
+        (sample) => !paths.includes(sample.path),
+      );
       const compared = kept.filter((sample) => !sample.unmeasured && !sample.silent);
       const nearest = compared
         .map((sample) => ({ ...sample, distance: distance(sample) }))
@@ -341,6 +344,32 @@
         detected += 1;
       }
       return { detected, failed: paths.length - detected };
+    },
+    // As Rust's `folder_tree`: the scanned folders, then every folder below
+    // them holding samples shown, each with how many it holds.
+    folder_tree: () => {
+      const counts = new Map(folders.map((folder) => [folder.path, 0]));
+      for (const sample of shown()) {
+        const root = folders.find((folder) => under(folder.path, sample));
+        if (!root) continue;
+        let folder = sample.path;
+        do {
+          folder = folder.slice(0, folder.lastIndexOf("/"));
+          counts.set(folder, (counts.get(folder) ?? 0) + 1);
+        } while (folder !== root.path);
+      }
+      return [...counts]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([path, samples]) => {
+          const root = folders.find((folder) => folder.path === path);
+          return {
+            path,
+            parent: root ? null : path.slice(0, path.lastIndexOf("/")),
+            samples,
+            found: root ? root.found : true,
+            enabled: root ? root.enabled : true,
+          };
+        });
     },
     folders: () =>
       folders.map((folder) => ({

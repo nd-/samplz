@@ -1124,6 +1124,76 @@ dialog::backdrop {
 	font: 11px var(--font-mono);
 }
 
+/* Folders: a tree (tree.js). Each folder is a line, those inside it under
+   it, indented by its level; the open one lit as a collection is. The focus
+   is drawn on the folder's own line, not round the folders below it. */
+#folder-tree li {
+	display: block;
+	height: auto;
+	padding: 0;
+	border-radius: 0;
+}
+
+#folder-tree ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.folder-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 26px;
+	padding-right: 8px;
+	border-radius: 5px;
+}
+
+#folder-tree li[aria-selected="true"] > .folder-row {
+	background: var(--button);
+	color: var(--fg);
+}
+
+#folder-tree li:focus-visible {
+	outline: none;
+}
+
+#folder-tree li:focus-visible > .folder-row {
+	outline: 2px solid var(--wave);
+	outline-offset: -2px;
+}
+
+/* 24 px wide and as high as the line: a pointer target of its own. */
+.folder-row .twisty {
+	flex: none;
+	width: 24px;
+	margin-left: -6px;
+	text-align: center;
+	line-height: 26px;
+	color: var(--muted);
+}
+
+.folder-row .twisty:hover {
+	color: var(--fg);
+}
+
+.folder-row .state {
+	margin-right: var(--space-4);
+	color: var(--muted);
+	font-size: 11px;
+}
+
+#folder-tree li[aria-disabled="true"] > .folder-row {
+	color: var(--muted);
+	cursor: default;
+}
+
+#folder-tree .empty {
+	padding: 0 8px;
+	color: var(--muted);
+	cursor: default;
+}
+
 /* Folders from a file manager over the list: dropped, they are added. */
 #list.folder-drop {
 	outline: 2px solid var(--signal);

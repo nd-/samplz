@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::ops::RangeInclusive;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::Serialize;
@@ -120,10 +120,46 @@ pub fn search(
     favorites_only: bool,
     collection: Option<i64>,
 ) -> Result<Vec<SampleInfo>, Box<dyn Error>> {
-    let query = parse(text);
+    search_in(
+        db,
+        Filters {
+            text,
+            favorites_only,
+            collection,
+            folder: None,
+        },
+    )
+}
+
+/// What narrows a list of samples: the text of the search box, the
+/// favorites only, the samples of a collection only, and those in a folder
+/// and the folders below it only (the left column's Folders). Whole folder
+/// names are compared: `/lib/Kick` does not hold `/lib/Kicks/a.wav`.
+#[derive(Clone, Copy, Default)]
+pub struct Filters<'a> {
+    pub text: &'a str,
+    pub favorites_only: bool,
+    pub collection: Option<i64>,
+    pub folder: Option<&'a Path>,
+}
+
+/// As `search`, with every filter (see `Filters`).
+pub fn search_in(db: &Connection, filters: Filters) -> Result<Vec<SampleInfo>, Box<dyn Error>> {
+    let query = parse(filters.text);
     let words: Vec<&str> = query.words.iter().map(String::as_str).collect();
-    let mut samples = db::search(db, &query.tags, &words, favorites_only, collection)?;
-    samples.retain(|sample| query.keeps(sample));
+    let mut samples = db::search(
+        db,
+        &query.tags,
+        &words,
+        filters.favorites_only,
+        filters.collection,
+    )?;
+    samples.retain(|sample| {
+        query.keeps(sample)
+            && filters
+                .folder
+                .is_none_or(|folder| sample.path.starts_with(folder))
+    });
     Ok(samples)
 }
 
@@ -192,9 +228,7 @@ pub struct Similar {
 pub fn similar(
     db: &Connection,
     references: &[PathBuf],
-    text: &str,
-    favorites_only: bool,
-    collection: Option<i64>,
+    filters: Filters,
     count: usize,
     weights: timbre::Weights,
 ) -> Result<Similar, Box<dyn Error>> {
@@ -208,7 +242,7 @@ pub fn similar(
                 .collect(),
         );
     }
-    let mut kept: HashMap<PathBuf, SampleInfo> = search(db, text, favorites_only, collection)?
+    let mut kept: HashMap<PathBuf, SampleInfo> = search_in(db, filters)?
         .into_iter()
         .map(|sample| (sample.path.clone(), sample))
         .collect();
@@ -344,6 +378,30 @@ mod tests {
         // The next filter, still being typed, keeps the last valid one.
         assert_eq!(parse("bpm:120 bpm:1").tempos, Some(120..=120));
         assert_eq!(found("bpm:1").len(), 3);
+    }
+
+    #[test]
+    fn within_a_folder_and_those_below_it() {
+        let db = library();
+        let within = |folder: &str, text: &str| {
+            let filters = Filters {
+                text,
+                folder: Some(Path::new(folder)),
+                ..Default::default()
+            };
+            names(search_in(&db, filters).unwrap())
+        };
+        assert_eq!(
+            within("/lib/Loops", ""),
+            ["Bass 120BPM Am.wav", "Djembe 100BPM D#m.wav"]
+        );
+        assert_eq!(within("/lib", "").len(), 3);
+        // The search box applies within it.
+        assert_eq!(within("/lib/Loops", "bpm:100"), ["Djembe 100BPM D#m.wav"]);
+        assert!(within("/lib/Loops", "kick").is_empty());
+        // Whole folder names: "Loop" is not "Loops".
+        assert!(within("/lib/Loop", "").is_empty());
+        assert!(within("/elsewhere", "").is_empty());
     }
 
     #[test]

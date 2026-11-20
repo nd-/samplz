@@ -42,6 +42,8 @@ const collectionForm = document.getElementById("new-collection");
 const collectionName = document.getElementById("collection-name");
 let collections = [];
 let currentCollection = null;
+// The folder open in the list (see tree.js), by its path; `null`: none.
+let currentFolder = null;
 
 async function loadCollections() {
   try {
@@ -76,6 +78,7 @@ async function loadTagList() {
   renderTagList();
   renderLibrary();
   renderTypes();
+  loadFolderTree();
 }
 
 // The Library section: the whole library, its favorites, the samples
@@ -95,7 +98,9 @@ function renderLibrary() {
   ];
   libraryList.replaceChildren(
     ...views.map(([view, label, count]) =>
-      sideItem(label, count, currentCollection === null && libraryView === view, () => openView(view)),
+      sideItem(label, count, currentCollection === null && currentFolder === null && libraryView === view, () =>
+        openView(view),
+      ),
     ),
   );
 }
@@ -103,9 +108,11 @@ function renderLibrary() {
 function openView(view) {
   libraryView = view;
   currentCollection = null;
+  currentFolder = null;
   favoritesOnly = view === "favorites";
   renderLibrary();
   renderCollections();
+  renderFolderTree();
   search();
 }
 
@@ -197,6 +204,12 @@ function renderContextBar() {
     chip.classList.add("collection");
     chips.push(chip);
   }
+  if (currentFolder !== null) {
+    const chip = filterChip(splitPath(currentFolder).name, "Close the folder", () => openFolder(null));
+    chip.classList.add("folder");
+    chip.title = currentFolder;
+    chips.push(chip);
+  }
   const words = searchWords();
   for (const [index, word] of words.entries()) {
     chips.push(filterChip(word, "Take out of the search", () => setSearchWords(words.toSpliced(index, 1))));
@@ -206,11 +219,11 @@ function renderContextBar() {
     clear.type = "button";
     clear.id = "clear-filters";
     clear.textContent = "Clear";
-    clear.title = "Close the collection and empty the search box";
+    clear.title = "Close the collection or the folder and empty the search box";
     clear.addEventListener("click", () => {
       searchBox.value = "";
       // Either searches again.
-      if (currentCollection !== null) openCollection(null);
+      if (currentCollection !== null || currentFolder !== null) openView("all");
       else search();
     });
     chips.push(clear);
@@ -370,10 +383,12 @@ function openCollection(id) {
     return;
   }
   currentCollection = id;
+  currentFolder = null;
   libraryView = "all";
   favoritesOnly = false;
   renderLibrary();
   renderCollections();
+  renderFolderTree();
   search();
 }
 

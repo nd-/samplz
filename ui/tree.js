@@ -1,0 +1,263 @@
+// Folders, in the left column: the scanned folders and, below each, the
+// folders holding samples, as a tree. A click on one opens it in the list,
+// the folders below it included, as a collection would be: the search box,
+// the filters and Similar then apply within it. One of the Library's views,
+// a collection or a folder is open, never two.
+
+const folderTree = document.getElementById("folder-tree");
+const foldersToggle = document.getElementById("toggle-folders");
+// The folders as Rust gives them (`samplr::folder_tree`), a folder before
+// those inside it.
+let folderNodes = [];
+// The folders unfolded, by path, remembered between launches.
+const expandedFolders = new Set(storedJson("expandedFolders", []));
+// The folder the keys act on, by path: the only one Tab stops at.
+let focusedFolder = null;
+
+async function loadFolderTree() {
+  try {
+    folderNodes = await invoke("folder_tree");
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  // The open folder may be gone meanwhile: removed, emptied, renamed.
+  if (currentFolder !== null && !folderNodes.some((node) => node.path === currentFolder)) {
+    openView("all");
+    return;
+  }
+  renderFolderTree();
+}
+
+// The tree's lines: a folder holding nothing but one folder is shown with
+// it on one line ("Future Loops · Dub"), sample packs being often a few
+// empty folders deep; the line then opens the deepest of them.
+function folderLines() {
+  const inside = new Map();
+  for (const node of folderNodes) {
+    if (node.parent === null) continue;
+    if (!inside.has(node.parent)) inside.set(node.parent, []);
+    inside.get(node.parent).push(node);
+  }
+  const line = (node, level) => {
+    const names = [splitPath(node.path).name || node.path];
+    let last = node;
+    for (;;) {
+      const below = inside.get(last.path) ?? [];
+      if (below.length !== 1 || below[0].samples !== last.samples) break;
+      last = below[0];
+      names.push(splitPath(last.path).name);
+    }
+    return {
+      path: last.path,
+      label: names.join(" · "),
+      level,
+      samples: node.samples,
+      found: node.found,
+      enabled: node.enabled,
+      below: (inside.get(last.path) ?? []).map((each) => line(each, level + 1)),
+    };
+  };
+  return folderNodes.filter((node) => node.parent === null).map((node) => line(node, 1));
+}
+
+function renderFolderTree() {
+  const hadFocus = folderTree.contains(document.activeElement);
+  const lines = folderLines();
+  const paths = [];
+  const item = (line, parent) => {
+    paths.push(line.path);
+    const li = document.createElement("li");
+    li.setAttribute("role", "treeitem");
+    li.setAttribute("aria-level", line.level);
+    li.setAttribute("aria-selected", String(line.path === currentFolder));
+    li.dataset.path = line.path;
+    if (parent !== null) li.dataset.parent = parent;
+    if (!line.enabled) li.setAttribute("aria-disabled", "true");
+    // Named by itself: its content would also name every folder below it.
+    const state = !line.enabled ? ", switched off" : !line.found ? ", not found" : "";
+    const counted = line.enabled ? `, ${line.samples} ${line.samples === 1 ? "sample" : "samples"}` : "";
+    li.setAttribute("aria-label", `${line.label}${counted}${state}`);
+    const row = document.createElement("div");
+    row.className = "folder-row";
+    row.style.paddingLeft = `${8 + (line.level - 1) * 12}px`;
+    const twisty = document.createElement("span");
+    twisty.className = "twisty";
+    twisty.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = line.label;
+    name.title = line.path;
+    row.append(twisty, name);
+    if (!line.enabled || !line.found) {
+      const state = document.createElement("span");
+      state.className = "state";
+      state.textContent = line.enabled ? "not found" : "off";
+      row.append(state);
+    }
+    if (line.enabled) {
+      const count = document.createElement("span");
+      count.className = "count";
+      count.textContent = line.samples;
+      row.append(count);
+    }
+    li.append(row);
+    if (line.below.length > 0) {
+      const open = expandedFolders.has(line.path);
+      li.setAttribute("aria-expanded", String(open));
+      twisty.textContent = open ? "▾" : "▸";
+      if (open) {
+        const group = document.createElement("ul");
+        group.setAttribute("role", "group");
+        group.append(...line.below.map((each) => item(each, line.path)));
+        li.append(group);
+      }
+    }
+    return li;
+  };
+  folderTree.replaceChildren(...lines.map((line) => item(line, null)));
+  if (lines.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.setAttribute("role", "none");
+    empty.textContent = "None yet: Folders… to add one";
+    folderTree.append(empty);
+  }
+  // One folder takes the focus from Tab: the one the keys were on, else the
+  // open one, else the first.
+  if (!paths.includes(focusedFolder)) focusedFolder = paths.includes(currentFolder) ? currentFolder : (paths[0] ?? null);
+  for (const li of folderItems()) li.tabIndex = li.dataset.path === focusedFolder ? 0 : -1;
+  if (hadFocus) folderItem(focusedFolder)?.focus();
+}
+
+function folderItems() {
+  return [...folderTree.querySelectorAll('[role="treeitem"]')];
+}
+
+function folderItem(path) {
+  return folderItems().find((li) => li.dataset.path === path);
+}
+
+function setFolderExpanded(path, expanded) {
+  if (expanded) expandedFolders.add(path);
+  else expandedFolders.delete(path);
+  store("expandedFolders", JSON.stringify([...expandedFolders]));
+  renderFolderTree();
+}
+
+// `null` closes the folder: the whole library again.
+function openFolder(path) {
+  if (path === null) {
+    openView("all");
+    return;
+  }
+  currentFolder = path;
+  currentCollection = null;
+  libraryView = "all";
+  favoritesOnly = false;
+  renderLibrary();
+  renderCollections();
+  renderFolderTree();
+  search();
+}
+
+folderTree.addEventListener("click", (event) => {
+  const li = event.target.closest('[role="treeitem"]');
+  if (!li) return;
+  focusedFolder = li.dataset.path;
+  if (event.target.closest(".twisty") && li.hasAttribute("aria-expanded")) {
+    setFolderExpanded(li.dataset.path, li.getAttribute("aria-expanded") !== "true");
+    return;
+  }
+  // Switched off in the Folders window: none of its samples is shown.
+  if (li.getAttribute("aria-disabled") === "true") {
+    renderFolderTree();
+    return;
+  }
+  openFolder(li.dataset.path);
+});
+
+// The tree's own keys, as in a file manager: ↑ ↓ from a folder to the next,
+// → unfolds then goes in, ← folds then goes to the folder above, Home and
+// End, Enter or Space opens. They stop here: the list behind does not move.
+folderTree.addEventListener("keydown", (event) => {
+  const li = event.target.closest('[role="treeitem"]');
+  if (!li || event.ctrlKey || event.metaKey || event.altKey) return;
+  const items = folderItems();
+  const at = items.indexOf(li);
+  const expanded = li.getAttribute("aria-expanded");
+  let to = null;
+  switch (event.key) {
+    case "ArrowDown":
+      to = items[at + 1];
+      break;
+    case "ArrowUp":
+      to = items[at - 1];
+      break;
+    case "Home":
+      to = items[0];
+      break;
+    case "End":
+      to = items.at(-1);
+      break;
+    case "ArrowRight":
+      if (expanded === "false") setFolderExpanded(li.dataset.path, true);
+      else if (expanded === "true") to = items[at + 1];
+      break;
+    case "ArrowLeft":
+      if (expanded === "true") setFolderExpanded(li.dataset.path, false);
+      else if (li.dataset.parent !== undefined) to = folderItem(li.dataset.parent);
+      break;
+    case "Enter":
+    case " ":
+      if (li.getAttribute("aria-disabled") !== "true") openFolder(li.dataset.path);
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  if (to) {
+    focusedFolder = to.dataset.path;
+    for (const each of items) each.tabIndex = each === to ? 0 : -1;
+    to.focus();
+  }
+});
+
+folderTree.addEventListener("contextmenu", (event) => {
+  const li = event.target.closest('[role="treeitem"]');
+  if (!li) return;
+  event.preventDefault();
+  const path = li.dataset.path;
+  // Shares the menu with the rows: a row's menu still waiting for its answer
+  // must not replace this one.
+  menuOpening += 1;
+  showMenu(
+    [
+      menuButton(isMac ? "Show in Finder" : "Show in file manager", () =>
+        invoke("reveal", { paths: [path] }).catch(showError),
+      ),
+      menuButton("Export to…", () => exportSamples(splitPath(path).name, { folder: path })),
+    ],
+    event.clientX,
+    event.clientY,
+  );
+});
+
+// The whole section folds, a long tree pushing the types and the tags out
+// of sight.
+function setFoldersFolded(folded) {
+  folderTree.hidden = folded;
+  foldersToggle.textContent = folded ? "▸" : "▾";
+  foldersToggle.setAttribute("aria-expanded", String(!folded));
+  foldersToggle.title = folded ? "Show the folders" : "Hide the folders";
+  // Its arrow says nothing to a screen reader.
+  foldersToggle.setAttribute("aria-label", foldersToggle.title);
+}
+
+foldersToggle.addEventListener("click", () => {
+  const folded = !folderTree.hidden;
+  store("foldersFolded", folded);
+  setFoldersFolded(folded);
+});
+setFoldersFolded(stored("foldersFolded") === "true");

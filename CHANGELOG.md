@@ -12,6 +12,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Follow the scanned folders live: added, renamed, moved and deleted files follow, renames keep the tags; the changes made while samplr was closed are caught up with at startup.
 - An unplugged disk loses nothing: its samples and their tags stay until it comes back.
 - Hidden files and folders below a scanned folder (a disk's trash, `._*` files left by macOS) are never samples.
+- Folders, in the left column: the scanned folders as a tree, each folder with its count; a folder opened lists its samples and those of the folders below, the search box, the filters and Similar working within it; used with the keys as a tree is.
 - Remove a scanned folder: its samples leave the list but keep their tags, back if the folder is scanned again. The audio files are never touched.
 - Switch a scanned folder off with its box in the Folders window: its samples leave the lists until it is ticked again, the folder still followed.
 - Waveforms computed once and cached, in the background for the whole library, its progress shown in the status line.

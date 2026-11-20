@@ -315,9 +315,7 @@ fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> 
     let found = samplr::query::similar(
         &db,
         std::slice::from_ref(&file),
-        "",
-        false,
-        None,
+        samplr::query::Filters::default(),
         count,
         samplr::timbre::Weights::default(),
     )?;

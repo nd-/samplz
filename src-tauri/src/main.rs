@@ -83,6 +83,8 @@ struct Audio {
 /// `kick` or `kicks`); a word starting with `#` is a tag the sample must
 /// carry exactly. `favorites`: only the favorites. `collection`: only the
 /// samples of that collection (`null` from the page: the whole library).
+/// `folder`: only the samples in that folder and below (the left column's
+/// Folders; none: wherever they are).
 /// `(async)` runs the command outside the main thread: the window stays
 /// responsive while the database answers.
 /// The error travels to the page as text: `Box<dyn Error>` cannot be turned
@@ -92,9 +94,27 @@ fn search(
     query: String,
     favorites: bool,
     collection: Option<i64>,
+    folder: Option<PathBuf>,
 ) -> Result<Vec<SampleInfo>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::search(&db, &query, favorites, collection).map_err(|e| e.to_string())
+    samplr::query::search_in(
+        &db,
+        samplr::query::Filters {
+            text: &query,
+            favorites_only: favorites,
+            collection,
+            folder: folder.as_deref(),
+        },
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// The left column's Folders: the scanned folders and those below them
+/// holding samples, with their counts (see `samplr::folder_tree`).
+#[tauri::command(async)]
+fn folder_tree() -> Result<Vec<samplr::FolderNode>, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    samplr::folder_tree(&db).map_err(|e| e.to_string())
 }
 
 /// The samples sounding most like all of `paths` (Similar: S, Shift+S adding
@@ -110,15 +130,19 @@ fn similar(
     query: String,
     favorites: bool,
     collection: Option<i64>,
+    folder: Option<PathBuf>,
     weights: Option<samplr::timbre::Weights>,
 ) -> Result<samplr::query::Similar, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     samplr::query::similar(
         &db,
         &paths,
-        &query,
-        favorites,
-        collection,
+        samplr::query::Filters {
+            text: &query,
+            favorites_only: favorites,
+            collection,
+            folder: folder.as_deref(),
+        },
         usize::MAX,
         weights.unwrap_or_default(),
     )
@@ -1136,6 +1160,7 @@ fn main() {
         .manage(Library::new())
         .invoke_handler(tauri::generate_handler![
             search,
+            folder_tree,
             similar,
             folders_among,
             waveform,

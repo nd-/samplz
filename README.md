@@ -113,7 +113,7 @@ The app and the command line share their database, created on first launch, in `
 
 ## Contributing
 
-How to run the tests, and what they cover: [CONTRIBUTING.md](CONTRIBUTING.md).
+How to run the tests, what they cover, and the rules of the project, accessibility among them (WCAG 2.2 level AA, the whole interface with the keyboard): [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Supported formats
 

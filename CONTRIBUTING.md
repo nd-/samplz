@@ -6,7 +6,7 @@ Install what the [README](README.md#installation) lists for your system, then wo
 
 - **A bug or an idea: open an issue first.** For a bug, say what you did, what you expected and what happened, on which system (Linux distribution or macOS version), with what samplr printed if anything.
 - **Then a pull request**, from a branch of your own, about one thing only. A small change that builds and runs is easier to review than a big one; split a big one into steps that each build and run.
-- **Keep samplr's two promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), and tags stay in samplr's database, never written into the files.
+- **Keep samplr's promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), tags stay in samplr's database, never written into the files, and the interface stays usable by everyone (see [Code](#code)).
 
 ## Code
 
@@ -14,6 +14,7 @@ Install what the [README](README.md#installation) lists for your system, then wo
 - **Simple and readable** rather than clever: no abstraction before it is needed. A comment says why, when the code cannot; the code says what.
 - **Linux and macOS for every choice**, and Windows in mind: paths through `dunce::canonicalize`, never a `/` written in a path, code for one system under `#[cfg(target_os = "…")]`.
 - **The interface** (`ui/`) is plain HTML, CSS and JavaScript, with no build tool: its scripts are classic ones, loaded in order by `index.html`.
+- **Accessible, as a rule of the project**: samplr aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Whatever you add to the interface must be usable with the keyboard alone, show where the focus is, and say what it is to a screen reader: a native element (`<button>`, `<input>`, `<dialog>`) when one fits, else the matching [WAI-ARIA pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) with its roles, states and keys. A state is never told by colour alone, and a pointer target is 24 px at least. Test it by its role and its keys (`getByRole`, `page.keyboard`), as `tests/ui/tree.spec.js` does. A change to the interface that cannot be used with the keys is not ready to merge.
 
 ## Useful cargo commands
 

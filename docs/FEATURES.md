@@ -95,7 +95,7 @@ Other ways to set it:
 
 ### Bars
 
-A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5 bars" means the length is not a whole number of bars, for instance because of a reverb tail. It is shown in the Info panel, the playback bar and the Length cell's tooltip.
+A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5 bars" means the length is not a whole number of bars, for instance because of a reverb tail. It is shown in the inspector, the playback bar and the Length cell's tooltip.
 
 ### Loop or one-shot
 
@@ -115,7 +115,7 @@ A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a b
 
 ### From inside the file
 
-The Info panel lists what the file says about itself: the title, the album (often the pack's name), the artist, the genre, the comment, the copyright and the software. It reads the `LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
+The inspector's Details list what the file says about itself: the title, the album (often the pack's name), the artist, the genre, the comment, the copyright and the software. It reads the `LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
 
 ### Duplicates
 
@@ -286,7 +286,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
   - Collections, Tags and Folder;
   - Favorite.
 
-  Right-click the header to show or hide them. Drag a header's edge to resize a column, and double-click the edge to fit the column to its content.
+  At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Tags and Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a column, and double-click the edge to fit the column to its content.
 - **The inspector:**
   - one sample: its type, its name (editable, which renames the file), key, tempo, length, format and folder, then the details and the file's own metadata;
   - several samples: "Batch edit" and how many;
@@ -299,6 +299,15 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.
+
+## Accessibility
+
+samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the keyboard. This is a rule of the project: every new part of the interface is built and tested for it.
+
+- **Keyboard:** browsing, playing, searching, tagging, the regions of the waveform, the folders and the windows all have their keys (see *Keyboard shortcuts*). The focus is shown by a line in the accent colour, and Esc closes what was opened.
+- **Screen readers:** the tags listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.
+- **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.
+- **Not done yet:** the interface has not been audited as a whole, and has never been tried with a screen reader. Some actions may still need the pointer, such as resizing a column or opening a row's menu.
 
 ## Keyboard shortcuts
 

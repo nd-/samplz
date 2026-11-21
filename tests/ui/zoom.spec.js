@@ -80,11 +80,12 @@ test("sideways, or with Shift, the wheel moves along the sound, never past its e
 
 test("zoomed in, a click still plays the region under the pointer", async ({ page }) => {
   // Zoomed on the start: the first second or so.
-  for (let i = 0; i < 2; i++) await wheelAt(page, 0, -300);
-  // The wheel is handled a moment after it is turned.
+  // A little inside the waveform: on its very edge, which falls between two
+  // pixels, Chromium does not pass the wheel on to the page.
+  for (let i = 0; i < 2; i++) await wheelAt(page, 0.005, -300);
   await expect.poll(async () => (await shown(page))[1]).toBeLessThan(1.5);
   const [from, to] = await shown(page);
-  expect(from).toBe(0);
+  expect(from).toBeLessThan(0.02);
   expect(to).toBeGreaterThan(0.5);
   // Where 0.75 s is now: the second region.
   const box = await page.locator("#wave").boundingBox();

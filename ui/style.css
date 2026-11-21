@@ -513,7 +513,7 @@ td.distance.reference {
 	padding-inline: var(--space-4) var(--space-6);
 	border: none;
 	border-radius: 4px;
-	color: var(--muted);
+	color: color-mix(in srgb, var(--fg) 78%, var(--bg));
 	font: 11px var(--font-mono);
 	text-transform: uppercase;
 	cursor: pointer;

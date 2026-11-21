@@ -156,14 +156,23 @@
           <span class="knob-scale" aria-hidden="true"><span>-50</span><span>+50</span></span>
           <output id="fine-value" for="fine"></output>
         </div>
-        <div id="tempo-options">
-          <label for="target-bpm" title="Play the samples whose tempo is known at this tempo; empty: their own">BPM</label>
-          <input id="target-bpm" type="number" min="20" max="400" step="1" placeholder="—" title="Play the samples whose tempo is known at this tempo; empty: their own">
-          <label id="tape-box" title="As a tape: pitch and tempo change together (lighter, and the sound of a varispeed); off, one without the other"><input id="tape" type="checkbox"> Tape</label>
+      </div>
+      <div id="tempo-options">
+        <div class="knob-box" title="Play the samples whose tempo is known at this tempo. Drag the knob up or down, use the wheel or the arrow keys, or type it in the box; double-click the knob, or empty the box, for each sample's own tempo">
+          <label for="bpm-knob">BPM</label>
+          <input id="bpm-knob" type="range" min="20" max="400" value="120">
+          <span class="knob-scale" aria-hidden="true"><span>20</span><span>400</span></span>
+          <input id="target-bpm" type="number" min="20" max="400" step="1" placeholder="—" aria-label="Tempo to play at, in BPM; empty: each sample's own">
         </div>
+        <label id="tape-box" title="As a tape: pitch and tempo change together (lighter, and the sound of a varispeed); off, one without the other"><input id="tape" type="checkbox"> Tape</label>
       </div>
       <div id="player-options">
-        <label id="volume-box" title="Preview volume">Vol <input id="volume" type="range" min="0" max="100" value="80"></label>
+        <div class="knob-box" title="Preview volume. Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 80 %">
+          <label for="volume">Vol</label>
+          <input id="volume" type="range" min="0" max="100" value="80">
+          <span class="knob-scale" aria-hidden="true"><span>0</span><span>100</span></span>
+          <output id="volume-value" for="volume"></output>
+        </div>
       </div>
     </div>
   </section>

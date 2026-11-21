@@ -499,19 +499,6 @@ td.distance.reference {
 	color: var(--muted);
 }
 
-#volume-box {
-	display: flex;
-	align-items: center;
-	gap: var(--space-4);
-	color: var(--muted);
-	font: 11px var(--font-mono);
-	text-transform: uppercase;
-}
-
-#volume {
-	inline-size: 84px;
-}
-
 #player input[type="range"],
 #tape {
 	accent-color: var(--wave);
@@ -1583,9 +1570,7 @@ dialog::backdrop {
 
 #player-options {
 	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-	font-size: 0.85em;
+	color: var(--muted);
 }
 
 #pitch-options {
@@ -1595,8 +1580,7 @@ dialog::backdrop {
 	color: var(--muted);
 }
 
-.knob-box,
-#tempo-options {
+.knob-box {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -1604,19 +1588,19 @@ dialog::backdrop {
 }
 
 #tempo-options {
-	align-items: flex-start;
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+	color: var(--muted);
 }
 
-.knob-box > label,
-#tempo-options > label[for] {
+.knob-box > label {
 	font: 500 10px var(--font-mono);
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 }
 
 .knob {
-	--knob-high: light-dark(#fdfdfb, #4a4d55);
-	--knob-low: light-dark(#c9cac4, #17181b);
 	position: relative;
 	inline-size: 40px;
 	block-size: 40px;
@@ -1627,8 +1611,7 @@ dialog::backdrop {
 	inset: 0;
 	border: 2px solid color-mix(in srgb, var(--fg) 55%, var(--bg));
 	border-radius: 50%;
-	background: radial-gradient(circle at 35% 28%, var(--knob-high), var(--knob-low) 75%);
-	box-shadow: 0 2px 4px light-dark(rgb(0 0 0 / 20%), rgb(0 0 0 / 55%));
+	background: var(--button);
 }
 
 .knob .dial::after {
@@ -1645,7 +1628,7 @@ dialog::backdrop {
 	transform: rotate(var(--turn, 0deg));
 }
 
-#pitch, #fine {
+.knob > input {
 	position: absolute;
 	inset: 0;
 	inline-size: 100%;
@@ -1669,7 +1652,12 @@ dialog::backdrop {
 	pointer-events: none;
 }
 
-.knob-box output {
+.knob.off .dial::after {
+	background: var(--muted);
+}
+
+.knob-box output,
+#target-bpm {
 	box-sizing: border-box;
 	min-inline-size: 56px;
 	padding: 1px var(--space-3);
@@ -1683,19 +1671,20 @@ dialog::backdrop {
 }
 
 #target-bpm {
-	box-sizing: border-box;
-	inline-size: 4.5rem;
-	block-size: 24px;
-	padding: 0 var(--space-2);
-	font: inherit;
-	font-size: 0.85em;
+	inline-size: 56px;
+	appearance: textfield;
+}
+
+#target-bpm::-webkit-inner-spin-button,
+#target-bpm::-webkit-outer-spin-button {
+	appearance: none;
+	margin: 0;
 }
 
 #tape-box {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	margin-block-start: var(--space-3);
 	font-size: 0.85em;
 }
 

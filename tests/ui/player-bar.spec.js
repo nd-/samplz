@@ -99,3 +99,45 @@ test("Pitch and Fine are knobs: dragged up or down, turned by the wheel or the a
   await page.mouse.up();
   await expect(page.locator("#fine-value")).toHaveText("+10 ct");
 });
+
+test("the tempo to play at and the volume are knobs too", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 24).click();
+  const bpm = page.getByRole("slider", { name: "BPM" });
+  const box = page.locator("#target-bpm");
+  const off = () => bpm.evaluate((slider) => slider.parentElement.classList.contains("off"));
+  // No tempo asked: each sample's own, the knob's mark greyed.
+  await expect(box).toHaveValue("");
+  expect(await off()).toBe(true);
+  await expect(bpm).toHaveAttribute("aria-valuetext", "Each sample's own tempo");
+
+  // Dragged up 25 px from where it stands, 120: a pixel a BPM.
+  const place = await bpm.boundingBox();
+  await page.mouse.move(place.x + 20, place.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(place.x + 20, place.y - 5, { steps: 3 });
+  await page.mouse.up();
+  await expect(box).toHaveValue("145");
+  expect(await off()).toBe(false);
+  await expect(bpm).toHaveAttribute("aria-valuetext", "145 BPM");
+  expect((await calls(page, "set_playback")).at(-1).tempo).toBeCloseTo(145 / 120, 3);
+
+  // Typed in the box, the knob follows; a double-click on it asks for none.
+  await box.fill("90");
+  await expect(bpm).toHaveValue("90");
+  await bpm.dblclick();
+  await expect(box).toHaveValue("");
+  expect(await off()).toBe(true);
+  expect((await calls(page, "set_playback")).at(-1).tempo).toBe(1);
+
+  // The volume: its value under it, the arrow keys, 80 % on a double-click.
+  const volume = page.getByRole("slider", { name: "Vol" });
+  await expect(page.locator("#volume-value")).toHaveText("80 %");
+  await volume.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#volume-value")).toHaveText("79 %");
+  await expect(volume).toHaveAttribute("aria-valuetext", "79 %");
+  expect((await calls(page, "set_volume")).at(-1).volume).toBeCloseTo(0.79 * 0.79, 5);
+  await volume.dblclick();
+  await expect(page.locator("#volume-value")).toHaveText("80 %");
+});

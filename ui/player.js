@@ -729,6 +729,8 @@ function applyVolume() {
   const position = volumeSlider.value / 100;
   invoke("set_volume", { volume: position * position });
   store("volume", volumeSlider.value);
+  document.getElementById("volume-value").textContent = `${volumeSlider.value} %`;
+  volumeSlider.setAttribute("aria-valuetext", `${volumeSlider.value} %`);
 }
 
 const savedVolume = stored("volume");
@@ -801,6 +803,7 @@ function applyPlayback() {
   // What a screen reader says of each knob, and where its mark points.
   pitchSlider.setAttribute("aria-valuetext", `${signed(Number(pitchSlider.value))} semitones`);
   fineSlider.setAttribute("aria-valuetext", `${signed(Number(fineSlider.value))} cents`);
+  showTargetTempo();
   for (const turn of knobTurns) turn();
   pitchValue.classList.toggle("shifted", pitchSlider.value !== "0");
   fineValue.classList.toggle("shifted", fineSlider.value !== "0");
@@ -827,9 +830,12 @@ function makeKnob(slider, pixelsPerStep) {
   slider.replaceWith(knob);
   knob.append(dial, slider);
   const [least, most] = [Number(slider.min), Number(slider.max)];
-  knobTurns.push(() => {
+  const turn = () => {
     knob.style.setProperty("--turn", `${-135 + (270 * (Number(slider.value) - least)) / (most - least)}deg`);
-  });
+  };
+  knobTurns.push(turn);
+  slider.addEventListener("input", turn);
+  turn();
   const set = (value) => {
     const next = Math.min(most, Math.max(least, value));
     if (next === Number(slider.value)) return;
@@ -864,6 +870,34 @@ function makeKnob(slider, pixelsPerStep) {
 }
 makeKnob(pitchSlider, 3);
 makeKnob(fineSlider, 2);
+makeKnob(volumeSlider, 2);
+volumeSlider.addEventListener("dblclick", () => {
+  volumeSlider.value = 80;
+  volumeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+// The tempo to play at: a knob too, with the box under it as its value,
+// which can still be typed in. Empty (the box emptied, or a double-click on
+// the knob), each sample plays at its own tempo: the knob's mark is greyed,
+// and the next turn starts from where it stands.
+const bpmKnob = document.getElementById("bpm-knob");
+makeKnob(bpmKnob, 1);
+bpmKnob.addEventListener("input", () => {
+  targetBox.value = bpmKnob.value;
+  applyPlayback();
+});
+bpmKnob.addEventListener("dblclick", () => {
+  targetBox.value = "";
+  applyPlayback();
+});
+
+function showTargetTempo() {
+  const tempo = Number(targetBox.value);
+  const set = targetBox.value !== "" && tempo >= Number(bpmKnob.min) && tempo <= Number(bpmKnob.max);
+  if (set) bpmKnob.value = tempo;
+  bpmKnob.parentElement.classList.toggle("off", !set);
+  bpmKnob.setAttribute("aria-valuetext", set ? `${tempo} BPM` : "Each sample's own tempo");
+}
 
 for (const slider of [pitchSlider, fineSlider]) {
   slider.addEventListener("input", applyPlayback);

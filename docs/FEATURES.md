@@ -1,67 +1,124 @@
-# samplr features
+# samplr -sample manager
 
-What samplr does, feature by feature, written for users. This is the source for the website and the user documentation: each section can become a page or a block. The app is still a work in progress, so a feature that is not finished or not tried everywhere says so.
+What samplr does, feature by feature, written for users. This is the source for the website and
+the user documentation: each section can become a page or a block. The app is still a work in
+progress, so a feature that is not finished or not tried everywhere says so.
 
-samplr is a desktop sample manager for Linux and macOS. It finds a sound again, plays it at once and drags it into your DAW, without ever moving your files unless you ask.
+samplr is a desktop sample manager for Linux and macOS. It finds a sound again, plays it at
+once and drags it into your DAW, without ever moving your files unless you ask.
 
 ## At a glance
 
-- **Your folders, as they are.** samplr indexes your sample folders and follows them live. Files stay where they are, so your DAW projects keep finding them.
-- **Worked out from your samples.** Tempo, key, loop or one-shot, the kind of sound, the length in bars and the loudness are read from names, file headers and the sound itself.
-- **One search box.** Words, tags and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or `type:kick`.
-- **Heard right away.** The arrow keys browse and play. Pitch and tempo can be changed separately, so you hear a loop in your track's key and tempo.
-- **One sound leads to another.** Similar lists the samples that sound most like the one you are listening to.
-- **Sorted your way.** Tags, favorites, collections and colours, kept in samplr's database and never written into your audio files.
-- **Made for your DAW.** Drag samples or parts of them into it, and rename, move, convert, export or trash files from samplr.
-- **A command line too.** Scanning, searching, tagging and Similar are also `samplr` commands, with JSON output for scripts.
+- **Your folders, as they are.** samplr indexes your sample folders and follows them live.
+  Files stay where they are, so your DAW projects keep finding them.
+- **Worked out from your samples.** Tempo, key, loop or one-shot, the kind of sound, the length
+  in bars and the loudness are read from names, file headers and the sound itself.
+- **One search box.** Words, tags and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or
+  `type:kick`.
+- **Heard right away.** The arrow keys browse and play. Pitch and tempo can be changed
+  separately, so you hear a loop in your track's key and tempo.
+- **One sound leads to another.** Similar lists the samples that sound most like the one you
+  are listening to.
+- **Sorted your way.** Tags, favorites, collections and colours, kept in samplr's database and
+  never written into your audio files.
+- **Made for your DAW.** Drag samples or parts of them into it, and rename, move, convert,
+  export or trash files from samplr.
+- **A command line too.** Scanning, searching, tagging and Similar are also `samplr` commands,
+  with JSON output for scripts.
+
+## The window, part by part
+
+![The samplr window, each part numbered from 1 to 16](images/interface.png)
+
+1. **Search box:** words, `#tags` and filters such as `bpm:120`. See *Searching*.
+2. **Library:** All samples, Favorites, Untagged and Duplicates, each with its count.
+3. **Collections:** samples gathered by hand. Rows of the list can be dropped on one.
+4. **Folders:** the scanned folders as a tree. A click on one lists its samples.
+5. **Type:** the kinds of sound the library holds. The "…" button opens every type.
+6. **Tags:** every tag with its count. A click searches for it.
+7. **The bar above the list:** the view open, how many samples it lists, and the filters in
+   use, as chips.
+8. **Column headers:** click one to sort, drag its edge to resize it, right-click to show or
+   hide columns.
+9. **A row:** its play button, its small waveform, its name and its values. The selected row
+   is lit.
+10. **The inspector:** the selected sample's name, key, tempo, length and format, then
+    Favorite and Play, its tags, its collections and its details.
+11. **Transport:** previous, play or pause, next, and under them the LOOP and AUTO switches.
+12. **The waveform:** the time ruler above it, a dashed line before each attack, and the
+    playhead. See *Regions*.
+13. **Pitch, Fine and BPM** knobs, and Tape. See *Pitch and tempo*.
+14. **Volume** knob.
+15. **Folders…** and **Settings…**.
+16. **Status line:** how many samples are listed, the sound playing, and the progress of the
+    background measurements.
 
 ## Platforms and formats
 
 - **Systems:** Linux and macOS. Windows is planned, but has never been built or tested.
-- **Audio formats:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, and CAF (Apple Loops) when they hold PCM audio.
-- **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a one-second loop really lasts one second.
+- **Audio formats:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, and CAF (Apple Loops)
+  when they hold PCM audio.
+- **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
+  one-second loop really lasts one second.
 - **Unreadable files** are counted and skipped, and never stop a scan.
-- **Installation:** there is no installer yet. samplr is built from its code; a `.dmg` for the Mac and an AppImage or `.deb` for Linux are planned.
+- **Installation:** there is no installer yet. samplr is built from its code; a `.dmg` for the
+  Mac and an AppImage or `.deb` for Linux are planned.
 
 ## Your library
 
 ### Adding folders
 
-- **Folders… › Add a folder** opens the system's folder chooser. You can also drop a folder from your file manager anywhere on the window.
-- A progress bar shows how far the scan has gone. Files added or renamed during a long scan are not missed.
-- **Sample folders of other apps.** At first launch, samplr offers the folders where these apps keep their sounds, when it finds them on your computer, each with a box to tick:
-  - Splice;
-  - Ableton Live (its User Library, packs and browser folders, wherever they were moved);
-  - FL Studio;
-  - Logic Pro, GarageBand and Apple Loops;
-  - Native Instruments;
-  - Akai MPC;
-  - Loopcloud.
+- **Folders… › Add a folder** opens the system's folder chooser. You can also drop a folder
+  from your file manager anywhere on the window.
+- A progress bar shows how far the scan has gone. Files added or renamed during a long scan are
+  not missed.
+- **Sample folders of other apps.** At first launch, samplr offers the folders where these apps
+  keep their sounds, when it finds them on your computer, each with a box to tick:
+    - Splice;
+    - Ableton Live (its User Library, packs and browser folders, wherever they were moved);
+    - FL Studio;
+    - Logic Pro, GarageBand and Apple Loops;
+    - Native Instruments;
+    - Akai MPC;
+    - Loopcloud.
 
-  The folders you leave unticked are not offered again. **Folders… › Detect sample folders** offers them all again later. These locations come from each vendor's documentation and have not all been checked on a real installation yet.
-- **Not covered:** Splice keeps the tempo, key and tags of its samples inside its own app, so samplr cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.
+  The folders you leave unticked are not offered again. **Folders… › Detect sample folders**
+  offers them all again later. These locations come from each vendor's documentation and have
+  not all been checked on a real installation yet.
+- **Not covered:** Splice keeps the tempo, key and tags of its samples inside its own app, so
+  samplr cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.
 
 ### Following your folders live
 
-- While samplr is open, the scanned folders are followed: samples added, deleted, renamed or moved show up at once.
-- **A rename or a move keeps the sample's tags, collections and favorite**, for a file or a whole folder.
+- While samplr is open, the scanned folders are followed: samples added, deleted, renamed or
+  moved show up at once.
+- **A rename or a move keeps the sample's tags, collections and favorite**, for a file or a
+  whole folder.
 - **Changes made while samplr was closed** are caught up with at the next launch.
-- **An unplugged disk loses nothing.** When a scanned folder disappears, its samples and their tags stay in the library until it comes back.
-- **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's trash or the `._*` files macOS leaves on shared drives.
+- **An unplugged disk loses nothing.** When a scanned folder disappears, its samples and their
+  tags stay in the library until it comes back.
+- **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's
+  trash or the `._*` files macOS leaves on shared drives.
 
 ### The Folders window
 
-- As wide as the window allows, so that long paths can be read. It lists the scanned folders, each with its number of samples, and "(not found)" when a folder is missing from the disk.
-- **Switch a folder off** with its box: its samples leave every list and search, but the folder is still followed. Tick it again and they are back at once, with nothing scanned again.
-- **Remove a folder:** its samples leave the library but keep their tags, which come back if the folder is scanned again. The audio files are never touched.
+- As wide as the window allows, so that long paths can be read. It lists the scanned folders,
+  each with its number of samples, and "(not found)" when a folder is missing from the disk.
+- **Switch a folder off** with its box: its samples leave every list and search, but the folder
+  is still followed. Tick it again and they are back at once, with nothing scanned again.
+- **Remove a folder:** its samples leave the library but keep their tags, which come back if
+  the folder is scanned again. The audio files are never touched.
 
 ### Measured in the background
 
-samplr measures every sample once, in the background, and keeps the result. The status line shows the progress ("Measuring the sounds"). Changing a file measures it again. The measurements are:
+samplr measures every sample once, in the background, and keeps the result. The status line
+shows the progress ("Measuring the sounds"). Changing a file measures it again. The
+measurements are:
 
 - **its waveform;**
 - **its loudness:** integrated LUFS (EBU R128, the broadcast standard), sample peak and RMS;
-- **its crest factor**, the gap between peak and RMS: high for a sparse, punchy sound, low for a dense or compressed one;
+- **its crest factor**, the gap between peak and RMS: high for a sparse, punchy sound, low for
+  a dense or compressed one;
 - **its attacks**, which cut the waveform into regions (see *Regions*);
 - **a tempo detected from the sound,** for loops (see *Tempo*);
 - **a fingerprint of its timbre**, used by Similar.
@@ -70,316 +127,454 @@ On a release build, this takes about 5 ms per sample.
 
 ## What samplr works out
 
-Each value below is worked out automatically, and each can be set by hand. A value set by hand always wins; a value that was guessed is shown greyed or with "≈". Nothing is written into your audio files.
+Each value below is worked out automatically, and each can be set by hand. A value set by hand
+always wins; a value that was guessed is shown greyed or with "≈". Nothing is written into your
+audio files.
 
 ### Tempo
 
 samplr takes the tempo from the first of these sources that gives one:
 
-1. **The file name**, in the conventions sample packs use: "Djembe 100BPM D#m", "YCE_120_Gm_Horns".
+1. **The file name**, in the conventions sample packs use: "Djembe 100BPM D#m",
+   "YCE_120_Gm_Horns".
 2. **The WAV file's ACID chunk:** its length in beats, divided by the duration.
 3. **The loop's length**, when it gives a whole tempo between 70 and 180 BPM ("≈ 120").
-4. **The sound itself**, as a last resort, for loops only. On a test library of 1,672 loops whose name gave the tempo, this was right about 6 times in 10. Most of the misses were half or double the tempo.
+4. **The sound itself**, as a last resort, for loops only. On a test library of 1,672 loops
+   whose name gave the tempo, this was right about 6 times in 10. Most of the misses were half
+   or double the tempo.
 
 Other ways to set it:
 
-- **By hand:** double-click a BPM cell and type the tempo. Empty or `-` means no tempo, to silence a wrong guess.
-- **Detect BPM…** in the row menu picks one method (name, file, length or sound) and shows what each one gives for the sample.
+- **By hand:** double-click a BPM cell and type the tempo. Empty or `-` means no tempo, to
+  silence a wrong guess.
+- **Detect BPM…** in the row menu picks one method (name, file, length or sound) and shows what
+  each one gives for the sample.
 - **Automatic** goes back to the guess.
 
 ### Key
 
-- From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so "Kick_A" is not in A), else from the ACID chunk's root note.
+- From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so
+  "Kick_A" is not in A), else from the ACID chunk's root note.
 - Double-click a Key cell to set it, in any spelling: it is shown in sharps.
-- **Camelot notation** (Settings › Display › Keys): keys are shown as on the Camelot wheel DJs use, "8A" for A minor, "8B" for C major. Two keys mix well when their numbers are the same or next to each other, and sorting by Key puts them in that order. A Camelot key can be typed in a Key cell or searched (`key:8A`) whatever the setting.
+- **Camelot notation** (Settings › Display › Keys): keys are shown as on the Camelot wheel DJs
+  use, "8A" for A minor, "8B" for C major. Two keys mix well when their numbers are the same or
+  next to each other, and sorting by Key puts them in that order. A Camelot key can be typed in
+  a Key cell or searched (`key:8A`) whatever the setting.
 
 ### Bars
 
-A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5 bars" means the length is not a whole number of bars, for instance because of a reverb tail. It is shown in the inspector, the playback bar and the Length cell's tooltip.
+A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5
+bars" means the length is not a whole number of bars, for instance because of a reverb tail. It
+is shown in the inspector, the playback bar and the Length cell's tooltip.
 
 ### Loop or one-shot
 
-- Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop", "loops"; "one shot", "hit", "fx", "fill"…
+- Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop",
+  "loops"; "one shot", "hit", "fx", "fill"…
 - Else a sample with a known tempo is guessed to be a loop.
 - Double-click the Loop cell to switch it.
 
 ### Kind of sound
 
-- Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop". There are 12 families and about 130 subtypes, after LANDR's and Splice's categories.
-- Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and `HITS/Kick/MP2_Drums_1.wav` is a kick.
+![The type picker: a search box, the families on the left, the subtypes of the one pointed at
+on the right](images/type-picker.png)
+
+- Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop".
+  There are 12 families and about 130 subtypes, after LANDR's and Splice's categories.
+- Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and
+  `HITS/Kick/MP2_Drums_1.wav` is a kick.
 - Double-click the Type cell to open the **type picker**:
-  - type to search;
-  - your five last types are listed first;
-  - the families sit on the left, the subtypes on the right;
-  - it works with the keyboard.
+    - type to search;
+    - your five last types are listed first;
+    - the families sit on the left, the subtypes on the right;
+    - it works with the keyboard.
 
 ### From inside the file
 
-The inspector's Details list what the file says about itself: the title, the album (often the pack's name), the artist, the genre, the comment, the copyright and the software. It reads the `LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
+The inspector's Details list what the file says about itself: the title, the album (often the
+pack's name), the artist, the genre, the comment, the copyright and the software. It reads the
+`LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
 
 ### Duplicates
 
-- samplr finds the samples that are **the same sound** under another name or in another folder: a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under two names.
-- **Duplicates**, in the left column, lists them with their count. The samples of one sound are listed together, a line between two sounds.
-- Sounds are compared on their waveform and their length, not on the file's bytes, so two files that differ only by their metadata are still found. A copy converted to a lossy format (MP3, OGG) is another sound.
-- samplr only shows them. Nothing is deleted for you: trash the copies you do not want from the row menu.
+- samplr finds the samples that are **the same sound** under another name or in another folder:
+  a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under
+  two names.
+- **Duplicates**, in the left column, lists them with their count. The samples of one sound are
+  listed together, a line between two sounds.
+- Sounds are compared on their waveform and their length, not on the file's bytes, so two files
+  that differ only by their metadata are still found. A copy converted to a lossy format (MP3,
+  OGG) is another sound.
+- samplr only shows them. Nothing is deleted for you: trash the copies you do not want from the
+  row menu.
 - A sample counts once it has been measured by the background pass.
 
 ## Searching
 
+![The search box with "#" typed: the tags are listed under it, the first one
+active](images/search-tags.png)
+
 - **One search box** at the top. Press `/` to reach it from anywhere.
-- **Every word must match,** in the file's path or in one of its tags. Case and accents are ignored.
+- **Every word must match,** in the file's path or in one of its tags. Case and accents are
+  ignored.
 - **Filters**, which combine with each other and with words:
 
-| Filter | Finds |
-|---|---|
-| `#kick` | samples tagged exactly "kick"; type `#` and your tags are listed under the box: **← →** choose one, **Tab**, **Enter** or a click writes it, **Esc** closes the list |
-| `bpm:120` | a tempo of 120 |
-| `bpm:118-124` | a tempo between 118 and 124 |
-| `key:Am` | the key of A minor, in any spelling (`key:bbm`) or in Camelot (`key:8A`) |
-| `loop:yes`, `loop:no` | loops, or one-shots |
-| `dup:yes`, `dup:no` | samples that are the same sound as another one, or not |
-| `type:drums` | a family |
-| `type:kick` | a subtype, in any family |
-| `type:guitar/electric` | a subtype of one family |
+| Filter                 | Finds                                                                                                                                                                |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `#kick`                | samples tagged exactly "kick"; type `#` and your tags are listed under the box: **← →** choose one, **Tab**, **Enter** or a click writes it, **Esc** closes the list |
+| `bpm:120`              | a tempo of 120                                                                                                                                                       |
+| `bpm:118-124`          | a tempo between 118 and 124                                                                                                                                          |
+| `key:Am`               | the key of A minor, in any spelling (`key:bbm`) or in Camelot (`key:8A`)                                                                                             |
+| `loop:yes`, `loop:no`  | loops, or one-shots                                                                                                                                                  |
+| `dup:yes`, `dup:no`    | samples that are the same sound as another one, or not                                                                                                               |
+| `type:drums`           | a family                                                                                                                                                             |
+| `type:kick`            | a subtype, in any family                                                                                                                                             |
+| `type:guitar/electric` | a subtype of one family                                                                                                                                              |
 
 - **Left column:**
-  - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
-  - your **collections**;
-  - your **folders**, as a tree: the scanned folders and the folders below them, each with its count. Click a folder to list its samples and those of the folders below; the search box, the filters and Similar then work within it. Unfold a folder with its arrow, or with the keys: ↑ ↓ move, → unfolds, ← folds, Enter opens. A right-click shows it in the file manager or exports its samples;
-  - the **types** your library holds, each with its colour and count: a click filters, a second click clears;
-  - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so tags combine.
-- **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates) and counts the samples listed. What narrows the list shows there as chips: the open collection or folder, and each word of the search. A chip's × takes it out, and **Clear** takes them all out.
-- **Sorting:** click any column header, and click again to reverse. The order is natural, so "kick 2" comes before "kick 10". Missing values always go last.
+    - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
+    - your **collections**;
+    - your **folders**, as a tree: the scanned folders and the folders below them, each with
+      its count. Click a folder to list its samples and those of the folders below; the search
+      box, the filters and Similar then work within it. Unfold a folder with its arrow, or with
+      the keys: ↑ ↓ move, → unfolds, ← folds, Enter opens. A right-click shows it in the file
+      manager or exports its samples;
+    - the **types** your library holds, each with its colour and count: a click filters, a
+      second click clears;
+    - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so
+      tags combine.
+- **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates)
+  and counts the samples listed. What narrows the list shows there as chips: the open
+  collection or folder, and each word of the search. A chip's × takes it out, and **Clear**
+  takes them all out.
+- **Sorting:** click any column header, and click again to reverse. The order is natural, so
+  "kick 2" comes before "kick 10". Missing values always go last.
 
 ## Listening
 
-samplr plays the sound itself rather than through the web view, so every format it reads plays, and short sounds are never cut.
+samplr plays the sound itself rather than through the web view, so every format it reads plays,
+and short sounds are never cut.
 
 ### Browsing
 
 - **↑ and ↓** move through the list and play each sample.
-- **Space** or the round play button plays and pauses, wherever the focus is: the regions you chose on the waveform, or the whole sample when none is chosen. **Esc** stops, selects nothing and forgets the regions chosen.
-- **Autoplay** (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so you can tag or drag in silence.
-- **Loop** (the LOOP switch, or L) loops every sample played. Switching it never restarts the sound playing.
+- **Space** or the round play button plays and pauses, wherever the focus is: the regions you
+  chose on the waveform, or the whole sample when none is chosen. **Esc** stops, selects
+  nothing and forgets the regions chosen.
+- **Autoplay** (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so
+  you can tag or drag in silence.
+- **Loop** (the LOOP switch, or L) loops every sample played. Switching it never restarts the
+  sound playing.
 - **Previous and next** buttons sit around the play button.
 - **Volume** knob. Its travel is tuned to sound even; a double-click brings it back to 80 %.
-- **Each row has its own play button**, which plays or stops that sample without changing the selection.
+- **Each row has its own play button**, which plays or stops that sample without changing the
+  selection.
 
 ### The playback bar
 
 - **The selected sample's details:** its name, tempo, key, loop, length and loudness.
-- **Its waveform**, in grey, with the part already played lit in the accent colour, and a playhead.
+- **Its waveform**, in grey, with the part already played lit in the accent colour, and a
+  playhead.
 - **The time played** and the total length under the waveform, and a **time ruler** above it.
-- **Make the bar taller** by dragging its top edge: the waveform grows with it. A double-click on that edge gives the bar its own height back.
-- **Zoom:** the mouse wheel over the waveform zooms on the time under the pointer. Sideways scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the ruler shows the whole sample again.
+- **Make the bar taller** by dragging its top edge: the waveform grows with it. A double-click
+  on that edge gives the bar its own height back.
+- **Zoom:** the mouse wheel over the waveform zooms on the time under the pointer. Sideways
+  scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the
+  ruler shows the whole sample again.
 
 ### Regions
 
-samplr cuts each sound into **regions** at its attacks: each drum hit of a loop, each stab of a phrase. A dashed line marks the start of each region.
+![The playback bar: two regions chosen on the waveform, lit, the part already played in the
+accent colour](images/regions.png)
+
+samplr cuts each sound into **regions** at its attacks: each drum hit of a loop, each stab of a
+phrase. A dashed line marks the start of each region.
 
 - **Click a region** to play it alone, once.
-- **Drag along the waveform** to choose several regions: they play from the first one's start to the last one's end, and loop when Loop is on.
+- **Drag along the waveform** to choose several regions: they play from the first one's start
+  to the last one's end, and loop when Loop is on.
 - **Shift+click** extends the choice from the first region chosen.
 - **← and →** play the region before or after.
-- **Enter**, **Space** or the play button plays the chosen regions again. **Esc** forgets them: the whole sample plays again. The play button of a row always plays the whole sample.
-- **Drag the chosen regions out of the waveform**, upwards or downwards, into your DAW or file manager. Dragging along the waveform chooses other regions instead. They arrive as a WAV file of their own, cut to the sample.
+- **Enter**, **Space** or the play button plays the chosen regions again. **Esc** forgets them:
+  the whole sample plays again. The play button of a row always plays the whole sample.
+- **Drag the chosen regions out of the waveform**, upwards or downwards, into your DAW or file
+  manager. Dragging along the waveform chooses other regions instead. They arrive as a WAV file
+  of their own, cut to the sample.
 
-Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions into a file needs ffmpeg.
+Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions
+into a file needs ffmpeg.
 
 ### Pitch and tempo
 
-- **Pitch** in semitones (±24) and **Fine** in cents (±50), each a knob, its name above it and its value in a box below: drag it up or down, turn it with the mouse wheel, or use the arrow keys once it has the focus. Double-click it to reset it.
-- **BPM:** a target tempo, set with a knob or typed in the box under it. Every sample whose tempo is known plays at it. Double-click the knob, or empty the box, to play each sample at its own tempo.
-- **Pitch and tempo change one without the other**, through Signalsmith Stretch, and a change is heard at once.
+- **Pitch** in semitones (±24) and **Fine** in cents (±50), each a knob, its name above it and
+  its value in a box below: drag it up or down, turn it with the mouse wheel, or use the arrow
+  keys once it has the focus. Double-click it to reset it.
+- **BPM:** a target tempo, set with a knob or typed in the box under it. Every sample whose
+  tempo is known plays at it. Double-click the knob, or empty the box, to play each sample at
+  its own tempo.
+- **Pitch and tempo change one without the other**, through Signalsmith Stretch, and a change
+  is heard at once.
 - **Tape** links them instead, like a tape or a turntable: faster is higher.
-- **The playback bar shows what you hear**, with the file's own values in brackets: "100 BPM (120) · Bm (Am)".
-- **Only Tape is remembered between launches**, so the next session never starts out of tune or out of tempo.
+- **The playback bar shows what you hear**, with the file's own values in brackets: "100 BPM
+  (120) · Bm (Am)".
+- **Only Tape is remembered between launches**, so the next session never starts out of tune or
+  out of tempo.
 
 ## Similar: sounds like this one
 
-- **S** on a sample lists the whole library, the sounds most like it first. Each sample has a Match percentage, and its exact distance in the tooltip.
-- **Compared on timbre:** the tone colour (MFCC), brightness, noisiness, attack and length. No AI model or GPU is needed: a library of 3,000 samples ranks in a fraction of a second.
-- **Compare by…:** while Similar is on, this button opens four sliders, Timbre, Brightness, Attack and Length, from 0 to 200 %. Raise what matters to you, or set one to 0 to leave it out: with Length at 0, a loop can be found that sounds like a one-shot. The list is ranked again as you move them, and they are remembered. At 100 % everywhere, the timbre counts for most of the comparison. Not available on the command line yet.
-- **Shift+S adds a reference.** The list then shows the sounds like all the references at once, for instance a kick both punchy and dark.
-- **The references are shown before the search box,** joined by "+". Each one has its ×. A click on one drops the references added after it. **R** plays the references in turn.
-- **The search box, Favorites and the open collection or folder** filter the neighbours: for instance, the snares that sound like this one, in this collection.
-- **Dropping the last reference** gives you your list back as it was: search, sort and position.
+![Similar: the reference at the top of the list, the Match column, and the Compare by… window
+with its four sliders](images/similar.png)
+
+- **S** on a sample lists the whole library, the sounds most like it first. Each sample has a
+  Match percentage, and its exact distance in the tooltip.
+- **Compared on timbre:** the tone colour (MFCC), brightness, noisiness, attack and length. No
+  AI model or GPU is needed: a library of 3,000 samples ranks in a fraction of a second.
+- **Compare by…:** while Similar is on, this button opens four sliders, Timbre, Brightness,
+  Attack and Length, from 0 to 200 %. Raise what matters to you, or set one to 0 to leave it
+  out: with Length at 0, a loop can be found that sounds like a one-shot. The list is ranked
+  again as you move them, and they are remembered. At 100 % everywhere, the timbre counts for
+  most of the comparison. Not available on the command line yet.
+- **Shift+S adds a reference.** The list then shows the sounds like all the references at once,
+  for instance a kick both punchy and dark.
+- **The references are shown before the search box,** joined by "+". Each one has its ×. A
+  click on one drops the references added after it. **R** plays the references in turn.
+- **The search box, Favorites and the open collection or folder** filter the neighbours: for
+  instance, the snares that sound like this one, in this collection.
+- **Dropping the last reference** gives you your list back as it was: search, sort and
+  position.
 - **Samples not yet measured** by the background pass are counted in the status line.
 
 ## Organising
 
 ### Selection
 
-- **Click** selects one sample. **Ctrl+click** (⌘+click on Mac) adds or removes one. **Shift+click** or **Shift+↑ ↓** selects a range. **Ctrl+A** selects the whole list.
-- **Every action applies to the whole selection:** tags, favorites, collections, tempo, key, loop, type, and the file actions.
+![The inspector with four samples selected: Batch edit, a tag carried by some of them only
+shown dashed](images/inspector.png)
+
+- **Click** selects one sample. **Ctrl+click** (⌘+click on Mac) adds or removes one.
+  **Shift+click** or **Shift+↑ ↓** selects a range. **Ctrl+A** selects the whole list.
+- **Every action applies to the whole selection:** tags, favorites, collections, tempo, key,
+  loop, type, and the file actions.
 
 ### Tags
 
 - **Tagging** happens in the inspector on the right. **Ctrl+T** goes to the tag box:
-  - type one or more tags, separated by spaces;
-  - **Enter** adds them;
-  - **Backspace** in the empty box removes the last tag.
-- **Suggestions:** up to 8 of your tags, the most used first, filtered by what you type. A click adds one, and **Tab** completes the word you are typing with the first one.
-- **Several samples selected:** a tag that only some of them carry is dashed, with how many carry it ("2/4"). Its × removes it from them all.
+    - type one or more tags, separated by spaces;
+    - **Enter** adds them;
+    - **Backspace** in the empty box removes the last tag.
+- **Suggestions:** up to 8 of your tags, the most used first, filtered by what you type. A
+  click adds one, and **Tab** completes the word you are typing with the first one.
+- **Several samples selected:** a tag that only some of them carry is dashed, with how many
+  carry it ("2/4"). Its × removes it from them all.
 - **Tags are lowercase, without spaces.** A tag no sample carries any more disappears.
 
 ### Favorites
 
-- Click the ☆ of a row, or press **F** or **Ctrl+D** for the selection. If the whole selection is already favorite, it no longer is; otherwise it all becomes favorite.
+- Click the ☆ of a row, or press **F** or **Ctrl+D** for the selection. If the whole selection
+  is already favorite, it no longer is; otherwise it all becomes favorite.
 - **Favorites** in the left column shows them only.
 
 ### Collections
 
-- **Collections** are samples gathered by hand, for a project or a mood. A sample can be in any number of them. They are not saved searches.
+- **Collections** are samples gathered by hand, for a project or a mood. A sample can be in any
+  number of them. They are not saved searches.
 - **Create one** with the "+" of the Collections section.
 - **Add samples** by:
-  - the row menu;
-  - the boxes in the inspector;
-  - dragging rows onto a collection;
-  - dropping files from your file manager.
+    - the row menu;
+    - the boxes in the inspector;
+    - dragging rows onto a collection;
+    - dropping files from your file manager.
 
   A toast confirms "Added 3 samples to keepers".
-- **Take samples out** with the row's ×, Del, or the inspector's box. The samples stay in the library.
+- **Take samples out** with the row's ×, Del, or the inspector's box. The samples stay in the
+  library.
 - **Open a collection:** the search box then searches inside it.
 - The **Collections column** of the list shows each sample's collections.
 
 ### Colours
 
-- **A palette of colours,** editable in Settings: add, rename, change, delete. A new colour gets a name after its hue ("Dark teal").
-- **Right-click a tag or a collection** to give it a colour. Tags show as coloured chips, collections with a coloured dot.
+- **A palette of colours,** editable in Settings: add, rename, change, delete. A new colour
+  gets a name after its hue ("Dark teal").
+- **Right-click a tag or a collection** to give it a colour. Tags show as coloured chips,
+  collections with a coloured dot.
 
 ## Working with files
 
 samplr never moves, renames or deletes a file unless you ask for it.
 
-- **Drag into your DAW** or a file manager: the selection is offered as copies, never moved. Dragging a single row that is not selected drags that row alone.
-- **Rename** a file, from the inspector's name box or the row menu. The extension is kept, and so are the tags.
-- **Move to a folder** inside your scanned folders. Tags, collections and favorite follow, even across disks.
-- **Move to the trash**, always confirmed. The file goes to the system's trash and can be put back, but its tags and collections are lost.
+- **Drag into your DAW** or a file manager: the selection is offered as copies, never moved.
+  Dragging a single row that is not selected drags that row alone.
+- **Rename** a file, from the inspector's name box or the row menu. The extension is kept, and
+  so are the tags.
+- **Move to a folder** inside your scanned folders. Tags, collections and favorite follow, even
+  across disks.
+- **Move to the trash**, always confirmed. The file goes to the system's trash and can be put
+  back, but its tags and collections are lost.
 - **Show in Finder** or in the file manager.
 - **Copy path:** the selection's file paths go to the clipboard, one per line.
 - **Export** a collection, a tag or the selection to a folder:
-  - files are copied, flat, and the originals stay where they are;
-  - nothing is overwritten: a different file with the same name gets a number, an identical one is left;
-  - exporting again copies nothing twice.
+    - files are copied, flat, and the originals stay where they are;
+    - nothing is overwritten: a different file with the same name gets a number, an identical
+      one is left;
+    - exporting again copies nothing twice.
 - **Convert** to WAV, AIFF, FLAC, MP3 or OGG:
-  - with the bit depth, bit rate or quality, and an optional mixdown to mono;
-  - the copy is written next to the original, which is kept;
-  - the copy keeps the original's tags and collections.
+    - with the bit depth, bit rate or quality, and an optional mixdown to mono;
+    - the copy is written next to the original, which is kept;
+    - the copy keeps the original's tags and collections.
 
   Needs ffmpeg installed.
 
 ## The interface
 
-- **Three columns:** library, collections, folders and filters on the left, the sample list in the middle, the inspector on the right. The playback bar is at the bottom.
-- **The list:**
-  - each row has a play button, a small waveform with the part played lit, the name, and the values in a monospaced face;
-  - rows are **compact or comfortable** (Settings);
-  - only the rows on screen are drawn, so a long list stays fast: a search over 3,000 samples shows in a few milliseconds.
-- **Columns:**
-  - Play, Waveform and Name;
-  - Length, BPM, Key, Loop and Type;
-  - LUFS, RMS and Crest;
-  - Channels, Codec, sample Rate, Bits and Size;
-  - Added, the day the sample joined the library: sort by it to find the last packs you added;
-  - Collections, Tags and Folder;
-  - Favorite.
+![The left column: Library, Collections, Folders, Type and Tags](images/left-column.png)
 
-  At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Tags and Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a column, and double-click the edge to fit the column to its content.
+![Settings, the Display tab: theme, accent, rows, keys and scale](images/settings.png)
+
+- **Three columns:** library, collections, folders and filters on the left, the sample list in
+  the middle, the inspector on the right. The playback bar is at the bottom.
+- **The list:**
+    - each row has a play button, a small waveform with the part played lit, the name, and the
+      values in a monospaced face;
+    - rows are **compact or comfortable** (Settings);
+    - only the rows on screen are drawn, so a long list stays fast: a search over 3,000 samples
+      shows in a few milliseconds.
+- **Columns:**
+    - Play, Waveform and Name;
+    - Length, BPM, Key, Loop and Type;
+    - LUFS, RMS and Crest;
+    - Channels, Codec, sample Rate, Bits and Size;
+    - Added, the day the sample joined the library: sort by it to find the last packs you
+      added;
+    - Collections, Tags and Folder;
+    - Favorite.
+
+  At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Tags and
+  Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a
+  column, and double-click the edge to fit the column to its content.
 - **The inspector:**
-  - one sample: its type, its name (editable, which renames the file), key, tempo, length, format and folder, then the details and the file's own metadata;
-  - several samples: "Batch edit" and how many;
-  - always: Favorite, Play, tags and collections.
+    - one sample: its type, its name (editable, which renames the file), key, tempo, length,
+      format and folder, then the details and the file's own metadata;
+    - several samples: "Batch edit" and how many;
+    - always: Favorite, Play, tags and collections.
 
   Fold it with Ctrl+I. Fold the left column with Ctrl+B, or drag its edge to widen it.
-- **Themes:** light, dark, or System, which follows the computer. Contrast is checked against WCAG.
-- **Scale:** the whole interface from 50 % to 200 % (Settings), for a small or a very dense screen.
-- **Accent colour:** amber by default, or one of seven other colours (Settings). Only the hue changes, so the accent stays readable on both themes.
+- **Themes:** light, dark, or System, which follows the computer. Contrast is checked against
+  WCAG.
+- **Scale:** the whole interface from 50 % to 200 % (Settings), for a small or a very dense
+  screen.
+- **Accent colour:** amber by default, or one of seven other colours (Settings). Only the hue
+  changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
-- **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.
-- **Remembered between launches:** window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.
+- **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
+  Its text can be copied.
+- **Remembered between launches:** window size and position, theme, accent colour, scale, row
+  density, key notation, columns and their widths, panel sizes, the folders unfolded, what
+  Similar compares by, volume, Loop, Autoplay and Tape.
 
 ## Accessibility
 
-samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the keyboard. This is a rule of the project: every new part of the interface is built and tested for it.
+samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the
+keyboard. This is a rule of the project: every new part of the interface is built and tested
+for it.
 
-- **Keyboard:** browsing, playing, searching, tagging, the regions of the waveform, the folders and the windows all have their keys (see *Keyboard shortcuts*). The focus is shown by a line in the accent colour, and Esc closes what was opened.
-- **Screen readers:** the tags listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.
-- **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.
-- **Checked by the tests:** every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.
-- **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or of the header, folder, collection or tag the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key.
-- **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.
-- **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the side panels still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.
+- **Keyboard:** browsing, playing, searching, tagging, the regions of the waveform, the folders
+  and the windows all have their keys (see *Keyboard shortcuts*). The focus is shown by a line
+  in the accent colour, and Esc closes what was opened.
+- **Screen readers:** the tags listed under the search box, the folders tree, the settings'
+  tabs and the windows say what they are and what state they are in.
+- **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never
+  shown by colour alone; the whole interface scales from 50 % to 200 %.
+- **Checked by the tests:** every control has a name, every window takes the focus and gives it
+  back, Tab reaches the controls and shows where it is, and Enter or Space presses the button
+  it is on.
+- **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or
+  of the header, folder, collection or tag the keyboard is on; Enter on a column's header sorts
+  by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo,
+  Shift+F2 its key.
+- **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they
+  get in the way of a screen reader or of dictation.
+- **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open:
+  zooming the waveform and resizing the side panels still need the pointer, a sample's type
+  cannot be set from the keyboard, the waveform has no text alternative, and the layout does
+  not hold at 200 % in a small window. The interface has never been tried with a screen reader.
 
 ## Keyboard shortcuts
 
 On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your system.
 
-| Keys | Action |
-|---|---|
-| ↑ ↓ | Browse the list and play |
-| Space | Play or pause: the chosen regions, or the sample |
-| Enter | Play the chosen regions again, or the sample |
-| ← → | Play the region before or after |
-| Esc | Stop, close a menu, select nothing, forget the chosen regions |
-| L | Loop on or off |
-| F, Ctrl+D | Favorite the selection, or no longer |
-| / | Go to the search box |
-| S | Similar: sounds like the current sample |
-| Shift+S | Similar: add the current sample or the selection to the references |
-| R | Similar: play the references in turn |
-| Ctrl+A | Select the whole list |
-| Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range |
-| Shift+F10 | The menu of the current row, or of what the keyboard is on |
-| F2, Shift+F2 | Edit the current row's tempo, its key |
-| Ctrl+T | Go to the tag box |
-| Tab | Complete the tag being typed, in the tag box or after `#` in the search box |
-| ← →, Enter, Esc | In the tags listed under the search box: choose one, write it, close the list |
-| ↑ ↓, → ←, Enter | In the folders of the left column: move, unfold or fold, open |
-| Ctrl+B | Show or hide the left column |
-| Ctrl+I | Show or hide the inspector |
-| Del | Take the selection out of the open collection |
-| Double-click a cell | Edit the tempo, key, loop or type |
-| Right-click a row | Collections, tempo detection, rename, move, convert, export, trash |
-| Right-click the header | Show or hide columns |
+| Keys                               | Action                                                                        |
+|------------------------------------|-------------------------------------------------------------------------------|
+| ↑ ↓                                | Browse the list and play                                                      |
+| Space                              | Play or pause: the chosen regions, or the sample                              |
+| Enter                              | Play the chosen regions again, or the sample                                  |
+| ← →                                | Play the region before or after                                               |
+| Esc                                | Stop, close a menu, select nothing, forget the chosen regions                 |
+| L                                  | Loop on or off                                                                |
+| F, Ctrl+D                          | Favorite the selection, or no longer                                          |
+| /                                  | Go to the search box                                                          |
+| S                                  | Similar: sounds like the current sample                                       |
+| Shift+S                            | Similar: add the current sample or the selection to the references            |
+| R                                  | Similar: play the references in turn                                          |
+| Ctrl+A                             | Select the whole list                                                         |
+| Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range                                          |
+| Shift+F10                          | The menu of the current row, or of what the keyboard is on                    |
+| F2, Shift+F2                       | Edit the current row's tempo, its key                                         |
+| Ctrl+T                             | Go to the tag box                                                             |
+| Tab                                | Complete the tag being typed, in the tag box or after `#` in the search box   |
+| ← →, Enter, Esc                    | In the tags listed under the search box: choose one, write it, close the list |
+| ↑ ↓, → ←, Enter                    | In the folders of the left column: move, unfold or fold, open                 |
+| Ctrl+B                             | Show or hide the left column                                                  |
+| Ctrl+I                             | Show or hide the inspector                                                    |
+| Del                                | Take the selection out of the open collection                                 |
+| Double-click a cell                | Edit the tempo, key, loop or type                                             |
+| Right-click a row                  | Collections, tempo detection, rename, move, convert, export, trash            |
+| Right-click the header             | Show or hide columns                                                          |
 
 ## Command line
 
-`samplr` works on the same library as the app, in the same database. It is useful for scripts, or to scan a large disk from a terminal.
+`samplr` works on the same library as the app, in the same database. It is useful for scripts,
+or to scan a large disk from a terminal.
 
-| Command | What it does |
-|---|---|
-| `samplr scan <folder>` | Add a folder's samples to the library |
-| `samplr list` | List the samples, with their tags |
-| `samplr search <words> [--fav]` | Search, with the same words and filters as the app |
-| `samplr tag <file> <tag>…`, `untag` | Add or remove tags |
-| `samplr tags` | The tags and how many samples carry each |
-| `samplr fav <file>…`, `unfav` | Mark favorites |
-| `samplr folders` | The scanned folders and their sample counts |
-| `samplr remove-folder <folder>` | Stop following a folder, its samples hidden |
-| `samplr watch` | Catch up, then follow the folders live until Ctrl+C |
-| `samplr waveforms` | Measure every sample not yet measured |
-| `samplr similar <file> [-n 20]` | The samples that sound most like a file |
-| `samplr play <file>` | Play a file |
-| `samplr wave <file>` | Draw its waveform in the terminal |
+| Command                             | What it does                                        |
+|-------------------------------------|-----------------------------------------------------|
+| `samplr scan <folder>`              | Add a folder's samples to the library               |
+| `samplr list`                       | List the samples, with their tags                   |
+| `samplr search <words> [--fav]`     | Search, with the same words and filters as the app  |
+| `samplr tag <file> <tag>…`, `untag` | Add or remove tags                                  |
+| `samplr tags`                       | The tags and how many samples carry each            |
+| `samplr fav <file>…`, `unfav`       | Mark favorites                                      |
+| `samplr folders`                    | The scanned folders and their sample counts         |
+| `samplr remove-folder <folder>`     | Stop following a folder, its samples hidden         |
+| `samplr watch`                      | Catch up, then follow the folders live until Ctrl+C |
+| `samplr waveforms`                  | Measure every sample not yet measured               |
+| `samplr similar <file> [-n 20]`     | The samples that sound most like a file             |
+| `samplr play <file>`                | Play a file                                         |
+| `samplr wave <file>`                | Draw its waveform in the terminal                   |
 
-- **`--json`** on any command gives one JSON document for scripts. `watch` writes one object per change, as it happens.
+- **`--json`** on any command gives one JSON document for scripts. `watch` writes one object
+  per change, as it happens.
 - **Errors** go to stderr, with exit code 1.
 - **Piping** into `head` ends quietly.
 - **`SAMPLR_DB`** points samplr at another database, for experiments.
 
 ## Privacy and data
 
-- **Everything stays on your computer.** There is no account, no network access and no telemetry.
-- **Tags, collections, favorites and the values set by hand** live in a SQLite database: `~/.local/share/samplr/samplr.db` on Linux, `~/Library/Application Support/samplr/samplr.db` on Mac. They are never written into your audio files.
+- **Everything stays on your computer.** There is no account, no network access and no
+  telemetry.
+- **Tags, collections, favorites and the values set by hand** live in a SQLite database:
+  `~/.local/share/samplr/samplr.db` on Linux, `~/Library/Application Support/samplr/samplr.db`
+  on Mac. They are never written into your audio files.
 - **Licence:** samplr is free software, under MIT or Apache-2.0, at your option.
 
 ## Known limitations
 
 - **Windows** has never been built or tested.
-- **Apple Loops in ALAC** and Apple's `.m4r` ringtones cannot be decoded yet. ALAC-encoded CAF files are counted as unreadable.
-- **Case of file names:** on Mac, the library compares file paths case-sensitively, so a rename that only changes upper or lower case may not be followed.
-- **Accented file names on Mac:** some file names on Mac may not be found by an accented search.
-- **Unchecked on Mac:** the folders of other apps that samplr detects have not been checked on real installations, and live folder following has been tested on Linux only.
+- **Apple Loops in ALAC** and Apple's `.m4r` ringtones cannot be decoded yet. ALAC-encoded CAF
+  files are counted as unreadable.
+- **Case of file names:** on Mac, the library compares file paths case-sensitively, so a rename
+  that only changes upper or lower case may not be followed.
+- **Accented file names on Mac:** some file names on Mac may not be found by an accented
+  search.
+- **Unchecked on Mac:** the folders of other apps that samplr detects have not been checked on
+  real installations, and live folder following has been tested on Linux only.
 - **Tempo from the sound** is an estimate: it often lands on half or double the tempo.

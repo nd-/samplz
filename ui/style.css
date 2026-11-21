@@ -1852,7 +1852,8 @@ dialog::backdrop {
    step (`drawRuler`), smaller ticks between them. */
 #wave-ruler {
 	position: absolute;
-	inset: 0 0 auto;
+	inset-block: 0 auto;
+	inset-inline: 0;
 	height: var(--ruler);
 	overflow: hidden;
 	color: var(--muted);
@@ -1915,7 +1916,8 @@ dialog::backdrop {
 #wave,
 #wave-played {
 	position: absolute;
-	inset: var(--ruler) 0 0;
+	inset-block: var(--ruler) 0;
+	inset-inline: 0;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -2287,11 +2289,9 @@ td.play button:hover {
 
 td.play button::before {
 	content: "";
-	/* A triangle drawn with borders, pointing right whatever the writing
-	   direction: a play sign is not mirrored. Hence physical sides. */
-	border-left: 7px solid var(--muted);
-	border-top: 4.5px solid transparent;
-	border-bottom: 4.5px solid transparent;
+	border-inline-start: 7px solid var(--muted);
+	border-block-start: 4.5px solid transparent;
+	border-block-end: 4.5px solid transparent;
 	margin-inline-start: 2px;
 }
 

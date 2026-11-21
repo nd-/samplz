@@ -128,6 +128,26 @@
 	color-scheme: dark;
 }
 
+:root[data-platform="mac"] ::-webkit-scrollbar {
+	inline-size: 12px;
+	block-size: 12px;
+	background: transparent;
+}
+
+:root[data-platform="mac"] ::-webkit-scrollbar-thumb {
+	border: 3px solid transparent;
+	border-radius: 6px;
+	background: var(--muted) padding-box;
+}
+
+:root[data-platform="mac"] ::-webkit-scrollbar-thumb:hover {
+	background: var(--fg) padding-box;
+}
+
+:root[data-platform="mac"] ::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
 :root[data-density="comfortable"] {
 	--row-height: 40px;
 }

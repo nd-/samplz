@@ -82,3 +82,10 @@ test("the row menu shows the file in the Finder", async ({ page }) => {
   await expect(page.locator("#context-menu button", { hasText: "Show in Finder" })).toBeVisible();
   await expect(page.locator("#context-menu button", { hasText: "file manager" })).toHaveCount(0);
 });
+
+// macOS shows scroll bars only while scrolling, by default: the page marks
+// the Mac, under which style.css draws them, always shown. Headless Chromium
+// hides every scroll bar, so only the mark is looked at; WebKit draws them.
+test("the page is marked as on a Mac, for its scroll bars", async ({ page }) => {
+  await expect(page.locator("html")).toHaveAttribute("data-platform", "mac");
+});

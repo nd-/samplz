@@ -465,6 +465,9 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Accent colour:** amber by default, or one of seven other colours (Settings). Only the hue
   changes, so the accent stays readable on both themes.
 - **Fonts:** Geist and Geist Mono, bundled with the app.
+- **Scroll bars:** on a Mac, always shown, in the theme's colours, even when macOS is set to
+  show them only while scrolling; so you can see when the list is wider than the window.
+  Elsewhere, the system's own.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
   Its text can be copied.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row

@@ -217,3 +217,8 @@ test("the playback bar made higher by its handle, its waveform with it, remember
   expect(await height(bar)).toBeCloseTo(own, 0);
   expect(await stored(page, "playerHeight")).toBeNull();
 });
+
+// The scroll bars drawn always shown are the Mac's only (see mac.spec.js).
+test("the page is not marked as on a Mac elsewhere", async ({ page }) => {
+  await expect(page.locator("html")).not.toHaveAttribute("data-platform", /./);
+});

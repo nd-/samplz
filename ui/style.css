@@ -123,8 +123,8 @@
 	/* Errors: the same red in every theme, under white text (contrast 6.5). */
 	--error: #B3261E;
 	/* Buttons: flat, a shade off the background, the accent only when on. */
-	--button: color-mix(in srgb, var(--fg) 8%, var(--bg));
-	--button-hover: color-mix(in srgb, var(--fg) 14%, var(--bg));
+	--button: color-mix(in srgb, var(--fg) 10%, var(--bg));
+	--button-hover: color-mix(in srgb, var(--fg) 17%, var(--bg));
 	/* The app's name in the header, and its logo. */
 	--brand-size: 1.25rem;
 }
@@ -351,8 +351,14 @@ header {
 	gap: var(--space-3);
 }
 
-.toggle .icon {
-	margin-right: var(--space-3);
+.toggle {
+	background-color: var(--button);
+	&:hover {
+		background-color: var(--button-hover);
+	}
+	.icon {
+		margin-right: var(--space-3);
+	}
 }
 
 /* The buttons with a label: flat and compact, rather than the system's
@@ -568,7 +574,7 @@ td.distance.reference {
 	align-items: center;
 	height: 26px;
 	padding: 0 var(--space-6) 0 var(--space-4);
-	border: 1px solid var(--border);
+	border: none;
 	border-radius: 4px;
 	color: var(--muted);
 	font: 11px var(--font-mono);
@@ -588,10 +594,13 @@ td.distance.reference {
 	color: var(--fg);
 }
 
+/* Switched on: in the accent on a tint of it, and in bold, so that on and
+   off are not told apart by colour alone (WCAG 1.4.1). No outline: the
+   icon and the word tell the switch from what is around it. */
 .toggle:has(input:checked) {
 	color: var(--wave);
 	background: color-mix(in srgb, var(--wave) 12%, transparent);
-	border-color: color-mix(in srgb, var(--wave) 40%, transparent);
+	font-weight: 600;
 }
 
 .toggle:has(input:focus-visible) {
@@ -1571,8 +1580,16 @@ dialog::backdrop {
 /* Previous and next around play / pause, drawn in CSS: the glyphs of the
    fonts differ from one system to the other. The button's text (▶ or ⏸)
    stays, for screen readers, hidden by its size. */
-#transport {
+/* Previous, play and next, and under them the Loop and Auto switches. */
+#transport-column {
 	flex: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+#transport {
 	display: flex;
 	align-items: center;
 	gap: var(--space-3);
@@ -1682,7 +1699,6 @@ dialog::backdrop {
 	gap: var(--space-8);
 }
 
-/* Loop and Autoplay on one line, the volume under them. */
 #player-options {
 	display: flex;
 	flex-direction: column;
@@ -1691,34 +1707,45 @@ dialog::backdrop {
 }
 
 /* Pitch in semitones and fine tuning in cents, one above the other. */
+/* Pitch, Fine and the tempo: three columns, each with its name above and
+   its value below (after a hardware-like knob: the name, the dial, its two
+   ends, the value in a box). */
 #pitch-options {
-	display: grid;
-	grid-template-columns: auto auto auto;
-	align-items: center;
-	/* Room between the two knobs for the focus drawn round one of them. */
-	gap: var(--space-4) var(--space-4);
-	font-size: 0.85em;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-8);
 	color: var(--muted);
 }
 
-/* The grid places the label's text, slider and value in its columns. */
-.pitch-box {
-	display: contents;
+.knob-box,
+#tempo-options {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-2);
 }
 
-#target-bpm {
-	width: 6rem;
-	height: 24px;
-	box-sizing: border-box;
+#tempo-options {
+	align-items: flex-start;
 }
 
-/* Pitch and Fine: a knob (`makeKnob`). The dial turns with the value, its
-   mark in the accent; the slider itself lies over it, unseen, for the
-   keyboard, screen readers and the pointer. */
+.knob-box > label,
+#tempo-options > label[for] {
+	font: 500 10px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+/* Pitch and Fine: a knob (`makeKnob`). Its cap is lit from the top left and
+   does not turn; the mark in the accent does, from 7 to 5 o'clock. The
+   slider itself lies over it, unseen, for the keyboard, screen readers and
+   the pointer. */
 .knob {
+	--knob-high: light-dark(#fdfdfb, #4a4d55);
+	--knob-low: light-dark(#c9cac4, #17181b);
 	position: relative;
-	width: 30px;
-	height: 30px;
+	width: 40px;
+	height: 40px;
 }
 
 .knob .dial {
@@ -1726,20 +1753,23 @@ dialog::backdrop {
 	inset: 0;
 	border: 2px solid color-mix(in srgb, var(--fg) 55%, var(--bg));
 	border-radius: 50%;
-	background: var(--button);
-	transform: rotate(var(--turn, 0deg));
+	background: radial-gradient(circle at 35% 28%, var(--knob-high), var(--knob-low) 75%);
+	box-shadow: 0 2px 4px light-dark(rgb(0 0 0 / 20%), rgb(0 0 0 / 55%));
 }
 
+/* Turned round the dial's centre, 16 px under the mark's top. */
 .knob .dial::after {
 	content: "";
 	position: absolute;
 	top: 2px;
 	left: 50%;
 	width: 3px;
-	height: 9px;
+	height: 11px;
 	margin-left: -1.5px;
 	border-radius: 1.5px;
 	background: var(--wave);
+	transform-origin: 50% 16px;
+	transform: rotate(var(--turn, 0deg));
 }
 
 #pitch, #fine {
@@ -1758,20 +1788,45 @@ dialog::backdrop {
 	outline-offset: 2px;
 }
 
+/* The knob's two ends, under it at the left and the right. */
+.knob-scale {
+	display: flex;
+	justify-content: space-between;
+	width: 56px;
+	margin-top: calc(-1 * var(--space-3));
+	font: 9px var(--font-mono);
+	pointer-events: none;
+}
+
+/* The value, in a box under the knob. */
+.knob-box output {
+	box-sizing: border-box;
+	min-width: 56px;
+	padding: 1px var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: 3px;
+	background: var(--field);
+	color: var(--fg);
+	font: 11px var(--font-mono);
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
 #target-bpm {
+	box-sizing: border-box;
+	width: 4.5rem;
+	height: 24px;
 	padding: 0 var(--space-2);
 	font: inherit;
+	font-size: 0.85em;
 }
 
 #tape-box {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-}
-
-#pitch-options output {
-	min-width: 3.4em;
-	font-variant-numeric: tabular-nums;
+	margin-top: var(--space-3);
+	font-size: 0.85em;
 }
 
 /* Not at 0: the sound is not heard as it is in the file. */
@@ -1783,7 +1838,9 @@ dialog::backdrop {
 
 #player-switches {
 	display: flex;
-	gap: var(--space-8);
+	margin-top: var(--space-4);
+	gap: var(--space-4);
+	font-size: 0.85em;
 }
 
 /* The time along the waveform, above it: a tick and its seconds at each
@@ -2222,6 +2279,8 @@ td.play button:hover {
 
 td.play button::before {
 	content: "";
+	/* A triangle drawn with borders, pointing right whatever the writing
+	   direction: a play sign is not mirrored. Hence physical sides. */
 	border-left: 7px solid var(--muted);
 	border-top: 4.5px solid transparent;
 	border-bottom: 4.5px solid transparent;
@@ -2834,6 +2893,9 @@ footer {
 
 #shortcuts dt {
 	white-space: nowrap;
+	&:not(:first-child) {
+		margin-top: var(--space-3);
+	}
 }
 
 #shortcuts dd {
@@ -2850,15 +2912,8 @@ kbd {
 	font-size: 0.9em;
 }
 
-/* A text box and a switch are told from what is around them by their
-   outline: 3:1 at least (WCAG 1.4.11), which `--border` did not reach. */
-#search, #new-tags, .toggle:not(:has(:checked)) {
+/* A text box is told from what is around it by its outline: 3:1 at least
+   (WCAG 1.4.11), which `--border` did not reach. */
+#search, #new-tags {
 	border-color: color-mix(in srgb, var(--fg) 55%, var(--bg));
-}
-
-/* Switched on: outlined in the full accent (3:1), and in bold, so that on
-   and off are not told apart by colour alone (WCAG 1.4.1). */
-.toggle:has(input:checked) {
-	border-color: var(--wave);
-	font-weight: 600;
 }

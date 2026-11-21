@@ -435,7 +435,7 @@ test("the single-key shortcuts are switched off in Settings", async ({ page }) =
 });
 
 for (const theme of ["dark", "light"]) {
-  test(`text boxes and switches stand out from what is around them, ${theme} theme`, async ({ page }) => {
+  test(`text boxes stand out from what is around them, ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await name(page, 0).click();
     // WCAG 1.4.11: the outline that tells a control from its surroundings.
@@ -464,7 +464,7 @@ for (const theme of ["dark", "light"]) {
         }
         return [255, 255, 255];
       };
-      return ["#search", "#new-tags", "#autoplay-box", "#loop-box"].map((selector) => {
+      return ["#search", "#new-tags"].map((selector) => {
         const element = document.querySelector(selector);
         const [light, dark] = [luminance(rgb(getComputedStyle(element).borderTopColor)), luminance(opaque(element.parentElement))].sort((x, y) => y - x);
         return [selector, (light + 0.05) / (dark + 0.05)];

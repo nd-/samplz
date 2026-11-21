@@ -116,10 +116,16 @@
   </div>
   <div id="player-resizer" class="row-resizer" title="Drag to change the height of the playback bar and its waveform; double-click for its own height"></div>
   <section id="player" class="empty">
-    <div id="transport">
-      <button id="previous" class="step" type="button" title="Previous sample (↑)" aria-label="Previous sample"></button>
-      <button id="play" type="button" disabled title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
-      <button id="next" class="step" type="button" title="Next sample (↓)" aria-label="Next sample"></button>
+    <div id="transport-column">
+      <div id="transport">
+        <button id="previous" class="step" type="button" title="Previous sample (↑)" aria-label="Previous sample"></button>
+        <button id="play" type="button" disabled title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
+        <button id="next" class="step" type="button" title="Next sample (↓)" aria-label="Next sample"></button>
+      </div>
+      <div id="player-switches">
+        <label id="loop-box" class="toggle" title="Play in a loop, this sample and the next ones (L)"><input id="loop" type="checkbox"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 1.75l2.25 2.25L11 6.25"/><path d="M13.25 4H5.5a2.75 2.75 0 0 0-2.75 2.75V8"/><path d="M5 14.25L2.75 12 5 9.75"/><path d="M2.75 12h7.75a2.75 2.75 0 0 0 2.75-2.75V8"/></svg>Loop</label>
+        <label id="autoplay-box" class="toggle" title="Autoplay: play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.75 5.5L10.5 8l-3.75 2.5z"/></svg>Auto</label>
+      </div>
     </div>
     <div id="now">
       <div id="now-name"></div>
@@ -138,16 +144,25 @@
     </div>
     <div id="player-controls">
       <div id="pitch-options">
-        <label class="pitch-box" title="Transpose, in semitones. Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">Pitch <input id="pitch" type="range" min="-24" max="24" value="0"> <output id="pitch-value"></output></label>
-        <label class="pitch-box" title="Fine tuning, in cents. Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">Fine <input id="fine" type="range" min="-50" max="50" value="0"> <output id="fine-value"></output></label>
-        <label class="pitch-box" title="Play the samples whose tempo is known at this tempo; empty: their own">BPM <input id="target-bpm" type="number" min="20" max="400" step="1" placeholder="—"></label>
-        <label id="tape-box" title="As a tape: pitch and tempo change together (lighter, and the sound of a varispeed); off, one without the other"><input id="tape" type="checkbox"> Tape</label>
+        <div class="knob-box" title="Transpose, in semitones. Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
+          <label for="pitch">Pitch</label>
+          <input id="pitch" type="range" min="-24" max="24" value="0">
+          <span class="knob-scale" aria-hidden="true"><span>-24</span><span>+24</span></span>
+          <output id="pitch-value" for="pitch"></output>
+        </div>
+        <div class="knob-box" title="Fine tuning, in cents. Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
+          <label for="fine">Fine</label>
+          <input id="fine" type="range" min="-50" max="50" value="0">
+          <span class="knob-scale" aria-hidden="true"><span>-50</span><span>+50</span></span>
+          <output id="fine-value" for="fine"></output>
+        </div>
+        <div id="tempo-options">
+          <label for="target-bpm" title="Play the samples whose tempo is known at this tempo; empty: their own">BPM</label>
+          <input id="target-bpm" type="number" min="20" max="400" step="1" placeholder="—" title="Play the samples whose tempo is known at this tempo; empty: their own">
+          <label id="tape-box" title="As a tape: pitch and tempo change together (lighter, and the sound of a varispeed); off, one without the other"><input id="tape" type="checkbox"> Tape</label>
+        </div>
       </div>
       <div id="player-options">
-        <div id="player-switches">
-          <label id="loop-box" class="toggle" title="Play in a loop, this sample and the next ones (L)"><input id="loop" type="checkbox"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 1.75l2.25 2.25L11 6.25"/><path d="M13.25 4H5.5a2.75 2.75 0 0 0-2.75 2.75V8"/><path d="M5 14.25L2.75 12 5 9.75"/><path d="M2.75 12h7.75a2.75 2.75 0 0 0 2.75-2.75V8"/></svg>Loop</label>
-          <label id="autoplay-box" class="toggle" title="Autoplay: play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.75 5.5L10.5 8l-3.75 2.5z"/></svg>Auto</label>
-        </div>
         <label id="volume-box" title="Preview volume">Vol <input id="volume" type="range" min="0" max="100" value="80"></label>
       </div>
     </div>

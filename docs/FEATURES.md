@@ -189,7 +189,7 @@ Sounds without a clear attack, such as pads or short hats, are a single region. 
 
 ### Pitch and tempo
 
-- **Pitch** in semitones (±24) and **Fine** in cents (±50), each a knob: drag it up or down, turn it with the mouse wheel, or use the arrow keys once it has the focus. Double-click it to reset it.
+- **Pitch** in semitones (±24) and **Fine** in cents (±50), each a knob, its name above it and its value in a box below: drag it up or down, turn it with the mouse wheel, or use the arrow keys once it has the focus. Double-click it to reset it.
 - **BPM:** a target tempo. Every sample whose tempo is known plays at it. Leave it empty to play each sample at its own tempo.
 - **Pitch and tempo change one without the other**, through Signalsmith Stretch, and a change is heard at once.
 - **Tape** links them instead, like a tape or a turntable: faster is higher.

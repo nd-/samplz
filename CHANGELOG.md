@@ -60,7 +60,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - The left column after the new design: All samples, Favorites and Untagged counted, the collections (a "+" to name a new one), the kinds of sound the library holds with their colour and count, and the tags as chips.
 - The list after the new design: a play button and a small waveform on each row, the part played lit; compact or comfortable rows; the columns of the design shown at first, the others a right-click on the header away.
 - The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
-- The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches.
+- The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches; an icon on Folders…, Settings…, Loop and Auto.
 - A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the open collection and the search's words, each taken out by its ×, all by Clear.
 - Settings in tabs (Display, Colours, Options, Shortcuts), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.

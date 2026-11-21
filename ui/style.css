@@ -331,6 +331,30 @@ header {
 	margin-left: auto;
 }
 
+/* An icon before a button's word, drawn in its colour (inline SVG, as the
+   logo: no icon font nor library). It says nothing to screen readers, the
+   word next to it does. */
+.icon {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#show-folders, #show-settings {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.toggle .icon {
+	margin-right: var(--space-3);
+}
+
 /* The buttons with a label: flat and compact, rather than the system's
    raised ones (big and grey under GTK). */
 header button,
@@ -543,7 +567,7 @@ td.distance.reference {
 	display: inline-flex;
 	align-items: center;
 	height: 26px;
-	padding: 0 var(--space-6);
+	padding: 0 var(--space-6) 0 var(--space-4);
 	border: 1px solid var(--border);
 	border-radius: 4px;
 	color: var(--muted);
@@ -1682,48 +1706,12 @@ dialog::backdrop {
 	display: contents;
 }
 
-/* 24 px high: one under the other, they were too close for a pointer. */
-#pitch, #fine, #target-bpm {
+#target-bpm {
 	width: 6rem;
 	height: 24px;
 	box-sizing: border-box;
 }
 
-#target-bpm {
-	padding: 0 var(--space-2);
-	font: inherit;
-}
-
-#tape-box {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
-
-#pitch-options output {
-	min-width: 3.4em;
-	font-variant-numeric: tabular-nums;
-}
-
-/* Not at 0: the sound is not heard as it is in the file. */
-#pitch-options output.shifted,
-#target-bpm.shifted {
-	color: var(--signal);
-	font-weight: 600;
-}
-
-#player-switches {
-	display: flex;
-	gap: var(--space-8);
-}
-
-/* The time along the waveform, above it: a tick and its seconds at each
-   step (`drawRuler`), smaller ticks between them. */
-#wave-ruler {
-	position: absolute;
-	inset: 0 0 auto;
-	height: var(--ruler);
-	overflow: hidden;
 /* Pitch and Fine: a knob (`makeKnob`). The dial turns with the value, its
    mark in the accent; the slider itself lies over it, unseen, for the
    keyboard, screen readers and the pointer. */
@@ -1770,6 +1758,41 @@ dialog::backdrop {
 	outline-offset: 2px;
 }
 
+#target-bpm {
+	padding: 0 var(--space-2);
+	font: inherit;
+}
+
+#tape-box {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+#pitch-options output {
+	min-width: 3.4em;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Not at 0: the sound is not heard as it is in the file. */
+#pitch-options output.shifted,
+#target-bpm.shifted {
+	color: var(--signal);
+	font-weight: 600;
+}
+
+#player-switches {
+	display: flex;
+	gap: var(--space-8);
+}
+
+/* The time along the waveform, above it: a tick and its seconds at each
+   step (`drawRuler`), smaller ticks between them. */
+#wave-ruler {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--ruler);
+	overflow: hidden;
 	color: var(--muted);
 	font-size: 0.7rem;
 	line-height: var(--ruler);

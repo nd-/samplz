@@ -132,6 +132,10 @@
 	--row-height: 40px;
 }
 
+:root[data-view="duplicates"] {
+	--row-height: 46px;
+}
+
 * {
 	box-sizing: border-box;
 }
@@ -2162,6 +2166,19 @@ td.type .type-dot {
 td.name {
 	font-weight: 500;
 	color: color-mix(in srgb, var(--fg) 92%, var(--bg));
+}
+
+:root[data-view="duplicates"] tbody td.name {
+	line-height: 1.3;
+}
+
+td.name .where {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--muted);
+	font-size: 0.95em;
+	font-weight: 400;
 }
 
 tbody tr.selected td.name {

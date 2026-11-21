@@ -90,13 +90,18 @@ test("Duplicates shows the samples that are the same sound, each sound's togethe
   await expect(page.locator("#view-title")).toHaveText("Duplicates");
   await expect(page.locator("#status")).toHaveText("5 sample(s)");
   // The snare and the pad that are one sound, then the pad sold three times.
+  // Each with its folder under its name, to tell them apart; the rows are
+  // higher for it.
   await expect(page.locator("#samples td.name")).toHaveText([
-    "Snare 3.wav",
-    "Pad 3.wav",
-    "Pad 7.wav",
-    "Pad 8.wav",
-    "Pad 9.wav",
+    "Snare 3.wav/lib/Drums",
+    "Pad 3.wav/lib/Pads",
+    "Pad 7.wav/lib/Pads",
+    "Pad 8.wav/lib/Pads",
+    "Pad 9.wav/lib/Pads",
   ]);
+  await expect(page.locator("#samples td.name .where").first()).toHaveText("/lib/Drums");
+  const height = () => page.locator('#samples tr[data-index="0"]').evaluate((tr) => tr.getBoundingClientRect().height);
+  expect(await height()).toBe(46);
   // A line under the last sample of each sound but the last.
   await expect(row(page, 1)).toHaveClass(/group-end/);
   await expect(page.locator("#samples tr.group-end")).toHaveCount(1);
@@ -104,6 +109,13 @@ test("Duplicates shows the samples that are the same sound, each sound's togethe
   // The search box applies within them.
   await page.locator("#search").fill("pad 7");
   await expect(page.locator("#status")).toHaveText("1 sample(s)");
+
+  // Back to the whole library: the names alone, the rows as they were.
+  await page.locator("#search").fill("");
+  await view(page, "All samples").click();
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await expect(page.locator("#samples td.name .where")).toHaveCount(0);
+  expect(await height()).toBe(30);
 });
 
 test("a sample no longer a favorite stays in the filtered list until the next search", async ({

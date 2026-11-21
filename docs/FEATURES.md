@@ -201,7 +201,7 @@ pack's name), the artist, the genre, the comment, the copyright and the software
   a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under
   two names.
 - **Duplicates**, in the left column, lists them with their count. The samples of one sound are
-  listed together, a line between two sounds.
+  listed together, each with its folder under its name, a line between two sounds.
 - Sounds are compared on their waveform and their length, not on the file's bytes, so two files
   that differ only by their metadata are still found. A copy converted to a lossy format (MP3,
   OGG) is another sound.

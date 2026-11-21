@@ -44,7 +44,7 @@ function columnCells(sample) {
       return td;
     },
     wave: () => miniWaveCell(sample),
-    name: () => cell(name, "name"),
+    name: () => nameCell(name, folder),
     distance: () => distanceCell(sample),
     length: () => {
       const td = cell(formatDuration(sample.duration_secs), "number");
@@ -88,6 +88,19 @@ function addedCell(sample) {
   const two = (number) => String(number).padStart(2, "0");
   const td = cell(`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`, "number");
   td.title = `Added ${date.toLocaleString()}`;
+  return td;
+}
+
+// A sample's name. Among the duplicates, its folder under it: two samples
+// of one sound often have the same name, and differ only by where they are.
+function nameCell(name, folder) {
+  const td = cell(name, "name");
+  if (libraryView !== "duplicates") return td;
+  const where = document.createElement("span");
+  where.className = "where";
+  where.textContent = folder;
+  where.title = folder;
+  td.append(where);
   return td;
 }
 
@@ -238,6 +251,14 @@ function ensureVisible(index) {
 }
 
 function render() {
+  // The duplicates' rows are higher, for the folder under the name: the
+  // virtual list measures a row again.
+  const root = document.documentElement;
+  if ((root.dataset.view === "duplicates") !== (libraryView === "duplicates")) {
+    if (libraryView === "duplicates") root.dataset.view = "duplicates";
+    else delete root.dataset.view;
+    rowHeight = 0;
+  }
   applyColumns();
   drawRows();
   applyColumnWidths();

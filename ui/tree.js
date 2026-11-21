@@ -81,7 +81,7 @@ function renderFolderTree() {
     row.dataset.path = line.path;
     if (parent !== null) row.dataset.parent = parent;
     if (!line.enabled) row.setAttribute("aria-disabled", "true");
-    row.style.paddingLeft = `${8 + (line.level - 1) * 12}px`;
+    row.style.paddingInlineStart = `${8 + (line.level - 1) * 12}px`;
     const twisty = document.createElement("span");
     twisty.className = "twisty";
     twisty.setAttribute("aria-hidden", "true");

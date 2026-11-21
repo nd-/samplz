@@ -216,7 +216,7 @@ header {
 	box-sizing: border-box;
 	padding: var(--space-4) var(--space-12);
 	background: var(--header);
-	border-bottom: 1px solid var(--border);
+	border-block-end: 1px solid var(--border);
 }
 
 /* As wide as the collections column under it, so that the search starts
@@ -249,7 +249,8 @@ header {
 	width: 100%;
 	height: 30px;
 	box-sizing: border-box;
-	padding: 0 2rem 0 var(--space-8);
+	padding-block: 0;
+	padding-inline: var(--space-8) 2rem;
 	border: 1px solid var(--border);
 	border-radius: 6px;
 	background: var(--field);
@@ -260,8 +261,8 @@ header {
 /* The key that goes to the search box, as a hint at its right end. */
 #search-box kbd {
 	position: absolute;
-	right: var(--space-6);
-	top: 50%;
+	inset-inline-end: var(--space-6);
+	inset-block-start: 50%;
 	transform: translateY(-50%);
 	padding: 0 var(--space-3);
 	border: 1px solid var(--border);
@@ -279,9 +280,9 @@ header {
 #search-tags {
 	position: absolute;
 	z-index: 10;
-	top: calc(100% + var(--space-3));
-	left: 0;
-	right: 0;
+	inset-block-start: calc(100% + var(--space-3));
+	inset-inline-start: 0;
+	inset-inline-end: 0;
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-4);
@@ -321,14 +322,14 @@ header {
 }
 
 #search-tags span {
-	margin-left: var(--space-4);
+	margin-inline-start: var(--space-4);
 	color: var(--muted);
 	font: 10px var(--font-mono);
 }
 
 /* The windows' buttons, pushed to the right end. */
 #show-folders {
-	margin-left: auto;
+	margin-inline-start: auto;
 }
 
 /* An icon before a button's word, drawn in its colour (inline SVG, as the
@@ -357,7 +358,7 @@ header {
 		background-color: var(--button-hover);
 	}
 	.icon {
-		margin-right: var(--space-3);
+		margin-inline-end: var(--space-3);
 	}
 }
 
@@ -409,7 +410,8 @@ header button:disabled,
 	gap: var(--space-2);
 	min-width: 0;
 	max-width: 100%;
-	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-6);
+	padding-block: var(--space-1);
+	padding-inline: var(--space-6) var(--space-2);
 	border-radius: 4px;
 	background: var(--signal-soft);
 	box-shadow: inset 0 0 0 1px var(--signal);
@@ -465,7 +467,8 @@ header button:disabled,
 #weights {
 	width: 22rem;
 	max-width: calc(100vw - 2 * var(--space-12));
-	margin: 56px var(--space-12) auto auto;
+	margin-block: 56px auto;
+	margin-inline: auto var(--space-12);
 }
 
 #weights::backdrop {
@@ -504,7 +507,7 @@ header button:disabled,
 
 #weights-sliders output {
 	min-width: 3.6em;
-	text-align: right;
+	text-align: end;
 	font: 12px var(--font-mono);
 	color: var(--muted);
 }
@@ -539,7 +542,7 @@ td.distance .bar i {
 
 td.distance .percent {
 	min-width: 2.8em;
-	text-align: right;
+	text-align: end;
 	color: var(--muted);
 	font-variant-numeric: tabular-nums;
 }
@@ -573,7 +576,8 @@ td.distance.reference {
 	display: inline-flex;
 	align-items: center;
 	height: 26px;
-	padding: 0 var(--space-6) 0 var(--space-4);
+	padding-block: 0;
+	padding-inline: var(--space-4) var(--space-6);
 	border: none;
 	border-radius: 4px;
 	color: var(--muted);
@@ -636,7 +640,7 @@ dialog::backdrop {
 }
 
 #folders h2, #found-folders h2, #weights h2 {
-	margin-top: 0;
+	margin-block-start: 0;
 	font-size: 1.1rem;
 }
 
@@ -650,7 +654,7 @@ dialog::backdrop {
 	align-items: center;
 	gap: var(--space-6);
 	padding: var(--space-3) 0;
-	border-bottom: 1px solid var(--border);
+	border-block-end: 1px solid var(--border);
 }
 
 #folder-list .path {
@@ -728,7 +732,7 @@ dialog::backdrop {
 	width: 320px;
 	flex-shrink: 0;
 	box-sizing: border-box;
-	border-left: 1px solid var(--border);
+	border-inline-start: 1px solid var(--border);
 	background: var(--surface);
 	overflow-y: auto;
 }
@@ -747,7 +751,7 @@ dialog::backdrop {
 }
 
 #inspect-empty {
-	padding-top: 40px;
+	padding-block-start: 40px;
 	text-align: center;
 }
 
@@ -769,7 +773,8 @@ dialog::backdrop {
 #inspect-name {
 	box-sizing: border-box;
 	width: 100%;
-	margin: 0 0 12px -7px;
+	margin-block: 0 12px;
+	margin-inline: -7px 0;
 	width: calc(100% + 7px);
 	padding: 3px 6px;
 	border: 1px solid transparent;
@@ -784,7 +789,7 @@ dialog::backdrop {
 }
 
 #inspect-count {
-	margin-bottom: 8px;
+	margin-block-end: 8px;
 	font-size: 16px;
 	font-weight: 600;
 }
@@ -858,7 +863,7 @@ dialog::backdrop {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 5px;
-	margin-top: 8px;
+	margin-block-start: 8px;
 }
 
 #tag-suggestions button {
@@ -884,7 +889,7 @@ dialog::backdrop {
 }
 
 #tag-new-hint {
-	margin-top: 6px;
+	margin-block-start: 6px;
 }
 
 /* In collections: a box each, ✓ all of the selection, – some of it. */
@@ -964,8 +969,8 @@ dialog::backdrop {
 /* At the left, the inspector's first line at the right. */
 #toggle-info {
 	position: absolute;
-	top: 12px;
-	left: 6px;
+	inset-block-start: 12px;
+	inset-inline-start: 6px;
 }
 
 #inspect-type,
@@ -998,7 +1003,7 @@ dialog::backdrop {
 }
 
 #info-list dt {
-	margin-top: var(--space-6);
+	margin-block-start: var(--space-6);
 	color: var(--muted);
 	font-size: 0.85em;
 }
@@ -1015,8 +1020,8 @@ dialog::backdrop {
 
 #info-list h3 {
 	margin: var(--space-12) 0 0;
-	padding-top: var(--space-6);
-	border-top: 1px solid var(--border);
+	padding-block-start: var(--space-6);
+	border-block-start: 1px solid var(--border);
 	font-size: 0.8rem;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
@@ -1044,7 +1049,7 @@ dialog::backdrop {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	border-right: 1px solid var(--border);
+	border-inline-end: 1px solid var(--border);
 	background: var(--surface);
 }
 
@@ -1079,7 +1084,7 @@ dialog::backdrop {
 }
 
 #sidebar h2 > button {
-	margin-left: auto;
+	margin-inline-start: auto;
 	width: 20px;
 	height: 20px;
 	padding: 0;
@@ -1106,7 +1111,7 @@ dialog::backdrop {
 #tag-sort {
 	display: flex;
 	gap: var(--space-2);
-	margin-left: auto;
+	margin-inline-start: auto;
 	text-transform: none;
 	letter-spacing: 0;
 }
@@ -1129,8 +1134,8 @@ dialog::backdrop {
 /* The fold button, at the column's top right, over the first title. */
 #toggle-collections {
 	position: absolute;
-	top: 10px;
-	right: 4px;
+	inset-block-start: 10px;
+	inset-inline-end: 4px;
 	z-index: 1;
 }
 
@@ -1213,7 +1218,7 @@ dialog::backdrop {
 	align-items: center;
 	gap: var(--space-2);
 	height: 26px;
-	padding-right: 8px;
+	padding-inline-end: 8px;
 	border-radius: 5px;
 }
 
@@ -1230,7 +1235,7 @@ dialog::backdrop {
 .folder-row .twisty {
 	flex: none;
 	width: 24px;
-	margin-left: -6px;
+	margin-inline-start: -6px;
 	text-align: center;
 	line-height: 26px;
 	color: var(--muted);
@@ -1241,7 +1246,7 @@ dialog::backdrop {
 }
 
 .folder-row .state {
-	margin-right: var(--space-4);
+	margin-inline-end: var(--space-4);
 	color: var(--muted);
 	font-size: 11px;
 }
@@ -1297,7 +1302,7 @@ dialog::backdrop {
 	flex: none;
 	width: 7px;
 	height: 7px;
-	margin-right: 8px;
+	margin-inline-end: 8px;
 	border-radius: 50%;
 }
 
@@ -1306,7 +1311,7 @@ dialog::backdrop {
 	box-sizing: border-box;
 	width: 100%;
 	height: 28px;
-	margin-bottom: var(--space-2);
+	margin-block-end: var(--space-2);
 	padding: 0 8px;
 	border: 1px solid color-mix(in srgb, var(--wave) 50%, transparent);
 	border-radius: 5px;
@@ -1365,7 +1370,7 @@ dialog::backdrop {
 }
 
 #tag-list .dot {
-	margin-right: 0;
+	margin-inline-end: 0;
 }
 
 /* Right-click menu of the list. */
@@ -1397,7 +1402,7 @@ dialog::backdrop {
 	background: none;
 	color: inherit;
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 }
 
@@ -1485,24 +1490,24 @@ dialog::backdrop {
 	display: flex;
 	height: 20rem;
 	max-height: 60vh;
-	border-top: 1px solid var(--border);
+	border-block-start: 1px solid var(--border);
 }
 
 #type-families,
 #type-subtypes,
 #type-results {
 	overflow-y: auto;
-	padding-top: var(--space-2);
+	padding-block-start: var(--space-2);
 }
 
 #type-families {
 	flex: 1;
-	border-right: 1px solid var(--border);
+	border-inline-end: 1px solid var(--border);
 }
 
 #type-subtypes {
 	flex: 1;
-	padding-left: var(--space-2);
+	padding-inline-start: var(--space-2);
 }
 
 #type-results {
@@ -1520,7 +1525,7 @@ dialog::backdrop {
 	background: none;
 	color: inherit;
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 }
 
@@ -1542,17 +1547,17 @@ dialog::backdrop {
 
 #type-picker hr {
 	border: none;
-	border-top: 1px solid var(--border);
+	border-block-start: 1px solid var(--border);
 }
 
 /* The methods of "Detect BPM…", under where the button was. */
 #context-menu button.method {
-	padding-left: var(--space-12);
+	padding-inline-start: var(--space-12);
 }
 
 #context-menu hr {
 	border: none;
-	border-top: 1px solid var(--border);
+	border-block-start: 1px solid var(--border);
 }
 
 /* The playback bar, at the bottom: the selected sample, its waveform and
@@ -1652,8 +1657,8 @@ dialog::backdrop {
 #player #play::before {
 	content: "";
 	position: absolute;
-	top: 50%;
-	left: 50%;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
 	transform: translate(-50%, -50%);
 	width: 12px;
 	height: 14px;
@@ -1664,8 +1669,8 @@ dialog::backdrop {
 /* Two bars while a sound plays. */
 #player #play.playing::before {
 	width: 4px;
-	border-left: 4px solid currentColor;
-	border-right: 4px solid currentColor;
+	border-inline-start: 4px solid currentColor;
+	border-inline-end: 4px solid currentColor;
 	background: none;
 	clip-path: none;
 	box-sizing: content-box;
@@ -1761,11 +1766,11 @@ dialog::backdrop {
 .knob .dial::after {
 	content: "";
 	position: absolute;
-	top: 2px;
-	left: 50%;
+	inset-block-start: 2px;
+	inset-inline-start: 50%;
 	width: 3px;
 	height: 11px;
-	margin-left: -1.5px;
+	margin-inline-start: -1.5px;
 	border-radius: 1.5px;
 	background: var(--wave);
 	transform-origin: 50% 16px;
@@ -1793,7 +1798,7 @@ dialog::backdrop {
 	display: flex;
 	justify-content: space-between;
 	width: 56px;
-	margin-top: calc(-1 * var(--space-3));
+	margin-block-start: calc(-1 * var(--space-3));
 	font: 9px var(--font-mono);
 	pointer-events: none;
 }
@@ -1825,7 +1830,7 @@ dialog::backdrop {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	margin-top: var(--space-3);
+	margin-block-start: var(--space-3);
 	font-size: 0.85em;
 }
 
@@ -1838,7 +1843,7 @@ dialog::backdrop {
 
 #player-switches {
 	display: flex;
-	margin-top: var(--space-4);
+	margin-block-start: var(--space-4);
 	gap: var(--space-4);
 	font-size: 0.85em;
 }
@@ -1854,17 +1859,17 @@ dialog::backdrop {
 	font-size: 0.7rem;
 	line-height: var(--ruler);
 	font-variant-numeric: tabular-nums;
-	border-bottom: 1px solid var(--border);
+	border-block-end: 1px solid var(--border);
 	background-repeat: repeat-x;
 	background-position: left bottom;
 }
 
 #wave-ruler span {
 	position: absolute;
-	top: 0;
-	bottom: 0;
-	padding-left: 3px;
-	border-left: 1px solid var(--muted);
+	inset-block-start: 0;
+	inset-block-end: 0;
+	padding-inline-start: 3px;
+	border-inline-start: 1px solid var(--muted);
 	white-space: nowrap;
 }
 
@@ -1929,21 +1934,21 @@ dialog::backdrop {
 #wave-marks,
 #wave-region {
 	position: absolute;
-	top: var(--ruler);
-	bottom: 0;
+	inset-block-start: var(--ruler);
+	inset-block-end: 0;
 	pointer-events: none;
 }
 
 #wave-marks {
-	left: 0;
-	right: 0;
+	inset-inline-start: 0;
+	inset-inline-end: 0;
 }
 
 #wave-marks i {
 	position: absolute;
-	top: 0;
-	bottom: 0;
-	border-left: 1px dashed color-mix(in srgb, var(--fg) 55%, transparent);
+	inset-block-start: 0;
+	inset-block-end: 0;
+	border-inline-start: 1px dashed color-mix(in srgb, var(--fg) 55%, transparent);
 }
 
 #wave-region {
@@ -1954,10 +1959,10 @@ dialog::backdrop {
    every frame. */
 #playhead {
 	position: absolute;
-	top: var(--ruler);
-	bottom: 0;
+	inset-block-start: var(--ruler);
+	inset-block-end: 0;
 	width: 2px;
-	margin-left: -1px;
+	margin-inline-start: -1px;
 	background: var(--fg);
 	pointer-events: none;
 }
@@ -1969,7 +1974,8 @@ dialog::backdrop {
 	align-items: center;
 	height: 24px;
 	box-sizing: border-box;
-	padding: 0 2px 0 8px;
+	padding-block: 0;
+	padding-inline: 8px 2px;
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--fg) 9%, var(--surface));
 	font-size: 12px;
@@ -1981,7 +1987,7 @@ dialog::backdrop {
 }
 
 .tag .share {
-	margin-left: 4px;
+	margin-inline-start: 4px;
 	color: var(--muted);
 	font: 10.5px var(--font-mono);
 }
@@ -2048,8 +2054,8 @@ table {
    out of sight, as wide as its widest cell. */
 table.measure {
 	position: absolute;
-	top: 0;
-	left: 0;
+	inset-block-start: 0;
+	inset-inline-start: 0;
 	width: auto;
 	table-layout: auto;
 	visibility: hidden;
@@ -2061,7 +2067,7 @@ table.measure {
 table.measure th,
 table.measure td {
 	overflow: visible;
-	border-right: 1px solid transparent;
+	border-inline-end: 1px solid transparent;
 }
 
 .col-remove {
@@ -2071,9 +2077,9 @@ table.measure td {
 /* The handle on a header's right edge to change the column's width. */
 .resizer {
 	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	inset-block-end: 0;
 	width: 6px;
 	cursor: col-resize;
 }
@@ -2106,7 +2112,7 @@ table.measure td {
 	min-height: 44px;
 	box-sizing: border-box;
 	padding: var(--space-4) var(--space-12);
-	border-bottom: 1px solid var(--border);
+	border-block-end: 1px solid var(--border);
 }
 
 #view-title {
@@ -2138,7 +2144,8 @@ table.measure td {
 	align-items: center;
 	gap: var(--space-2);
 	height: 22px;
-	padding: 0 var(--space-2) 0 var(--space-6);
+	padding-block: 0;
+	padding-inline: var(--space-6) var(--space-2);
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--wave) 14%, var(--bg));
 	color: color-mix(in srgb, var(--wave) 55%, var(--fg));
@@ -2177,7 +2184,7 @@ table.measure td {
 	flex: 1 1 0;
 	min-width: 0;
 	overflow: hidden;
-	text-align: right;
+	text-align: end;
 	text-overflow: ellipsis;
 }
 
@@ -2192,13 +2199,13 @@ th {
 	position: relative;
 	height: 30px;
 	box-sizing: border-box;
-	text-align: left;
+	text-align: start;
 	font: 500 10.5px var(--font-mono);
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	color: var(--muted);
 	background: var(--header);
-	border-bottom: 1px solid var(--border);
+	border-block-end: 1px solid var(--border);
 }
 
 th, td {
@@ -2212,7 +2219,7 @@ th, td {
    transparent border would let the background through between the cells
    of a selected row. */
 th, td {
-	border-right: none;
+	border-inline-end: none;
 }
 
 th[data-sort] {
@@ -2245,8 +2252,8 @@ td {
    row counted in. */
 tbody tr:not(.spacer) td {
 	height: var(--row-height);
-	padding-top: 0;
-	padding-bottom: 0;
+	padding-block-start: 0;
+	padding-block-end: 0;
 	line-height: var(--row-height);
 	/* Drawn as a background: a border would be split between two rows by
 	   the collapsed table, and give them heights of half a pixel off. */
@@ -2256,7 +2263,8 @@ tbody tr:not(.spacer) td {
 /* A row's play button: round, a triangle, two bars in the accent while its
    sample plays. */
 td.play {
-	padding: 0 0 0 var(--space-6);
+	padding-block: 0;
+	padding-inline: var(--space-6) 0;
 	text-overflow: clip;
 }
 
@@ -2284,16 +2292,16 @@ td.play button::before {
 	border-left: 7px solid var(--muted);
 	border-top: 4.5px solid transparent;
 	border-bottom: 4.5px solid transparent;
-	margin-left: 2px;
+	margin-inline-start: 2px;
 }
 
 tbody tr.playing:not(.paused) td.play button::before {
 	width: 3px;
 	height: 10px;
-	margin-left: 0;
+	margin-inline-start: 0;
 	border: none;
-	border-left: 3px solid var(--wave);
-	border-right: 3px solid var(--wave);
+	border-inline-start: 3px solid var(--wave);
+	border-inline-end: 3px solid var(--wave);
 	box-sizing: content-box;
 }
 
@@ -2305,8 +2313,8 @@ td.wave {
 
 td.wave svg {
 	position: absolute;
-	left: var(--space-6);
-	top: 50%;
+	inset-inline-start: var(--space-6);
+	inset-block-start: 50%;
 	width: 112px;
 	height: 22px;
 	transform: translateY(-50%);
@@ -2345,7 +2353,7 @@ td.type .type-dot {
 	display: inline-block;
 	width: 6px;
 	height: 6px;
-	margin-right: 6px;
+	margin-inline-end: 6px;
 	vertical-align: middle;
 }
 
@@ -2427,7 +2435,7 @@ td.remove button:hover {
 }
 
 .number {
-	text-align: right;
+	text-align: end;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -2525,8 +2533,8 @@ tbody tr.in-path td.name {
 #error-box {
 	position: fixed;
 	z-index: 20;
-	left: 50%;
-	bottom: var(--space-12);
+	inset-inline-start: 50%;
+	inset-block-end: var(--space-12);
 	transform: translateX(-50%);
 	display: flex;
 	align-items: center;
@@ -2543,7 +2551,7 @@ tbody tr.in-path td.name {
 #toast {
 	position: fixed;
 	z-index: 20;
-	left: 50%;
+	inset-inline-start: 50%;
 	transform: translateX(-50%);
 	max-width: min(40rem, 90vw);
 	padding: var(--space-8) var(--space-12);
@@ -2611,7 +2619,7 @@ footer {
 	justify-content: space-between;
 	gap: var(--space-8);
 	padding: var(--space-3) var(--space-6);
-	border-top: 1px solid var(--border);
+	border-block-start: 1px solid var(--border);
 	color: var(--muted);
 	font-size: 0.9em;
 }
@@ -2633,7 +2641,7 @@ footer {
 	display: inline-block;
 	width: 0.6em;
 	height: 0.6em;
-	margin-right: var(--space-4);
+	margin-inline-end: var(--space-4);
 	border-radius: 50%;
 	vertical-align: baseline;
 }
@@ -2698,8 +2706,8 @@ footer {
 }
 
 #settings .dialog-head {
-	padding-bottom: var(--space-6);
-	border-bottom: 1px solid var(--border);
+	padding-block-end: var(--space-6);
+	border-block-end: 1px solid var(--border);
 }
 
 #settings-body {
@@ -2714,8 +2722,9 @@ footer {
 	flex-direction: column;
 	gap: var(--space-1);
 	width: 9rem;
-	padding: var(--space-8) var(--space-8) 0 0;
-	border-right: 1px solid var(--border);
+	padding-block: var(--space-8) 0;
+	padding-inline: 0 var(--space-8);
+	border-inline-end: 1px solid var(--border);
 }
 
 #settings-tabs button {
@@ -2726,7 +2735,7 @@ footer {
 	background: none;
 	color: var(--muted);
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 }
 
@@ -2745,7 +2754,8 @@ footer {
 	flex-direction: column;
 	gap: var(--space-6);
 	min-width: 0;
-	padding: var(--space-8) 0 0 var(--space-12);
+	padding-block: var(--space-8) 0;
+	padding-inline: var(--space-12) 0;
 	overflow-y: auto;
 }
 
@@ -2894,7 +2904,7 @@ footer {
 #shortcuts dt {
 	white-space: nowrap;
 	&:not(:first-child) {
-		margin-top: var(--space-3);
+		margin-block-start: var(--space-3);
 	}
 }
 

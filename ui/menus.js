@@ -123,7 +123,7 @@ async function openContextMenu(x, y) {
   items.push(menuButton("Move file(s) to folder…", moveChosen));
   items.push(menuButton("Export file(s) to…", () => exportPaths("the selection", chosenPaths())));
   const convert = menuButton("Convert file(s)…", openConvert);
-  if (!ffmpegFound) {
+  if (convertFormats.length === 0) {
     convert.disabled = true;
     convert.title = "Converting needs ffmpeg, not found on this computer";
   }
@@ -350,10 +350,28 @@ const convertFields = {
   oggQuality: document.getElementById("convert-ogg"),
   mono: document.getElementById("convert-mono"),
 };
-let ffmpegFound = false;
-invoke("ffmpeg_available").then((found) => {
-  ffmpegFound = found;
+// The formats the ffmpeg installed can write (none without it): a build
+// may lack an encoder, Homebrew's has no libvorbis.
+let convertFormats = [];
+invoke("convert_formats").then((formats) => {
+  convertFormats = formats;
 });
+for (const option of convertFields.format.options) option.dataset.name = option.textContent;
+
+// A format ffmpeg cannot write is greyed, the encoder it lacks said in its
+// text; a remembered one is then replaced by the first it can.
+function offerConvertFormats() {
+  for (const option of convertFields.format.options) {
+    const missing = !convertFormats.includes(option.value);
+    option.disabled = missing;
+    option.textContent = missing
+      ? `${option.dataset.name} (ffmpeg has no ${option.dataset.encoder})`
+      : option.dataset.name;
+  }
+  if (!convertFormats.includes(convertFields.format.value)) {
+    convertFields.format.value = convertFormats[0];
+  }
+}
 
 let convertOptions = {
   format: "wav",
@@ -378,6 +396,7 @@ function openConvert() {
   convertPaths = chosenPaths();
   if (convertPaths.length === 0) return;
   convertFields.format.value = convertOptions.format;
+  offerConvertFormats();
   convertFields.bits.value = convertOptions.bits ?? "";
   convertFields.mp3Bitrate.value = String(convertOptions.mp3Bitrate);
   convertFields.oggQuality.value = String(convertOptions.oggQuality);

@@ -422,7 +422,8 @@ samplr never moves, renames or deletes a file unless you ask for it.
     - the copy is written next to the original, which is kept;
     - the copy keeps the original's tags and collections.
 
-  Needs ffmpeg installed.
+  Needs ffmpeg installed. A format your ffmpeg cannot write is greyed, with the encoder it
+  lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).
 
 ## The interface
 

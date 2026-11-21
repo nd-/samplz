@@ -51,6 +51,55 @@ pub fn ffmpeg() -> Option<PathBuf> {
 /// installs), MacPorts.
 const INSTALL_FOLDERS: [&str; 3] = ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"];
 
+/// The encoder each format is written with. ffmpeg always has its own (PCM,
+/// FLAC); the MP3 and Vorbis ones are libraries a build may leave out:
+/// Homebrew's ffmpeg has no libvorbis.
+const ENCODERS: [(&str, &str); 5] = [
+    ("wav", "pcm_s16le"),
+    ("aiff", "pcm_s16be"),
+    ("flac", "flac"),
+    ("mp3", "libmp3lame"),
+    ("ogg", "libvorbis"),
+];
+
+/// The formats the ffmpeg found can write, in the order of the conversion
+/// window; none without ffmpeg.
+pub fn formats() -> Vec<&'static str> {
+    let names = encoders();
+    ENCODERS
+        .iter()
+        .filter(|(_, encoder)| names.iter().any(|name| name == encoder))
+        .map(|(format, _)| *format)
+        .collect()
+}
+
+/// The audio and video encoders the ffmpeg found was built with
+/// (`ffmpeg -encoders`); none without ffmpeg.
+pub fn encoders() -> Vec<String> {
+    let Some(ffmpeg) = ffmpeg() else {
+        return Vec::new();
+    };
+    match Command::new(ffmpeg)
+        .args(["-nostdin", "-hide_banner", "-encoders"])
+        .output()
+    {
+        Ok(output) => encoder_names(&String::from_utf8_lossy(&output.stdout)),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The encoders' names in what `ffmpeg -encoders` prints: a legend, a line
+/// of dashes, then one encoder a line, its flags and its name first.
+fn encoder_names(listing: &str) -> Vec<String> {
+    listing
+        .lines()
+        .skip_while(|line| !line.trim_start().starts_with("---"))
+        .skip(1)
+        .filter_map(|line| line.split_whitespace().nth(1))
+        .map(str::to_string)
+        .collect()
+}
+
 /// Writes `source` converted after `options`, next to it, and returns the
 /// new path: same name, the new extension, " mono" added when mixed down.
 /// Never overwrites a file. `source_bits`: the source's bit depth when known
@@ -218,6 +267,20 @@ mod tests {
     fn args(options: &Options, source_bits: Option<u32>) -> (String, &'static str) {
         let (args, muxer) = codec(options, source_bits).unwrap();
         (args.join(" "), muxer)
+    }
+
+    #[test]
+    fn encoders_read_from_ffmpeg_s_listing() {
+        let listing = "Encoders:
+ V..... = Video
+ A..... = Audio
+ ------
+ A....D aac                  AAC (Advanced Audio Coding)
+ A....D libmp3lame           libmp3lame MP3 (MPEG audio layer 3) (codec mp3)
+ A..X.D vorbis               Vorbis
+";
+        assert_eq!(encoder_names(listing), ["aac", "libmp3lame", "vorbis"]);
+        assert!(encoder_names("").is_empty());
     }
 
     #[test]

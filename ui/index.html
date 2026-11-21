@@ -234,11 +234,11 @@
       <div class="setting">
         <label for="convert-format">Format</label>
         <select id="convert-format">
-          <option value="wav">WAV</option>
-          <option value="aiff">AIFF</option>
-          <option value="flac">FLAC (lossless, smaller)</option>
-          <option value="mp3">MP3</option>
-          <option value="ogg">OGG Vorbis</option>
+          <option value="wav" data-encoder="pcm_s16le">WAV</option>
+          <option value="aiff" data-encoder="pcm_s16be">AIFF</option>
+          <option value="flac" data-encoder="flac">FLAC (lossless, smaller)</option>
+          <option value="mp3" data-encoder="libmp3lame">MP3</option>
+          <option value="ogg" data-encoder="libvorbis">OGG Vorbis</option>
         </select>
       </div>
       <div class="setting" data-for="wav aiff flac">

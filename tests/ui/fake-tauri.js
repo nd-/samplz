@@ -9,6 +9,7 @@
 // question kept in `window.__asked`; `window.__chosenFolder` is what the
 // folder chooser gives (`null`: cancelled), `window.__sampleFolders` the
 // folders of sample apps found (`{ source, path }`), `window.__ffmpeg` whether ffmpeg is installed,
+// `window.__convertFormats` the formats it can write,
 // `window.__unreadable` the paths whose file cannot be read.
 // `window.__drags` keeps each drag started towards another app, and
 // `window.__dragDrop(payload)` plays a drag over the window as Tauri
@@ -283,7 +284,7 @@
     sample_folders: () =>
       window.__sampleFolders.filter((found) => !folders.some((f) => found.path.startsWith(f.path))),
     library_problems: () => window.__problems.splice(0),
-    ffmpeg_available: () => window.__ffmpeg,
+    convert_formats: () => (window.__ffmpeg ? window.__convertFormats : []),
     reveal: () => null,
     // The rules of the Rust commands: the extension kept, a name with a
     // separator refused, a folder outside the library refused.
@@ -571,6 +572,7 @@
   window.__asked = [];
   window.__chosenFolder = null;
   window.__ffmpeg = true;
+  window.__convertFormats = ["wav", "aiff", "flac", "mp3", "ogg"];
   window.__unreadable = [];
   window.__drags = [];
   let dragDrop = () => {};

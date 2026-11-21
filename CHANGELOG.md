@@ -67,6 +67,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - Accessibility (WCAG 2.2 level AA as the aim): a button, a switch or a slider reached with Tab is used with its own keys, every window and control has a name for screen readers, and text keeps its contrast on both themes; menus open with Shift+F10, a column's header sorts with Enter and resizes with Shift+← →, F2 edits a tempo, the left column's lines are pressed with Enter, and the single-key shortcuts can be switched off.
 - F makes the selection favorites, as Ctrl+D; adding samples to a collection, or taking them out, is told for a moment above the playback bar.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
+- Converting: a format the ffmpeg installed cannot write (OGG Vorbis with Homebrew's, built without libvorbis) is greyed in the Convert window, the encoder it lacks said, instead of failing once asked.
 - On a Mac, the scroll bars always shown, in the theme's colours, whatever the system's "Show scroll bars" setting: the list scrolling sideways could not be seen.
 
 #### Command line

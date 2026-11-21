@@ -182,6 +182,23 @@ test("converting is greyed when ffmpeg is not found", async ({ page }) => {
   );
 });
 
+test("a format ffmpeg cannot write is greyed, the encoder it lacks said", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__convertFormats = ["wav", "aiff", "flac", "mp3"];
+    localStorage.setItem("convertOptions", JSON.stringify({ format: "ogg" }));
+  });
+  await reload(page);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await menuOf(page, MONO);
+  await entry(page, "Convert file(s)…").click();
+  const ogg = page.getByRole("option", { name: "OGG Vorbis (ffmpeg has no libvorbis)" });
+  await expect(ogg).toBeDisabled();
+  await expect(page.getByRole("option", { name: "MP3", exact: true })).toBeEnabled();
+  // The format remembered cannot be written: the first one that can.
+  await expect(page.getByRole("combobox", { name: "Format" })).toHaveValue("wav");
+  await page.keyboard.press("Escape");
+});
+
 test("Show in file manager asks for the selection", async ({ page }) => {
   await menuOf(page, MONO, STEREO);
   await entry(page, "Show in file manager").click();

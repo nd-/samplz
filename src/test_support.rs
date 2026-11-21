@@ -108,12 +108,26 @@ pub fn write_sound(path: &Path, channels: u16, samples: &[i16]) {
 }
 
 /// Encodes `source` into `target` with ffmpeg and the given arguments;
-/// `false` when ffmpeg is not installed, the caller then skipping its test.
+/// `false` when ffmpeg is not installed, or was built without the encoder
+/// asked (`-c:a`; Homebrew's has no libvorbis), the caller then skipping
+/// that file.
 pub fn encode(source: &Path, target: &Path, args: &[&str]) -> bool {
     let Some(ffmpeg) = crate::convert::ffmpeg() else {
         eprintln!("ffmpeg not found: {} not tested", target.display());
         return false;
     };
+    let asked = args
+        .iter()
+        .position(|arg| *arg == "-c:a")
+        .and_then(|i| args.get(i + 1));
+    if let Some(encoder) = asked
+        && !crate::convert::encoders()
+            .iter()
+            .any(|name| name == encoder)
+    {
+        eprintln!("ffmpeg has no {encoder}: {} not tested", target.display());
+        return false;
+    }
     let status = Command::new(ffmpeg)
         .args(["-nostdin", "-loglevel", "error", "-y", "-i"])
         .arg(source)

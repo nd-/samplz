@@ -50,7 +50,7 @@ It runs the Rust tests first, then the interface's, then the real app's, and sto
 
 The real app's run on Linux only, with `tauri-driver` (`cargo install tauri-driver`) and WebKitGTK's `WebKitWebDriver`, and a display: a virtual one when `xvfb-run` is installed (package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora), so that no window opens over your desktop, otherwise your screen; elsewhere the script says they were skipped. Each opens the app's window for a few seconds, on a library of its own: your samples, database and settings are left alone, and nothing is heard (the volume is set to zero).
 
-The tests never touch your library: they work on WAV files they generate in a temporary folder and on a throwaway database. Those that convert samples run ffmpeg if it is installed, and say they were skipped otherwise.
+The tests never touch your library: they work on WAV files they generate in a temporary folder and on a throwaway database. Those that convert samples run ffmpeg if it is installed, and say they were skipped otherwise; so does a file whose encoder that ffmpeg lacks (Homebrew's has no libvorbis: no OGG).
 
 | What                       | Where                | Run alone                              |
 |----------------------------|----------------------|----------------------------------------|

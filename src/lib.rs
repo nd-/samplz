@@ -1422,7 +1422,7 @@ mod tests {
         ];
         for (name, args, codec, bits) in formats {
             let Some(info) = encoded(&dir, name, args) else {
-                return;
+                continue;
             };
             assert_eq!(info.codec.as_deref(), Some(codec), "{name}");
             assert_eq!(info.bits, bits, "{name}");

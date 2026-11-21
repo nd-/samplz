@@ -534,10 +534,11 @@ fn trash_samples(paths: Vec<PathBuf>) -> Result<u32, String> {
     Ok(trashed)
 }
 
-/// True when ffmpeg, which converts samples, is installed.
-#[tauri::command]
-fn ffmpeg_available() -> bool {
-    samplr::convert::ffmpeg().is_some()
+/// The formats samples can be converted to: those the ffmpeg installed can
+/// write, none without it.
+#[tauri::command(async)]
+fn convert_formats() -> Vec<&'static str> {
+    samplr::convert::formats()
 }
 
 /// Converts samples after `options` (format, depth or bit rate, mono), each
@@ -1184,7 +1185,7 @@ fn main() {
             move_samples,
             export_samples,
             trash_samples,
-            ffmpeg_available,
+            convert_formats,
             library_problems,
             reveal,
             file_info,

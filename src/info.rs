@@ -257,7 +257,7 @@ mod tests {
             ("a.ogg", &["-c:a", "libvorbis"]),
         ] {
             let Some(tags) = tags_of(name, codec) else {
-                return;
+                continue;
             };
             // ID3 for the MP3, Vorbis comments for the others.
             assert!(has(&tags, "Title", "Kick 01"), "{name}: {tags:?}");

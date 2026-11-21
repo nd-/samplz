@@ -1,6 +1,3 @@
-/* Geist and Geist Mono (SIL Open Font License, `fonts/OFL-*.txt`), in the
-   app rather than from a server: it works offline. Latin and its extended
-   letters; anything else falls back to the system's font. */
 @font-face {
 	font-family: "Geist";
 	font-weight: 400;
@@ -75,8 +72,6 @@
 }
 
 :root {
-	/* Every padding, margin and gap comes from this scale, so that the same
-	   distances come back everywhere. Named after tenths of a rem. */
 	--space-1: 0.1rem;
 	--space-2: 0.2rem;
 	--space-3: 0.3rem;
@@ -85,57 +80,46 @@
 	--space-8: 0.8rem;
 	--space-12: 1.2rem;
 	--font: "Geist", system-ui, sans-serif;
-	/* Numbers, times and small labels. */
+
 	--font-mono: "Geist Mono", ui-monospace, monospace;
-	/* A row of the list: compact, or comfortable (Settings). */
+
 	--row-height: 30px;
 	font-family: var(--font);
 	font-size: 14px;
-	/* Every colour comes from these variables, each light and dark
-	   (`light-dark`): the System theme follows the computer's setting, Light
-	   and Dark (Settings) set `color-scheme`, which picks one or the other.
-	   One accent, `--wave` (waveform, stars, current row, handles); `--signal`
-	   is the same, for what is switched on (a filter, a drop target, a value
-	   changed); `--selected` is the accent faint over the background
-	   (selection, open collection, tag chips). The dark colours are those of
-	   the design; the light ones are made after them, the accent deepened to
-	   keep its contrast on a light background (WCAG: text 4.5, the accent 3). */
+
 	color-scheme: light dark;
 	--bg: light-dark(#f7f7f4, #121316);
 	--fg: light-dark(#1b1c1f, #e6e6e3);
-	/* The side columns, the windows. */
+
 	--surface: light-dark(#efeeea, #16171a);
-	/* The header, the list's header, the playback bar. */
+
 	--header: light-dark(#ecebe6, #17181b);
-	/* Text boxes. */
+
 	--field: light-dark(#ffffff, #1e2024);
 	--border: light-dark(#dcdbd5, #24262b);
 	--muted: light-dark(#666a71, #7d828a);
 	--wave: light-dark(#a86a00, #f2b54a);
-	/* The waveforms, the playback bar's and the rows', where not played. */
+
 	--wave-rest: light-dark(#bdbdb5, #4e5057);
 	--signal: var(--wave);
 	--selected: color-mix(in srgb, var(--wave) 15%, var(--bg));
-	/* Derived, so that the theme only gives its base colours. */
+
 	--hover: color-mix(in srgb, var(--fg) 6%, var(--bg));
 	--stripe: color-mix(in srgb, var(--fg) 3%, var(--bg));
 	--signal-soft: color-mix(in srgb, var(--signal) 18%, var(--bg));
-	/* Errors: the same red in every theme, under white text (contrast 6.5). */
+
 	--error: #B3261E;
-	/* Buttons: flat, a shade off the background, the accent only when on. */
+
 	--button: color-mix(in srgb, var(--fg) 10%, var(--bg));
 	--button-hover: color-mix(in srgb, var(--fg) 17%, var(--bg));
-	/* The app's name in the header, and its logo. */
+
 	--brand-size: 1.25rem;
 }
 
-/* An accent chosen in Settings: its hue, at the amber's lightness on each
-   theme, so that its contrast holds (3:1 on the light background). */
 :root[data-accent] {
 	--wave: light-dark(oklch(0.56 0.13 var(--accent-hue)), oklch(0.82 0.15 var(--accent-hue)));
 }
 
-/* Settings > Display: Light or Dark whatever the computer says. */
 :root[data-theme="light"] {
 	color-scheme: light;
 }
@@ -152,9 +136,6 @@
 	box-sizing: border-box;
 }
 
-/* The focus shows only where the keyboard needs it (`:focus-visible`: a
-   text box always, a button only when reached with the keys), as a line in
-   the accent; nothing else changes on focus. */
 :focus {
 	outline: none;
 }
@@ -164,13 +145,10 @@
 	outline-offset: 1px;
 }
 
-/* A window just opened: its × has the focus without showing it (see
-   `openDialog`). */
 .close.opened:focus-visible {
 	outline: none;
 }
 
-/* Said by a screen reader, not shown (`forReaders`). */
 .for-readers {
 	position: absolute;
 	inline-size: 1px;
@@ -188,25 +166,18 @@ body {
 	flex-direction: column;
 	background: var(--bg);
 	color: var(--fg);
-	/* The page itself never scrolls: the list, the collections and the
-	   windows scroll inside, each on its own. */
+
 	overflow: hidden;
-	/* An app, not a document: no text selected by a drag or a Shift+click.
-	   WebKitGTK still wants the prefixed name. */
+
 	-webkit-user-select: none;
 	user-select: none;
 }
 
-/* What is typed stays selectable, to be copied or replaced, and so do
-   error messages, to be copied into a bug report or a search. */
 input, textarea, #error-text {
 	-webkit-user-select: text;
 	user-select: text;
 }
 
-/* The bar at the top: the app's name, the search, the windows. In a narrow
-   window the buttons go to a second line rather than out of the window,
-   which made the whole page scroll sideways. */
 header {
 	display: flex;
 	flex-wrap: wrap;
@@ -219,8 +190,6 @@ header {
 	border-block-end: 1px solid var(--border);
 }
 
-/* As wide as the collections column under it, so that the search starts
-   where the list does. */
 #brand {
 	display: flex;
 	align-items: center;
@@ -258,7 +227,6 @@ header {
 	font: inherit;
 }
 
-/* The key that goes to the search box, as a hint at its right end. */
 #search-box kbd {
 	position: absolute;
 	inset-inline-end: var(--space-6);
@@ -276,7 +244,6 @@ header {
 	display: none;
 }
 
-/* The tags completing a "#" word, under the box. */
 #search-tags {
 	position: absolute;
 	z-index: 10;
@@ -297,7 +264,6 @@ header {
 	display: none;
 }
 
-/* 24 px high: the least a pointer target may be (WCAG 2.5.8). */
 #search-tags [role="option"] {
 	box-sizing: border-box;
 	block-size: 24px;
@@ -311,7 +277,6 @@ header {
 	cursor: pointer;
 }
 
-/* The active one, which Tab or Enter writes: outlined, not only tinted. */
 #search-tags [aria-selected="true"] {
 	border-color: var(--wave);
 	background: var(--selected);
@@ -327,14 +292,10 @@ header {
 	font: 10px var(--font-mono);
 }
 
-/* The windows' buttons, pushed to the right end. */
 #show-folders {
 	margin-inline-start: auto;
 }
 
-/* An icon before a button's word, drawn in its colour (inline SVG, as the
-   logo: no icon font nor library). It says nothing to screen readers, the
-   word next to it does. */
 .icon {
 	flex: none;
 	inline-size: 14px;
@@ -362,8 +323,6 @@ header {
 	}
 }
 
-/* The buttons with a label: flat and compact, rather than the system's
-   raised ones (big and grey under GTK). */
 header button,
 #player button,
 #folder-list button,
@@ -394,15 +353,12 @@ header button:disabled,
 	cursor: default;
 }
 
-/* The favorites or type filter on: the button stays lit. */
 #favorites-only[aria-pressed="true"],
 #type-filter[aria-pressed="true"] {
 	background: var(--signal-soft);
 	box-shadow: inset 0 0 0 1px var(--signal);
 }
 
-/* Similar's path of references, before the search box, lit like an active
-   filter: each step a button, the current one in bold, × a step back. */
 #similar-trail {
 	display: flex;
 	flex-wrap: wrap;
@@ -441,14 +397,12 @@ header button:disabled,
 	color: var(--muted);
 }
 
-/* A reference and its ×, kept together when the path wraps. */
 #similar-trail .reference {
 	display: inline-flex;
 	align-items: center;
 	white-space: nowrap;
 }
 
-/* 24 px: a pointer target of its own, next to the reference's name. */
 #similar-trail .reference .close {
 	min-inline-size: 24px;
 	min-block-size: 24px;
@@ -456,9 +410,6 @@ header button:disabled,
 	color: var(--muted);
 }
 
-/* Similar's weights: the button after the references, lit when a weight is
-   not plain, and its small window, under the header at the right, without
-   a veil: the list behind is ranked again as the sliders move. */
 #show-weights.changed {
 	color: var(--signal);
 	box-shadow: inset 0 0 0 1px var(--signal);
@@ -496,7 +447,6 @@ header button:disabled,
 	margin: var(--space-8) 0;
 }
 
-/* The grid places the label's text, slider and value in its columns. */
 .weight {
 	display: contents;
 }
@@ -512,13 +462,11 @@ header button:disabled,
 	color: var(--muted);
 }
 
-/* Not at 100 %: the sounds are not compared as they plainly are. */
 #weights-sliders output.shifted {
 	color: var(--signal);
 	font-weight: 600;
 }
 
-/* Similar's Match column: a thin bar, longer the nearer, and its percentage. */
 td.distance .match {
 	display: flex;
 	align-items: center;
@@ -569,8 +517,6 @@ td.distance.reference {
 	accent-color: var(--wave);
 }
 
-/* Loop and Autoplay as switches: the checkbox, transparent, covers its
-   label, so that a click anywhere on it ticks the box. */
 .toggle {
 	position: relative;
 	display: inline-flex;
@@ -598,9 +544,6 @@ td.distance.reference {
 	color: var(--fg);
 }
 
-/* Switched on: in the accent on a tint of it, and in bold, so that on and
-   off are not told apart by colour alone (WCAG 1.4.1). No outline: the
-   icon and the word tell the switch from what is around it. */
 .toggle:has(input:checked) {
 	color: var(--wave);
 	background: color-mix(in srgb, var(--wave) 12%, transparent);
@@ -612,10 +555,6 @@ td.distance.reference {
 	outline-offset: 1px;
 }
 
-/* The windows stand apart from the page behind: a light veil over it, and
-   a border drawn from the text's colour, light on the dark themes and still
-   seen on the light ones (`--border` was lost against the background). */
-/* The Folders window as wide as the window allows: its paths are long. */
 #folders {
 	inline-size: min(70rem, 90vw);
 }
@@ -667,8 +606,6 @@ dialog::backdrop {
 	accent-color: var(--wave);
 }
 
-/* Switched off: still listed, its samples out of the list. Dimmed rather
-   than struck through, which made the path hard to read. */
 #folder-list li.off .path {
 	color: var(--muted);
 	opacity: 0.8;
@@ -687,7 +624,6 @@ dialog::backdrop {
 	margin: 0;
 }
 
-/* Each folder found: its box, the app in bold, the path under it. */
 #found-list {
 	list-style: none;
 	padding: 0;
@@ -718,15 +654,12 @@ dialog::backdrop {
 	box-shadow: inset 0 0 0 1px var(--wave);
 }
 
-/* Collections on the left, the waveform, tags and list on the right. The
-   `min-*: 0` let the list scroll inside its box instead of stretching it. */
 #content {
 	flex: 1;
 	display: flex;
 	min-block-size: 0;
 }
 
-/* The inspector, on the right of the list (after the design). */
 #info {
 	position: relative;
 	inline-size: 320px;
@@ -755,8 +688,6 @@ dialog::backdrop {
 	text-align: center;
 }
 
-/* Small capitals of the mono face: a sample's type, "Batch edit", the
-   sections' titles. */
 #inspect-type,
 #inspector .kicker,
 #inspector h3 {
@@ -769,7 +700,6 @@ dialog::backdrop {
 	color: var(--muted);
 }
 
-/* The name, edited in place: a box seen only when pointed at or typed in. */
 #inspect-name {
 	box-sizing: border-box;
 	inline-size: 100%;
@@ -801,7 +731,6 @@ dialog::backdrop {
 	overflow-wrap: anywhere;
 }
 
-/* Key, BPM, Length, Format, Folder: the labels, then the values in mono. */
 #inspect-props {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -822,7 +751,6 @@ dialog::backdrop {
 	white-space: nowrap;
 }
 
-/* Favorite and Play, side by side. */
 #inspect-actions {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
@@ -851,7 +779,6 @@ dialog::backdrop {
 	color: var(--wave);
 }
 
-/* The tags of the selection, then the box, then suggestions. */
 #tagbar {
 	display: flex;
 	flex-wrap: wrap;
@@ -882,7 +809,6 @@ dialog::backdrop {
 	border-color: var(--muted);
 }
 
-/* The one Tab writes in the box. */
 #tag-suggestions button.completion {
 	color: var(--fg);
 	border-color: var(--wave);
@@ -892,7 +818,6 @@ dialog::backdrop {
 	margin-block-start: 6px;
 }
 
-/* In collections: a box each, ✓ all of the selection, – some of it. */
 #inspect-collection-list {
 	list-style: none;
 	margin: 0;
@@ -936,7 +861,6 @@ dialog::backdrop {
 	background: var(--wave);
 }
 
-/* The buttons folding the Info panel and the collections column. */
 #toggle-info,
 #toggle-collections {
 	inline-size: 2rem;
@@ -954,7 +878,6 @@ dialog::backdrop {
 	color: inherit;
 }
 
-/* Folded: a thin strip with only the button to unfold it. */
 #info.collapsed,
 #collections.collapsed {
 	inline-size: auto;
@@ -965,8 +888,6 @@ dialog::backdrop {
 	display: none;
 }
 
-/* The fold button, at the inspector's top right. */
-/* At the left, the inspector's first line at the right. */
 #toggle-info {
 	position: absolute;
 	inset-block-start: 12px;
@@ -982,7 +903,6 @@ dialog::backdrop {
 	position: static;
 }
 
-/* A label over its value, one after the other. */
 #info-list {
 	margin: 0;
 	font-size: 0.9em;
@@ -992,9 +912,6 @@ dialog::backdrop {
 	margin: 0;
 }
 
-/* When the panel overflows, WebKitGTK draws it on a scrolling layer of its
-   own, where text without a background of its own is smoothed otherwise and
-   looks bold (the same as the list's rows, see `tbody tr`). */
 #info-list dt,
 #info-list dd,
 #info-list h3,
@@ -1042,8 +959,7 @@ dialog::backdrop {
 
 #collections {
 	position: relative;
-	/* Changed by dragging its right edge (`--collections-width`, set by the
-	   page). */
+
 	inline-size: var(--collections-width, 13rem);
 	flex-shrink: 0;
 	box-sizing: border-box;
@@ -1053,7 +969,6 @@ dialog::backdrop {
 	background: var(--surface);
 }
 
-/* The left column: sections stacked, the whole column scrolling. */
 #sidebar {
 	flex: 1;
 	min-block-size: 0;
@@ -1069,8 +984,6 @@ dialog::backdrop {
 	flex-direction: column;
 }
 
-/* A section's title, small capitals in the mono face, its buttons at the
-   right end. */
 #sidebar h2 {
 	display: flex;
 	align-items: center;
@@ -1102,12 +1015,10 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* The Type section's button lit while a type is searched. */
 #type-filter[aria-pressed="true"] {
 	color: var(--wave);
 }
 
-/* Sorting the Tags: the order in use stands out. */
 #tag-sort {
 	display: flex;
 	gap: var(--space-2);
@@ -1131,7 +1042,6 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* The fold button, at the column's top right, over the first title. */
 #toggle-collections {
 	position: absolute;
 	inset-block-start: 10px;
@@ -1148,7 +1058,6 @@ dialog::backdrop {
 	position: static;
 }
 
-/* Library, collections, types: one line each, its count at the right. */
 .side-list {
 	list-style: none;
 	margin: 0;
@@ -1178,7 +1087,6 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* On the lit background the muted count was under 4.5:1. */
 .side-list li.active .count,
 .folder-row[aria-selected="true"] .count {
 	color: inherit;
@@ -1197,9 +1105,6 @@ dialog::backdrop {
 	font: 11px var(--font-mono);
 }
 
-/* Folders: a tree (tree.js). Each folder is a line, those inside it under
-   it, indented by its level; the open one lit as a collection is. The focus
-   is drawn on the folder's own line, not round the folders below it. */
 #folder-tree li {
 	display: block;
 	block-size: auto;
@@ -1231,7 +1136,6 @@ dialog::backdrop {
 	outline-offset: -2px;
 }
 
-/* 24 px wide and as high as the line: a pointer target of its own. */
 .folder-row .twisty {
 	flex: none;
 	inline-size: 24px;
@@ -1262,13 +1166,11 @@ dialog::backdrop {
 	cursor: default;
 }
 
-/* Folders from a file manager over the list: dropped, they are added. */
 #list.folder-drop {
 	outline: 2px solid var(--signal);
 	outline-offset: -2px;
 }
 
-/* The collection under the cursor while dragging samples. */
 #collection-list li.drop-target {
 	outline: 1px dashed var(--signal);
 	outline-offset: -1px;
@@ -1279,7 +1181,6 @@ dialog::backdrop {
 	cursor: default;
 }
 
-/* A collection's ×, seen when the pointer is on it. */
 #collection-list button {
 	opacity: 0;
 	border: none;
@@ -1297,7 +1198,6 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* A type's colour, as a small dot. */
 .type-dot {
 	flex: none;
 	inline-size: 7px;
@@ -1306,7 +1206,6 @@ dialog::backdrop {
 	border-radius: 50%;
 }
 
-/* The box naming a new collection, opened by the section's "+". */
 #new-collection input {
 	box-sizing: border-box;
 	inline-size: 100%;
@@ -1320,7 +1219,6 @@ dialog::backdrop {
 	font: inherit;
 }
 
-/* Tags: chips going to the next line, combined in the search. */
 #tag-list {
 	list-style: none;
 	display: flex;
@@ -1352,7 +1250,6 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* A little stronger than `--muted`, which was under 4.5:1 on the chip. */
 #tag-list .count {
 	color: color-mix(in srgb, var(--fg) 68%, var(--field));
 	font: 10px var(--font-mono);
@@ -1373,7 +1270,6 @@ dialog::backdrop {
 	margin-inline-end: 0;
 }
 
-/* Right-click menu of the list. */
 #context-menu {
 	position: fixed;
 	z-index: 10;
@@ -1423,7 +1319,6 @@ dialog::backdrop {
 	color: inherit;
 }
 
-/* A collection already holding the sample. */
 #context-menu button:disabled {
 	color: var(--muted);
 	font-style: italic;
@@ -1437,15 +1332,11 @@ dialog::backdrop {
 	font: inherit;
 }
 
-/* The header's menu: the ✓ of a column shown, its place kept for one
-   hidden, so that the names are aligned. */
 #context-menu .tick {
 	display: inline-block;
 	inline-size: 1.4em;
 }
 
-/* The type picker (see `openTypePicker`): families on the left, the
-   subtypes of the one pointed at on the right, or the search's results. */
 #type-picker {
 	position: fixed;
 	z-index: 10;
@@ -1514,7 +1405,6 @@ dialog::backdrop {
 	max-block-size: 20rem;
 }
 
-/* 24 px high at least: one under the other, pointer targets of their own. */
 #type-picker button {
 	min-block-size: 24px;
 	display: block;
@@ -1540,7 +1430,6 @@ dialog::backdrop {
 	background: var(--hover);
 }
 
-/* The family whose subtypes show on the right. */
 #type-families button.open {
 	background: var(--selected);
 }
@@ -1550,7 +1439,6 @@ dialog::backdrop {
 	border-block-start: 1px solid var(--border);
 }
 
-/* The methods of "Detect BPM…", under where the button was. */
 #context-menu button.method {
 	padding-inline-start: var(--space-12);
 }
@@ -1560,32 +1448,24 @@ dialog::backdrop {
 	border-block-start: 1px solid var(--border);
 }
 
-/* The playback bar, at the bottom: the selected sample, its waveform and
-   the playback controls. */
 #player {
 	display: flex;
 	align-items: center;
 	gap: var(--space-8);
 	padding: var(--space-4) var(--space-6);
 	background: var(--header);
-	/* Its height is set by dragging the handle above it (`setPlayerHeight`),
-	   never past half the window. */
+
 	flex: none;
 	box-sizing: border-box;
 	min-block-size: 104px;
 	max-block-size: 50vh;
 }
 
-/* The handle above the playback bar, its fine line the bar's top edge. */
 #player-resizer {
 	margin: 0;
 	background-color: var(--header);
 }
 
-/* Previous and next around play / pause, drawn in CSS: the glyphs of the
-   fonts differ from one system to the other. The button's text (▶ or ⏸)
-   stays, for screen readers, hidden by its size. */
-/* Previous, play and next, and under them the Loop and Auto switches. */
 #transport-column {
 	flex: none;
 	display: flex;
@@ -1621,7 +1501,6 @@ dialog::backdrop {
 	color: var(--fg);
 }
 
-/* A bar and a triangle pointing away from it. */
 #player .step::before {
 	content: "";
 	inline-size: 7px;
@@ -1643,7 +1522,6 @@ dialog::backdrop {
 	color: var(--bg);
 }
 
-/* Nothing selected, nothing to play. */
 #player #play:disabled {
 	background: var(--button);
 	color: var(--muted);
@@ -1666,7 +1544,6 @@ dialog::backdrop {
 	clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-/* Two bars while a sound plays. */
 #player #play.playing::before {
 	inline-size: 4px;
 	border-inline-start: 4px solid currentColor;
@@ -1711,10 +1588,6 @@ dialog::backdrop {
 	font-size: 0.85em;
 }
 
-/* Pitch in semitones and fine tuning in cents, one above the other. */
-/* Pitch, Fine and the tempo: three columns, each with its name above and
-   its value below (after a hardware-like knob: the name, the dial, its two
-   ends, the value in a box). */
 #pitch-options {
 	display: flex;
 	align-items: flex-start;
@@ -1741,10 +1614,6 @@ dialog::backdrop {
 	letter-spacing: 0.06em;
 }
 
-/* Pitch and Fine: a knob (`makeKnob`). Its cap is lit from the top left and
-   does not turn; the mark in the accent does, from 7 to 5 o'clock. The
-   slider itself lies over it, unseen, for the keyboard, screen readers and
-   the pointer. */
 .knob {
 	--knob-high: light-dark(#fdfdfb, #4a4d55);
 	--knob-low: light-dark(#c9cac4, #17181b);
@@ -1762,7 +1631,6 @@ dialog::backdrop {
 	box-shadow: 0 2px 4px light-dark(rgb(0 0 0 / 20%), rgb(0 0 0 / 55%));
 }
 
-/* Turned round the dial's centre, 16 px under the mark's top. */
 .knob .dial::after {
 	content: "";
 	position: absolute;
@@ -1787,13 +1655,11 @@ dialog::backdrop {
 	cursor: ns-resize;
 }
 
-/* The slider is unseen: its focus is drawn round the dial. */
 .knob:has(input:focus-visible) .dial {
 	outline: 2px solid var(--wave);
 	outline-offset: 2px;
 }
 
-/* The knob's two ends, under it at the left and the right. */
 .knob-scale {
 	display: flex;
 	justify-content: space-between;
@@ -1803,7 +1669,6 @@ dialog::backdrop {
 	pointer-events: none;
 }
 
-/* The value, in a box under the knob. */
 .knob-box output {
 	box-sizing: border-box;
 	min-inline-size: 56px;
@@ -1834,7 +1699,6 @@ dialog::backdrop {
 	font-size: 0.85em;
 }
 
-/* Not at 0: the sound is not heard as it is in the file. */
 #pitch-options output.shifted,
 #target-bpm.shifted {
 	color: var(--signal);
@@ -1848,8 +1712,6 @@ dialog::backdrop {
 	font-size: 0.85em;
 }
 
-/* The time along the waveform, above it: a tick and its seconds at each
-   step (`drawRuler`), smaller ticks between them. */
 #wave-ruler {
 	position: absolute;
 	inset-block: 0 auto;
@@ -1874,7 +1736,6 @@ dialog::backdrop {
 	white-space: nowrap;
 }
 
-/* The waveform, and under it the time played and the sample's length. */
 #wave-column {
 	flex: 1;
 	align-self: stretch;
@@ -1884,8 +1745,6 @@ dialog::backdrop {
 	gap: var(--space-2);
 }
 
-/* Nothing selected: no time to write. Hidden rather than taken out, so that
-   the bar keeps its height. */
 #player.empty #wave-ruler,
 #player.empty #wave-times {
 	visibility: hidden;
@@ -1899,20 +1758,15 @@ dialog::backdrop {
 	font-variant-numeric: tabular-nums;
 }
 
-/* As high as the playback bar, whatever its width. */
 #wave-box {
 	--ruler: 1rem;
 	flex: 1;
 	min-block-size: 0;
 	position: relative;
-	/* Zoomed in, the marks, the region and the playhead out of the part
-	   shown are placed past its edges. */
+
 	overflow: hidden;
 }
 
-/* Out of the flow: a canvas in it would take the height of its bitmap
-   scaled to its width (its `height` attribute times the ratio), and
-   `drawWaveform`, sizing the bitmap after it, would grow it at each draw. */
 #wave,
 #wave-played {
 	position: absolute;
@@ -1924,11 +1778,6 @@ dialog::backdrop {
 	cursor: text;
 }
 
-/* The regions the sound's attacks cut the waveform into (`drawRegions`): a
-   dashed line before each attack, over the waveform, and the region chosen
-   lit under it. */
-/* The part played, over the waveform, cut at the playhead: the clicks go
-   through to the waveform under it. */
 #wave-played {
 	pointer-events: none;
 }
@@ -1957,8 +1806,6 @@ dialog::backdrop {
 	background: var(--selected);
 }
 
-/* A line over the waveform, moved rather than redrawing the waveform at
-   every frame. */
 #playhead {
 	position: absolute;
 	inset-block-start: var(--ruler);
@@ -1969,8 +1816,6 @@ dialog::backdrop {
 	pointer-events: none;
 }
 
-/* A tag of the selection, with its ×; on some samples only, dashed with how
-   many carry it. */
 .tag {
 	display: inline-flex;
 	align-items: center;
@@ -2008,7 +1853,7 @@ dialog::backdrop {
 	min-inline-size: 0;
 	block-size: 30px;
 	box-sizing: border-box;
-	/* WebKit may give inputs a margin of their own. */
+
 	margin: 0;
 	padding: 0 10px;
 	border: 1px solid var(--border);
@@ -2018,28 +1863,21 @@ dialog::backdrop {
 	font: 12px var(--font);
 }
 
-/* Scrolls both ways: sideways when the columns are wider than the list. */
 main {
 	flex: 1;
 	overflow: auto;
 }
 
-/* The list takes the focus to get the keys, with nothing to show for it. */
 main:focus-visible {
 	outline: none;
 }
 
-/* Fixed layout: the columns take the widths of the <col> elements (set by
-   dragging the headers' edges), not those of their content. Tags, with no
-   width, takes the rest. */
 table {
 	inline-size: 100%;
 	table-layout: fixed;
 	border-collapse: collapse;
 }
 
-/* The columns of a fixed width: a row's play button, its small waveform
-   (112 px and its padding), its star. */
 .col-play {
 	inline-size: 36px;
 }
@@ -2052,8 +1890,6 @@ table {
 	inline-size: 32px;
 }
 
-/* Fitting a column to its content (double-click on its handle): a table
-   out of sight, as wide as its widest cell. */
 table.measure {
 	position: absolute;
 	inset-block-start: 0;
@@ -2064,8 +1900,6 @@ table.measure {
 	pointer-events: none;
 }
 
-/* With the line between the columns, which a cell alone in its row loses
-   (`td:last-child`): without it the width fitted was a pixel short. */
 table.measure th,
 table.measure td {
 	overflow: visible;
@@ -2076,7 +1910,6 @@ table.measure td {
 	inline-size: 2.6rem;
 }
 
-/* The handle on a header's right edge to change the column's width. */
 .resizer {
 	position: absolute;
 	inset-block-start: 0;
@@ -2086,14 +1919,12 @@ table.measure td {
 	cursor: col-resize;
 }
 
-/* The same handle lying down: between the collections and the tags, it
-   shares the column's height. Edge to edge of the column. */
 .row-resizer {
 	flex: none;
 	block-size: 6px;
 	margin: 0 calc(-1 * var(--space-6));
 	cursor: row-resize;
-	/* A fine line in its middle separates the collections from the tags. */
+
 	background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
 }
 
@@ -2102,10 +1933,6 @@ table.measure td {
 	background: var(--wave);
 }
 
-/* The list's header, above it and outside its scrolling (see `listHead` in
-   main.js): sideways, it follows the list through `scrollLeft`. */
-/* The bar above the list, after the design: the view's name, its count,
-   the search's words as chips. */
 #context-bar {
 	flex: none;
 	display: flex;
@@ -2181,7 +2008,6 @@ table.measure td {
 	color: var(--fg);
 }
 
-/* Takes what the rest leaves: the first to give way in a narrow window. */
 #list-hints {
 	flex: 1 1 0;
 	min-inline-size: 0;
@@ -2196,7 +2022,6 @@ table.measure td {
 	background: var(--header);
 }
 
-/* The list's header, after the design: small capitals of the mono face. */
 th {
 	position: relative;
 	block-size: 30px;
@@ -2217,9 +2042,6 @@ th, td {
 	text-overflow: ellipsis;
 }
 
-/* No line between the columns, as in the design: none at all, a
-   transparent border would let the background through between the cells
-   of a selected row. */
 th, td {
 	border-inline-end: none;
 }
@@ -2248,22 +2070,15 @@ td {
 	cursor: default;
 }
 
-/* Every row has the same height: the virtual list (see `drawRows` in
-   main.js) places rows by computing, not by measuring each one. */
-/* Compact (30 px) or comfortable (40 px), in Settings; the line under each
-   row counted in. */
 tbody tr:not(.spacer) td {
 	block-size: var(--row-height);
 	padding-block-start: 0;
 	padding-block-end: 0;
 	line-height: var(--row-height);
-	/* Drawn as a background: a border would be split between two rows by
-	   the collapsed table, and give them heights of half a pixel off. */
+
 	background-image: linear-gradient(to top, color-mix(in srgb, var(--border) 70%, var(--bg)) 1px, transparent 1px);
 }
 
-/* A row's play button: round, a triangle, two bars in the accent while its
-   sample plays. */
 td.play {
 	padding-block: 0;
 	padding-inline: var(--space-6) 0;
@@ -2305,7 +2120,6 @@ tbody tr.playing:not(.paused) td.play button::before {
 	box-sizing: content-box;
 }
 
-/* A row's small waveform: grey, the part played over it in the accent. */
 td.wave {
 	position: relative;
 	text-overflow: clip;
@@ -2333,7 +2147,6 @@ td.wave .played {
 	clip-path: inset(0 var(--played, 100%) 0 var(--played-from, 0%));
 }
 
-/* A tag in a row: a small chip; how many more in the mono face. */
 .tag-chip {
 	display: inline-block;
 	padding: 0 6px;
@@ -2357,7 +2170,6 @@ td.type .type-dot {
 	vertical-align: middle;
 }
 
-/* The name stands out; the numbers in the mono face. */
 td.name {
 	font-weight: 500;
 	color: color-mix(in srgb, var(--fg) 92%, var(--bg));
@@ -2376,7 +2188,6 @@ td.number, td.bpm, td.key, td.distance .percent {
 	color: color-mix(in srgb, var(--fg) 72%, var(--bg));
 }
 
-/* The empty rows above and below the rows on screen. */
 tbody tr.spacer td {
 	padding: 0;
 	border: none;
@@ -2398,19 +2209,14 @@ td.star {
 	cursor: pointer;
 }
 
-/* The header's star as the other headers: in the accent it was under 4.5:1
-   on the light theme. */
 th.star {
 	color: inherit;
 }
 
-/* Not a favorite: the empty star, grey. */
 td.star.off {
 	color: color-mix(in srgb, var(--fg) 30%, var(--bg));
 }
 
-/* No padding and no ellipsis: the × button fills its narrow cell, which
-   would otherwise show "…" beside it. */
 .remove {
 	padding: 0;
 	text-overflow: clip;
@@ -2439,27 +2245,22 @@ td.remove button:hover {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Loop / one-shot: centred, it is a mark rather than a text. */
 td.loop,
 th[data-sort="loop"] {
 	text-align: center;
 }
 
-/* A tempo estimated from the length, not written in the name. */
 .estimated {
 	color: var(--muted);
 }
 
-/* A tempo or a key being edited (double-click). */
-/* No border nor vertical padding: rows have a fixed height, which the
-   virtual list relies on. */
 td.bpm input, td.key input {
 	inline-size: 100%;
 	box-sizing: border-box;
 	padding: 0 var(--space-2);
 	border: 0;
 	outline: 1px solid var(--wave);
-	/* Inside the box: the cell would cut an outline drawn outside it. */
+
 	outline-offset: -1px;
 	background: var(--surface);
 	color: var(--fg);
@@ -2473,14 +2274,10 @@ td.bpm input.invalid, td.key input.invalid {
 	outline-offset: -2px;
 }
 
-/* Every row has a background of its own: without one, WebKitGTK draws the
-   text with another smoothing, which looks bold next to a row that has one. */
 tbody tr {
 	background: var(--bg);
 }
 
-/* One row in two (see `buildRow`), under the hover and the selection. */
-/* No stripes in the design: the line under each row parts them. */
 tbody tr.striped {
 	background: var(--bg);
 }
@@ -2489,9 +2286,6 @@ tbody tr:hover td {
 	box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--fg) 3%, transparent);
 }
 
-/* Selected: the accent behind the row and a bar of it at its left edge;
-   the current row (played, shown in the playback bar) deeper. The design's
-   8 % and 15 % were hardly seen. */
 tbody tr.selected {
 	background: color-mix(in srgb, var(--wave) 18%, var(--bg));
 }
@@ -2508,11 +2302,6 @@ tbody tr.selected:hover td:first-child {
 	box-shadow: inset 3px 0 0 var(--wave), inset 0 0 0 999px color-mix(in srgb, var(--fg) 3%, transparent);
 }
 
-/* Similar: the references' names in bold, and a line under the last one
-   while they head the list (sorted by Match), setting them apart from their
-   neighbours. Drawn as a background rather than a border, which would make
-   the row a pixel taller than the virtual list's fixed height, and would
-   clash with the current row's inner shadows. */
 tbody tr.last-reference td, tbody tr.group-end td {
 	background-image: linear-gradient(to top, var(--muted) 1px, transparent 1px);
 }
@@ -2521,15 +2310,12 @@ tbody tr.in-path td.name {
 	font-weight: 600;
 }
 
-
-
 #status-box {
 	display: flex;
 	align-items: center;
 	gap: var(--space-6);
 }
 
-/* An error, above the status line until closed (see `showError`). */
 #error-box {
 	position: fixed;
 	z-index: 20;
@@ -2547,7 +2333,6 @@ tbody tr.in-path td.name {
 	box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
 }
 
-/* In inverse video, so that it stands out from the rows under it. */
 #toast {
 	position: fixed;
 	z-index: 20;
@@ -2570,7 +2355,6 @@ tbody tr.in-path td.name {
 	}
 }
 
-/* Several problems at once come one per line. */
 #error-text {
 	white-space: pre-line;
 }
@@ -2608,8 +2392,6 @@ tbody tr.in-path td.name {
 	inline-size: 8rem;
 }
 
-/* A fixed height: the status text changing (a sound played, paused) moved
-   the playback bar above by a pixel or so. */
 footer {
 	box-sizing: border-box;
 	block-size: 1.65rem;
@@ -2624,8 +2406,6 @@ footer {
 	font-size: 0.9em;
 }
 
-/* A short light on what just changed (see `flash` in main.js). The end of
-   the animation is the element's own background. */
 @keyframes flash {
 	from {
 		background: color-mix(in srgb, var(--signal) 55%, transparent);
@@ -2636,7 +2416,6 @@ footer {
 	animation: flash 0.8s ease-out;
 }
 
-/* Colours of tags and collections (palette in the Settings window). */
 .dot {
 	display: inline-block;
 	inline-size: 0.6em;
@@ -2646,7 +2425,6 @@ footer {
 	vertical-align: baseline;
 }
 
-/* A coloured tag in the list's Tags column. */
 .chip {
 	display: inline-block;
 	padding: 0 var(--space-4);
@@ -2665,7 +2443,6 @@ footer {
 	gap: var(--space-4);
 }
 
-/* A window's title with its × at the top right. */
 .dialog-head {
 	display: flex;
 	align-items: center;
@@ -2692,9 +2469,6 @@ footer {
 	color: var(--fg);
 }
 
-/* Settings: tabs down the left side, one panel shown at a time. The window
-   keeps one height whatever the tab, a long panel (the palette, the
-   shortcuts) scrolling inside it. */
 #settings {
 	padding: var(--space-8);
 }
@@ -2759,7 +2533,6 @@ footer {
 	overflow-y: auto;
 }
 
-/* `display: flex` would otherwise win over the `hidden` attribute. */
 #settings section[hidden] {
 	display: none;
 }
@@ -2770,7 +2543,6 @@ footer {
 	color: var(--muted);
 }
 
-/* A label and its control on one line. */
 .setting {
 	display: flex;
 	align-items: center;
@@ -2782,7 +2554,6 @@ footer {
 	gap: var(--space-4);
 }
 
-/* A swatch per hue, in the colour the accent takes on this theme. */
 #accent button {
 	inline-size: 20px;
 	block-size: 20px;
@@ -2802,7 +2573,6 @@ footer {
 	outline-offset: 2px;
 }
 
-/* `display: flex` would otherwise win over the `hidden` attribute. */
 .setting[hidden],
 .check[hidden] {
 	display: none;
@@ -2836,7 +2606,6 @@ footer {
 	padding: var(--space-2) var(--space-4);
 }
 
-/* A name not being edited reads as text, not as a box to type in. */
 #color-list input[type="text"]:read-only {
 	border-color: transparent;
 	background: transparent;
@@ -2861,8 +2630,6 @@ footer {
 	cursor: pointer;
 }
 
-/* The conversion window: its settings one under the other, its buttons at
-   the bottom right. */
 #convert-form {
 	display: flex;
 	flex-direction: column;
@@ -2885,15 +2652,11 @@ footer {
 	gap: var(--space-6);
 }
 
-/* The button that does the job stands out, with text that keeps its
-   contrast in every theme (a fill of the main colour would not). */
 #convert-go {
 	font-weight: 600;
 	box-shadow: inset 0 0 0 1px var(--wave);
 }
 
-/* Settings > Keyboard shortcuts: the keys on the left, what they do on the
-   right. */
 #shortcuts {
 	display: grid;
 	grid-template-columns: max-content 1fr;
@@ -2922,8 +2685,6 @@ kbd {
 	font-size: 0.9em;
 }
 
-/* A text box is told from what is around it by its outline: 3:1 at least
-   (WCAG 1.4.11), which `--border` did not reach. */
 #search, #new-tags {
 	border-color: color-mix(in srgb, var(--fg) 55%, var(--bg));
 }

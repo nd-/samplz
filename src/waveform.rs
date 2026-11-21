@@ -210,8 +210,10 @@ pub fn to_bytes(peaks: &[Peak]) -> Vec<u8> {
 
 pub fn from_bytes(bytes: &[u8]) -> Vec<Peak> {
     bytes
-        .chunks_exact(2)
-        .map(|pair| (from_byte(pair[0]), from_byte(pair[1])))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[low, high]| (from_byte(low), from_byte(high)))
         .collect()
 }
 

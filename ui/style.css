@@ -1659,7 +1659,8 @@ dialog::backdrop {
 	display: grid;
 	grid-template-columns: auto auto auto;
 	align-items: center;
-	gap: var(--space-1) var(--space-4);
+	/* Room between the two knobs for the focus drawn round one of them. */
+	gap: var(--space-4) var(--space-4);
 	font-size: 0.85em;
 	color: var(--muted);
 }
@@ -1711,6 +1712,52 @@ dialog::backdrop {
 	inset: 0 0 auto;
 	height: var(--ruler);
 	overflow: hidden;
+/* Pitch and Fine: a knob (`makeKnob`). The dial turns with the value, its
+   mark in the accent; the slider itself lies over it, unseen, for the
+   keyboard, screen readers and the pointer. */
+.knob {
+	position: relative;
+	width: 30px;
+	height: 30px;
+}
+
+.knob .dial {
+	position: absolute;
+	inset: 0;
+	border: 2px solid color-mix(in srgb, var(--fg) 55%, var(--bg));
+	border-radius: 50%;
+	background: var(--button);
+	transform: rotate(var(--turn, 0deg));
+}
+
+.knob .dial::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 50%;
+	width: 3px;
+	height: 9px;
+	margin-left: -1.5px;
+	border-radius: 1.5px;
+	background: var(--wave);
+}
+
+#pitch, #fine {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: ns-resize;
+}
+
+/* The slider is unseen: its focus is drawn round the dial. */
+.knob:has(input:focus-visible) .dial {
+	outline: 2px solid var(--wave);
+	outline-offset: 2px;
+}
+
 	color: var(--muted);
 	font-size: 0.7rem;
 	line-height: var(--ruler);

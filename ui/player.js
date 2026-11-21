@@ -798,6 +798,10 @@ function applyPlayback() {
   previousSpeed = playSpeed();
   pitchValue.textContent = `${signed(Number(pitchSlider.value))} st`;
   fineValue.textContent = `${signed(Number(fineSlider.value))} ct`;
+  // What a screen reader says of each knob, and where its mark points.
+  pitchSlider.setAttribute("aria-valuetext", `${signed(Number(pitchSlider.value))} semitones`);
+  fineSlider.setAttribute("aria-valuetext", `${signed(Number(fineSlider.value))} cents`);
+  for (const turn of knobTurns) turn();
   pitchValue.classList.toggle("shifted", pitchSlider.value !== "0");
   fineValue.classList.toggle("shifted", fineSlider.value !== "0");
   targetBox.classList.toggle("shifted", targetBox.value !== "");
@@ -806,6 +810,61 @@ function applyPlayback() {
 }
 
 let previousSpeed = 1;
+// Pitch and Fine are knobs: a dial that turns with the value, from 7 to 5
+// o'clock, 0 at the top. The `<input type="range">` stays, unseen over the
+// dial, so that the keyboard and screen readers have a slider as before
+// (arrows, Home, End, its name and value); the pointer turns the knob by
+// dragging up or down, `pixelsPerStep` a step, or with the wheel, which
+// needs no drag.
+const knobTurns = [];
+
+function makeKnob(slider, pixelsPerStep) {
+  const knob = document.createElement("span");
+  knob.className = "knob";
+  const dial = document.createElement("span");
+  dial.className = "dial";
+  dial.setAttribute("aria-hidden", "true");
+  slider.replaceWith(knob);
+  knob.append(dial, slider);
+  const [least, most] = [Number(slider.min), Number(slider.max)];
+  knobTurns.push(() => {
+    knob.style.setProperty("--turn", `${-135 + (270 * (Number(slider.value) - least)) / (most - least)}deg`);
+  });
+  const set = (value) => {
+    const next = Math.min(most, Math.max(least, value));
+    if (next === Number(slider.value)) return;
+    slider.value = next;
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  // The slider's own drag, sideways over 30 px, would be far too coarse.
+  slider.addEventListener("mousedown", (event) => event.preventDefault());
+  let drag = null;
+  slider.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    slider.setPointerCapture(event.pointerId);
+    slider.focus();
+    drag = { y: event.clientY, value: Number(slider.value) };
+  });
+  slider.addEventListener("pointermove", (event) => {
+    if (drag) set(drag.value + Math.round((drag.y - event.clientY) / pixelsPerStep));
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    slider.addEventListener(type, () => {
+      drag = null;
+    });
+  }
+  slider.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      set(Number(slider.value) + (event.deltaY < 0 ? 1 : -1));
+    },
+    { passive: false },
+  );
+}
+makeKnob(pitchSlider, 3);
+makeKnob(fineSlider, 2);
+
 for (const slider of [pitchSlider, fineSlider]) {
   slider.addEventListener("input", applyPlayback);
   slider.addEventListener("dblclick", () => {

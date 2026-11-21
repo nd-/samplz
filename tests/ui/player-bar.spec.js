@@ -50,3 +50,52 @@ test("no Stop button: play / pause, and Esc to stop", async ({ page }) => {
   await page.keyboard.press("Escape");
   expect(await calls(page, "stop")).toHaveLength(1);
 });
+
+test("Pitch and Fine are knobs: dragged up or down, turned by the wheel or the arrow keys", async ({ page }) => {
+  const pitch = page.getByRole("slider", { name: "Pitch" });
+  const value = page.locator("#pitch-value");
+  const turn = () => page.locator(".knob").first().evaluate((knob) => knob.style.getPropertyValue("--turn"));
+  // At 0 the mark is at the top; the slider is still there for the keys.
+  await expect(pitch).toHaveValue("0");
+  expect(await turn()).toBe("0deg");
+
+  // Dragged up: 3 px a semitone. The pointer does not have to stay on it.
+  const box = await page.locator(".knob").first().boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 36, { steps: 4 });
+  await expect(value).toHaveText("+12 st");
+  await page.mouse.move(x, y + 300, { steps: 4 });
+  await page.mouse.up();
+  // Never past its ends: 7 o'clock.
+  await expect(value).toHaveText("-24 st");
+  expect(await turn()).toBe("-135deg");
+  expect((await calls(page, "set_playback")).at(-1)).toMatchObject({ semitones: -24 });
+
+  // The wheel, which needs no drag, then the arrow keys and Home.
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -100);
+  await expect(value).toHaveText("-23 st");
+  await pitch.focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
+  await expect(value).toHaveText("-21 st");
+  await expect(pitch).toHaveAttribute("aria-valuetext", "-21 semitones");
+  await page.keyboard.press("End");
+  await expect(value).toHaveText("+24 st");
+  expect(await turn()).toBe("135deg");
+
+  // A double-click brings it back to 0.
+  await pitch.dblclick();
+  await expect(value).toHaveText("0 st");
+  expect(await turn()).toBe("0deg");
+
+  // Fine, in cents: 2 px a cent.
+  const fine = await page.locator(".knob").nth(1).boundingBox();
+  await page.mouse.move(fine.x + fine.width / 2, fine.y + fine.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(fine.x + fine.width / 2, fine.y + fine.height / 2 - 20, { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator("#fine-value")).toHaveText("+10 ct");
+});

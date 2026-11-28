@@ -411,3 +411,24 @@ document.getElementById("show-settings").addEventListener("click", () => {
   renderSettings();
   openDialog(settingsDialog);
 });
+
+// samplr is free: the Support buttons (header, About) and the link to the
+// source open their page in the system's browser. Rust holds the addresses,
+// the page only names them (`open_web_page`).
+async function openWebPage(page) {
+  try {
+    await window.__TAURI__.core.invoke("open_web_page", { page });
+  } catch (error) {
+    showError(`The page could not be opened: ${error}`);
+  }
+}
+
+for (const id of ["support", "about-support"]) {
+  document.getElementById(id).addEventListener("click", () => openWebPage("support"));
+}
+document.getElementById("about-source").addEventListener("click", () => openWebPage("source"));
+
+window.__TAURI__.app.getVersion().then(
+  (version) => (document.getElementById("about-version").textContent = version),
+  () => {},
+);

@@ -331,7 +331,7 @@ header {
 	stroke-linejoin: round;
 }
 
-#show-folders, #show-settings {
+#show-folders, #show-settings, .support {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-3);
@@ -2561,6 +2561,48 @@ footer {
 
 #settings section[hidden] {
 	display: none;
+}
+
+#about-name {
+	font-size: 1.2em;
+	font-weight: 600;
+}
+
+#about-version {
+	color: var(--muted);
+	font: 0.8em var(--font-mono);
+}
+
+#panel-about p {
+	margin: 0;
+}
+
+#about-support {
+	padding: var(--space-3) var(--space-6);
+	border: none;
+	border-radius: 4px;
+	background: var(--button);
+	color: var(--fg);
+	font: inherit;
+	cursor: pointer;
+	&:hover {
+		background: var(--button-hover);
+	}
+}
+
+.support .icon {
+	stroke: var(--wave);
+}
+
+button.link {
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	line-height: 24px;
+	text-decoration: underline;
+	cursor: pointer;
 }
 
 #settings .hint {

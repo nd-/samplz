@@ -572,6 +572,35 @@ fn library_problems(library: State<Library>) -> Vec<String> {
     library.take_problems()
 }
 
+/// The pages of the web the app links to, by name: the page may only name
+/// one of them, never give an address, so that it cannot open anything else.
+const WEB_PAGES: [(&str, &str); 2] = [
+    ("support", "https://ko-fi.com/nicod_"),
+    ("source", "https://github.com/nd-/samplr"),
+];
+
+/// Opens one of `WEB_PAGES` in the system's browser: `open` on Mac,
+/// `xdg-open` on Linux, the Explorer on Windows, which hands an address to
+/// the browser chosen.
+#[tauri::command(async)]
+fn open_web_page(page: String) -> Result<(), String> {
+    let (_, address) = WEB_PAGES
+        .iter()
+        .find(|(name, _)| *name == page)
+        .ok_or(format!("no page named {page}"))?;
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(windows)]
+    let program = "explorer";
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let program = "xdg-open";
+    std::process::Command::new(program)
+        .arg(address)
+        .spawn()
+        .map_err(|e| format!("the browser could not be opened: {e}"))?;
+    Ok(())
+}
+
 /// Shows samples' files in the system's file manager, selected: the Finder
 /// on Mac (`open -R`); on Linux the file manager answering the freedesktop
 /// `FileManager1` D-Bus interface (Nautilus, Dolphin, Nemo…), through
@@ -1188,6 +1217,7 @@ fn main() {
             convert_formats,
             library_problems,
             reveal,
+            open_web_page,
             file_info,
             convert_samples,
             colors,

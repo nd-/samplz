@@ -267,3 +267,28 @@ test("the shortcuts are listed with Linux keys here", async ({ page }) => {
   await expect(shortcuts).toContainText("Ctrl+T");
   await expect(shortcuts).not.toContainText("⌘");
 });
+
+test("Support and About open their pages in the browser, named, never an address", async ({ page }) => {
+  const opened = async () =>
+    (await calls(page, "open_web_page")).map((args) => args.page);
+
+  await page.getByRole("button", { name: "Support", exact: true }).click();
+  expect(await opened()).toEqual(["support"]);
+
+  await openSettings(page, "about");
+  const about = page.getByRole("tabpanel", { name: "About" });
+  await expect(about).toContainText("samplr 0.1.0");
+  await about.getByRole("button", { name: "Support samplr on Ko-fi" }).click();
+  await about.getByRole("button", { name: "The source code on GitHub" }).click();
+  expect(await opened()).toEqual(["support", "support", "source"]);
+
+  // Reached from the keys: ↑ from Display goes round to About.
+  await page.locator("#tab-display").click();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("tab", { name: "About" })).toBeFocused();
+  await expect(about).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(about.getByRole("button", { name: "Support samplr on Ko-fi" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await opened()).toEqual(["support", "support", "source", "support"]);
+});

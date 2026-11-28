@@ -62,13 +62,14 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
 - The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches; an icon on Folders…, Settings…, Loop and Auto.
 - A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the open collection and the search's words, each taken out by its ×, all by Clear.
-- Settings in tabs (Display, Colours, Options, Shortcuts), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
+- Settings in tabs (Display, Colours, Options, Shortcuts, About), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - Accessibility (WCAG 2.2 level AA as the aim): a button, a switch or a slider reached with Tab is used with its own keys, every window and control has a name for screen readers, and text keeps its contrast on both themes; menus open with Shift+F10, a column's header sorts with Enter and resizes with Shift+← →, F2 edits a tempo, the left column's lines are pressed with Enter, and the single-key shortcuts can be switched off.
 - F makes the selection favorites, as Ctrl+D; adding samples to a collection, or taking them out, is told for a moment above the playback bar.
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 - Converting: a format the ffmpeg installed cannot write (OGG Vorbis with Homebrew's, built without libvorbis) is greyed in the Convert window, the encoder it lacks said, instead of failing once asked.
 - On a Mac, the scroll bars always shown, in the theme's colours, whatever the system's "Show scroll bars" setting: the list scrolling sideways could not be seen.
+- samplr is free: a Support button at the right end of the header, and an About tab in Settings (the version, the licence, the source code), open its Ko-fi page in your browser.
 
 #### Command line
 

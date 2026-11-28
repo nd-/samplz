@@ -49,7 +49,8 @@ once and drags it into your DAW, without ever moving your files unless you ask.
     playhead. See *Regions*.
 13. **Pitch, Fine and BPM** knobs, and Tape. See *Pitch and tempo*.
 14. **Volume** knob.
-15. **Folders…** and **Settings…**.
+15. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
+    browser.
 16. **Status line:** how many samples are listed, the sound playing, and the progress of the
     background measurements.
 
@@ -471,6 +472,8 @@ samplr never moves, renames or deletes a file unless you ask for it.
   Elsewhere, the system's own.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
   Its text can be copied.
+- **About** (Settings): the version, the licence, a link to the source code, and a button to
+  support samplr on Ko-fi.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
   Similar compares by, volume, Loop, Autoplay and Tape.
@@ -564,7 +567,8 @@ or to scan a large disk from a terminal.
 ## Privacy and data
 
 - **Everything stays on your computer.** There is no account, no network access and no
-  telemetry.
+  telemetry. The Support button and the links of Settings › About open their page in your
+  browser, only when you press them; samplr itself sends nothing.
 - **Tags, collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplr/samplr.db` on Linux, `~/Library/Application Support/samplr/samplr.db`
   on Mac. They are never written into your audio files.

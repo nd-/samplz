@@ -48,7 +48,7 @@ test("every control of the page has a name: the list, a sample selected, Similar
 test("every control of the windows and the menus has a name", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await page.locator("#show-settings").click();
-  for (const tab of ["Display", "Colours", "Options", "Shortcuts"]) {
+  for (const tab of ["Display", "Colours", "Options", "Shortcuts", "About"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expectNamed(page.getByRole("dialog"), `Settings, ${tab}`);
   }
@@ -308,7 +308,7 @@ for (const theme of ["dark", "light"]) {
     await page.keyboard.press("Escape");
 
     await page.locator("#show-settings").click();
-    for (const tab of ["Display", "Colours", "Options", "Shortcuts"]) {
+    for (const tab of ["Display", "Colours", "Options", "Shortcuts", "About"]) {
       await page.getByRole("tab", { name: tab }).click();
       found.push(...(await axeViolations(page, `Settings, ${tab}`)));
     }

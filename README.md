@@ -111,6 +111,10 @@ The `--` separates cargo's options from the program's. For an optimised build: `
 
 The app and the command line share their database, created on first launch, in `~/.local/share/samplr/samplr.db` on Linux and `~/Library/Application Support/samplr/samplr.db` on Mac. To experiment on a separate database: `SAMPLR_DB=/tmp/test.db cargo run -- scan ~/Samples`.
 
+## Support samplr
+
+samplr is free and will stay so. If it is of use to you, you can support its making on [Ko-fi](https://ko-fi.com/nicod_), also reached from the app: the Support button at the right of the header, or Settings › About.
+
 ## Contributing
 
 How to run the tests, what they cover, and the rules of the project, accessibility among them (WCAG 2.2 level AA, the whole interface with the keyboard): [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to samplr are written here, after [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). No version has been released yet.
+All notable changes to samplr are written here, after [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Version numbers follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-11-28
 
 ### Added
 
@@ -78,4 +80,5 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - `samplr scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
 - `samplr similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplr/commits/main
+[Unreleased]: https://github.com/nd-/samplr/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nd-/samplr/releases/tag/v1.0.0

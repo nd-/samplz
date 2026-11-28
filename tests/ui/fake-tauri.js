@@ -621,7 +621,7 @@
       },
     },
     app: {
-      getVersion: async () => "0.1.0",
+      getVersion: async () => "1.0.0",
     },
     webview: {
       getCurrentWebview: () => ({

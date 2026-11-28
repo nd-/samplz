@@ -277,7 +277,7 @@ test("Support and About open their pages in the browser, named, never an address
 
   await openSettings(page, "about");
   const about = page.getByRole("tabpanel", { name: "About" });
-  await expect(about).toContainText("samplr 0.1.0");
+  await expect(about).toContainText("samplr 1.0.0");
   await about.getByRole("button", { name: "Support samplr on Ko-fi" }).click();
   await about.getByRole("button", { name: "The source code on GitHub" }).click();
   expect(await opened()).toEqual(["support", "support", "source"]);

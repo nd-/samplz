@@ -8,6 +8,10 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 ### Added
 
+#### Packages
+
+- Packages: a universal `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), an AppImage, a `.deb` and an `.rpm` for Linux, built for each version by GitHub Actions; each bundles an ffmpeg of its own, audio only, under the LGPL, which writes every format, OGG Vorbis included.
+
 #### Library
 
 - Scan a sample folder and its subfolders (WAV, AIFF, FLAC, MP3, OGG, M4A, CAF holding PCM audio, and ReCycle's `.rex` and `.rx2`) into a SQLite database, in the system's data folder; a new scan updates without duplicates and keeps tags.

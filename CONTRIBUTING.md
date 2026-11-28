@@ -72,3 +72,19 @@ A dependency added (a crate, or a package of `tests/ui/package.json`) goes into 
 ## License of contributions
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in samplr by you shall be licensed under the GNU General Public License, version 3 or (at your option) any later version, without any additional terms or conditions.
+
+## Building the packages
+
+The packages of a version are built by GitHub Actions when its tag (`v1.0.0`) is pushed (`.github/workflows/release.yml`), and attached to a draft release, published by hand once tried. To build them yourself, with Tauri's command line (`cargo install tauri-cli --version "^2" --locked`):
+
+```sh
+# The bundled ffmpeg, once (needs pkg-config: `brew install pkgconf` on a Mac)
+./packaging/build-ffmpeg.sh
+cd src-tauri
+# Mac, Apple silicon and Intel (rustup target add aarch64-apple-darwin x86_64-apple-darwin)
+cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --bundles app,dmg
+# Linux
+cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
+```
+
+`tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplr-app` and the tests do without.

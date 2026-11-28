@@ -12,3 +12,6 @@
 /tests/ui/node_modules/
 /tests/ui/test-results/
 /tests/ui/playwright-report/
+
+# Built by packaging/build-ffmpeg.sh, bundled with the app
+/src-tauri/binaries/

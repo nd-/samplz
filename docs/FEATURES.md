@@ -63,8 +63,10 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
   one-second loop really lasts one second.
 - **Unreadable files** are counted and skipped, and never stop a scan.
-- **Installation:** there is no installer yet. samplr is built from its code; a `.dmg` for the
-  Mac and an AppImage or `.deb` for Linux are planned.
+- **Installation:** a `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), and an
+  AppImage, a `.deb` and an `.rpm` for Linux, each with its own ffmpeg; or built from its code.
+  The Mac's is not signed with an Apple Developer ID yet: macOS asks to allow it, once, in
+  System Settings › Privacy & Security.
 
 ## Your library
 
@@ -316,7 +318,7 @@ phrase. A dashed line marks the start of each region.
   of their own, cut to the sample.
 
 Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions
-into a file needs ffmpeg.
+into a file needs ffmpeg, bundled with the packages.
 
 ### ReCycle loops
 
@@ -461,8 +463,9 @@ samplr never moves, renames or deletes a file unless you ask for it.
     - the copy is written next to the original, which is kept;
     - the copy keeps the original's tags and collections.
 
-  Needs ffmpeg installed. A format your ffmpeg cannot write is greyed, with the encoder it
-  lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).
+  The packages bundle their own ffmpeg, which writes every format. Built from the code,
+  samplr needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the
+  encoder it lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).
 
 ## The interface
 

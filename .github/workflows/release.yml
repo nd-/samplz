@@ -1,0 +1,108 @@
+# The packages of a version, at each tag v* pushed: the Mac's (universal
+# .app in a .dmg) and Linux's (AppImage, .deb, .rpm), each with the ffmpeg
+# of packaging/build-ffmpeg.sh, attached to a draft GitHub Release whose notes
+# are the version's section of CHANGELOG.md. The draft is published by hand,
+# once the packages are tried.
+#
+# Not yet: the Mac's Developer ID signature and notarisation (the packages
+# are signed ad hoc), the updater's signature and latest.json.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Writing the release.
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: A draft release, the changelog's section as its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          awk -v head="## [$version]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --draft --title "samplr $version" --notes-file notes.md
+
+  linux:
+    needs: draft
+    # The oldest Ubuntu the runners offer: an AppImage runs on systems at
+    # least as recent as the one it was built on.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libasound2-dev \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libfuse2 file
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tauri's command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: ffmpeg
+        run: ./packaging/build-ffmpeg.sh
+
+      - name: The packages
+        working-directory: src-tauri
+        run: cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
+
+      - name: Attached to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" --clobber \
+            target/release/bundle/appimage/*.AppImage \
+            target/release/bundle/deb/*.deb \
+            target/release/bundle/rpm/*.rpm
+
+  macos:
+    needs: draft
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build tools
+        run: brew install pkgconf
+
+      - name: Rust, for both processors
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tauri's command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: ffmpeg
+        run: ./packaging/build-ffmpeg.sh
+
+      - name: The packages
+        working-directory: src-tauri
+        run: cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --bundles app,dmg
+
+      - name: Attached to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" --clobber \
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg

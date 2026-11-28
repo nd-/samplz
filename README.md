@@ -21,16 +21,25 @@ A graphical interface, and a command line (`samplr`) for scripts. Every feature 
 
 ## Installation
 
-There is no installer yet: ready-made ones will come soon, a `.dmg` for the Mac and an AppImage or a `.deb` for Linux. Until then, samplr is built from its code.
+### Ready-made packages
 
-### Getting the code
+Each version's packages are attached to its page of [GitHub Releases](https://github.com/nd-/samplr/releases), ffmpeg included (conversion needs nothing else):
+
+- **Mac**: `samplr_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplr into Applications. Until it is signed with an Apple Developer ID and notarised (soon), macOS refuses to open it the first time: in System Settings › Privacy & Security, press "Open Anyway" under the message about samplr.
+- **Linux**: the AppImage, which runs on most distributions (`chmod +x samplr_*.AppImage`, then run it), or the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager: `sudo apt install ./samplr_*.deb`, `sudo dnf install ./samplr-*.rpm`.
+
+### From the code
+
+samplr can also be built from its code: the command line, which has no package, is only had this way.
+
+#### Getting the code
 
 ```sh
 git clone https://github.com/nd-/samplr.git
 cd samplr
 ```
 
-### Install on Linux
+#### Install on Linux
 
 ```sh
 # 1. git, build tools and the audio output's headers (ALSA)
@@ -57,7 +66,7 @@ sudo dnf install ffmpeg-free
 
 Close and reopen the terminal, then check the installation with `cargo --version`.
 
-### Install on Mac
+#### Install on Mac
 
 ```sh
 # 1. Apple's build tools (clang, git…)
@@ -134,7 +143,7 @@ samplr stands on the work of others:
 - [RustFFT](https://github.com/ejmahler/RustFFT), through [realfft](https://github.com/HEnquist/realfft), computes the spectra that sound alike samples are compared on.
 - [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite), keeps the library.
 - [notify](https://github.com/notify-rs/notify) follows the folders, [walkdir](https://github.com/BurntSushi/walkdir) walks them, [trash](https://github.com/ArturKovacs/trash) sends files to the system's trash, and [clap](https://github.com/clap-rs/clap) reads the command line.
-- [FFmpeg](https://ffmpeg.org), run as a separate program, converts samples.
+- [FFmpeg](https://ffmpeg.org), run as a separate program, converts samples and cuts the regions dragged out; the packages bundle one built for samplr, audio only, under the LGPL, with [LAME](https://lame.sourceforge.io) for MP3 and [libvorbis and libogg](https://xiph.org) for OGG (`packaging/build-ffmpeg.sh`; their licences in the package's `licenses` folder).
 - [Geist and Geist Mono](https://github.com/vercel/geist-font), the interface's fonts, under the [SIL Open Font License](ui/fonts/OFL-Geist.txt).
 - [Playwright](https://playwright.dev) drives the interface's tests, [axe-core](https://github.com/dequelabs/axe-core) audits its accessibility in them, and [tauri-driver](https://github.com/tauri-apps/tauri) drives the real app's.
 

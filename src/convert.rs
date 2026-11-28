@@ -26,12 +26,15 @@ pub struct Options {
     pub mono: bool,
 }
 
-/// The ffmpeg program: `SAMPLR_FFMPEG` if set, otherwise the first `ffmpeg`
-/// found in the `PATH`, then in the usual install folders. `None` when there
-/// is none.
+/// The ffmpeg program: `SAMPLR_FFMPEG` if set, otherwise the one bundled
+/// with the app, then the first `ffmpeg` found in the `PATH`, then in the
+/// usual install folders. `None` when there is none.
 pub fn ffmpeg() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("SAMPLR_FFMPEG") {
         return Some(PathBuf::from(path));
+    }
+    if let Some(bundled) = bundled_ffmpeg() {
+        return Some(bundled);
     }
     let name = if cfg!(windows) {
         "ffmpeg.exe"
@@ -43,6 +46,22 @@ pub fn ffmpeg() -> Option<PathBuf> {
         .chain(INSTALL_FOLDERS.iter().map(PathBuf::from))
         .map(|folder| folder.join(name))
         .find(|path| path.is_file())
+}
+
+/// The ffmpeg bundled with the app (`packaging/build-ffmpeg.sh`), which Tauri
+/// puts next to the app's own program: `Contents/MacOS` on a Mac, `/usr/bin`
+/// for a `.deb` or an `.rpm`, the AppImage's `usr/bin`. Named
+/// `samplr-ffmpeg`, so that a package never clashes with the system's
+/// `ffmpeg`.
+fn bundled_ffmpeg() -> Option<PathBuf> {
+    let name = if cfg!(windows) {
+        "samplr-ffmpeg.exe"
+    } else {
+        "samplr-ffmpeg"
+    };
+    let program = std::env::current_exe().ok()?;
+    let path = program.parent()?.join(name);
+    path.is_file().then_some(path)
 }
 
 /// Where package managers install ffmpeg, looked at after the `PATH`: an app

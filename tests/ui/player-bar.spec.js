@@ -65,30 +65,30 @@ test("Pitch and Fine are knobs: dragged up or down, turned by the wheel or the a
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 40, y - 36, { steps: 4 });
-  await expect(value).toHaveText("+12 st");
+  await expect(value).toHaveText("+12");
   await page.mouse.move(x, y + 300, { steps: 4 });
   await page.mouse.up();
   // Never past its ends: 7 o'clock.
-  await expect(value).toHaveText("-24 st");
+  await expect(value).toHaveText("-24");
   expect(await turn()).toBe("-135deg");
   expect((await calls(page, "set_playback")).at(-1)).toMatchObject({ semitones: -24 });
 
   // The wheel, which needs no drag, then the arrow keys and Home.
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, -100);
-  await expect(value).toHaveText("-23 st");
+  await expect(value).toHaveText("-23");
   await pitch.focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowRight");
-  await expect(value).toHaveText("-21 st");
+  await expect(value).toHaveText("-21");
   await expect(pitch).toHaveAttribute("aria-valuetext", "-21 semitones");
   await page.keyboard.press("End");
-  await expect(value).toHaveText("+24 st");
+  await expect(value).toHaveText("+24");
   expect(await turn()).toBe("135deg");
 
   // A double-click brings it back to 0.
   await pitch.dblclick();
-  await expect(value).toHaveText("0 st");
+  await expect(value).toHaveText("0");
   expect(await turn()).toBe("0deg");
 
   // Fine, in cents: 2 px a cent.
@@ -97,7 +97,7 @@ test("Pitch and Fine are knobs: dragged up or down, turned by the wheel or the a
   await page.mouse.down();
   await page.mouse.move(fine.x + fine.width / 2, fine.y + fine.height / 2 - 20, { steps: 3 });
   await page.mouse.up();
-  await expect(page.locator("#fine-value")).toHaveText("+10 ct");
+  await expect(page.locator("#fine-value")).toHaveText("+10");
 });
 
 test("the tempo to play at and the volume are knobs too", async ({ page }) => {
@@ -130,14 +130,14 @@ test("the tempo to play at and the volume are knobs too", async ({ page }) => {
   expect(await off()).toBe(true);
   expect((await calls(page, "set_playback")).at(-1).tempo).toBe(1);
 
-  // The volume: its value under it, the arrow keys, 80 % on a double-click.
+  // The volume: its value inside the ring, the arrow keys, 80 % on a double-click.
   const volume = page.getByRole("slider", { name: "Vol" });
-  await expect(page.locator("#volume-value")).toHaveText("80 %");
+  await expect(page.locator("#volume-value")).toHaveText("80");
   await volume.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator("#volume-value")).toHaveText("79 %");
+  await expect(page.locator("#volume-value")).toHaveText("79");
   await expect(volume).toHaveAttribute("aria-valuetext", "79 %");
   expect((await calls(page, "set_volume")).at(-1).volume).toBeCloseTo(0.79 * 0.79, 5);
   await volume.dblclick();
-  await expect(page.locator("#volume-value")).toHaveText("80 %");
+  await expect(page.locator("#volume-value")).toHaveText("80");
 });

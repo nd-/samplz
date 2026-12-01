@@ -47,7 +47,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 11. **Transport:** previous, play or pause, next, and under them the LOOP and AUTO switches.
 12. **The waveform:** the time ruler above it, a dashed line before each attack, and the
     playhead. See *Regions*.
-13. **Pitch, Fine and BPM** knobs, and Tape. See *Pitch and tempo*.
+13. **Transpose** (Pitch and Fine) and **Tempo** (BPM and the TAPE switch). See *Pitch and tempo*.
 14. **Volume** knob.
 15. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
     browser.
@@ -339,15 +339,18 @@ mono and 16 bits; stereo `.rex` files were never tried.
 
 ### Pitch and tempo
 
-- **Pitch** in semitones (±24) and **Fine** in cents (±50), each a knob, its name above it and
-  its value in a box below: drag it up or down, turn it with the mouse wheel, or use the arrow
+- **Three groups**, each under its title: Transpose (Pitch and Fine), Tempo (BPM and Tape) and
+  Vol. Each knob is a ring that fills from its rest position, its value written inside.
+- **Pitch** in semitones (±24), the large knob of Transpose, and **Fine** in cents (±50), the
+  small one beside it: drag a knob up or down, turn it with the mouse wheel, or use the arrow
   keys once it has the focus. Double-click it to reset it.
-- **BPM:** a target tempo, set with a knob or typed in the box under it. Every sample whose
-  tempo is known plays at it. Double-click the knob, or empty the box, to play each sample at
-  its own tempo.
+- **BPM:** a target tempo, set with the Tempo knob or typed in the box beside the Tempo title.
+  Every sample whose tempo is known plays at it. Double-click the knob, or empty the box, to
+  play each sample at its own tempo: the ring then stays empty.
 - **Pitch and tempo change one without the other**, through Signalsmith Stretch, and a change
   is heard at once.
-- **Tape** links them instead, like a tape or a turntable: faster is higher.
+- **Tape** (the TAPE switch, next to the BPM knob) links them instead, like a tape or a
+  turntable: faster is higher.
 - **The playback bar shows what you hear**, with the file's own values in brackets: "100 BPM
   (120) · Bm (Am)".
 - **Only Tape is remembered between launches**, so the next session never starts out of tune or

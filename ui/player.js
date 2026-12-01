@@ -759,7 +759,7 @@ function applyVolume() {
   const position = volumeSlider.value / 100;
   invoke("set_volume", { volume: position * position });
   store("volume", volumeSlider.value);
-  document.getElementById("volume-value").textContent = `${volumeSlider.value} %`;
+  document.getElementById("volume-value").textContent = volumeSlider.value;
   volumeSlider.setAttribute("aria-valuetext", `${volumeSlider.value} %`);
 }
 
@@ -828,8 +828,8 @@ function applyPlayback() {
     };
   }
   previousSpeed = playSpeed();
-  pitchValue.textContent = `${signed(Number(pitchSlider.value))} st`;
-  fineValue.textContent = `${signed(Number(fineSlider.value))} ct`;
+  pitchValue.textContent = signed(Number(pitchSlider.value));
+  fineValue.textContent = signed(Number(fineSlider.value));
   // What a screen reader says of each knob, and where its mark points.
   pitchSlider.setAttribute("aria-valuetext", `${signed(Number(pitchSlider.value))} semitones`);
   fineSlider.setAttribute("aria-valuetext", `${signed(Number(fineSlider.value))} cents`);

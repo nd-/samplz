@@ -157,7 +157,7 @@ test("the volume slider acts squared, and is remembered", async ({ page }) => {
 test("pitch and tempo, one without the other or together with Tape", async ({ page }) => {
   await name(page, BASS).click();
   await page.locator("#pitch").fill("12");
-  await expect(page.locator("#pitch-value")).toHaveText("+12 st");
+  await expect(page.locator("#pitch-value")).toHaveText("+12");
   expect((await calls(page, "set_playback")).at(-1)).toEqual({
     speed: 1,
     tempo: 1,
@@ -182,7 +182,7 @@ test("pitch and tempo, one without the other or together with Tape", async ({ pa
 
   // A double-click brings the pitch back to 0.
   await page.locator("#pitch").dblclick();
-  await expect(page.locator("#pitch-value")).toHaveText("0 st");
+  await expect(page.locator("#pitch-value")).toHaveText("0");
 });
 
 test("a sample without a tempo is left at its own", async ({ page }) => {

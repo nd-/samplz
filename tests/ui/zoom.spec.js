@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
   await name(page, BASS).click();
   await expect(page.locator("#wave-marks i")).toHaveCount(3);
   await expect.poll(() => page.evaluate(() => peaks.length)).toBe(1024);
+  await page.locator("#autoplay").check();
 });
 
 // The part of the sample shown, in seconds, rounded to the millisecond.

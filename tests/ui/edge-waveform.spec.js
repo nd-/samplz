@@ -51,9 +51,11 @@ async function peaksForAll(page, peaks) {
 
 const flat = (value, count = 1024) => Array.from({ length: count }, () => [-value, value]);
 
+// Autoplay is switched back on: off, a click on the waveform plays nothing.
 async function selectSilently(page, index) {
   await page.locator("#autoplay").uncheck();
   await name(page, index).click();
+  await page.locator("#autoplay").check();
 }
 
 // What the canvas shows: for each pixel column, the first and last rows

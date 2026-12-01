@@ -159,12 +159,14 @@ window.addEventListener("resize", drawWaveform);
 // into regions, each from an attack to the next one; a sound without a
 // clear attack is one region. A click on a region chooses it; pressed and
 // dragged along the waveform, the regions next to it too (Shift+click: up
-// to the one clicked). Released, the regions chosen play alone: one region
-// once whatever the Loop box says, several round from their start with it;
-// ← and → play the one before or after, Enter
-// the same again. Dragged out of the waveform, the regions chosen go to
-// another app as a file of their own. Space and the play button play the
-// regions chosen too; Esc forgets them, and the whole sample plays again.
+// to the one clicked). Released, the regions chosen play alone, unless
+// Autoplay is off: one region once whatever the Loop box says, several
+// round from their start with it; ← and → play the one before or after,
+// Enter the same again. Several chosen, a click on one of them changes
+// nothing, and a click on another region chooses none and stops the sound.
+// Dragged out of the waveform, the regions chosen go to another app as a
+// file of their own. Space and the play button play the regions chosen
+// too; Esc forgets them, and the whole sample plays again.
 const waveMarks = document.getElementById("wave-marks");
 const waveRegion = document.getElementById("wave-region");
 // The attacks known, and the sample they are of: those of another sample
@@ -258,6 +260,16 @@ function playChosen() {
   else play(all[chosen[0]][0], samples[selected], all[chosen[1]][1], chosen[0] === chosen[1]);
 }
 
+// Whether what plays (or is paused) is what `playChosen` would play: the
+// regions chosen of the selected sample, or the whole of it when none is.
+function playingChosen() {
+  if (playingPath === null || samples[selected]?.path !== playingPath) return false;
+  const all = regions();
+  const chosen = chosenRange();
+  if (chosen === null || all.length === 1) return playingEnd === null;
+  return playingStart === all[chosen[0]][0] && playingEnd === all[chosen[1]][1];
+}
+
 // ← / →: the region before the first one chosen, or after the last; with
 // none chosen yet, the first one, or the last.
 function stepRegion(direction) {
@@ -285,7 +297,9 @@ function regionAt(event) {
 
 // The press going on over the waveform: `inside`, it began on a region
 // already chosen, which is dragged out rather than chosen again, unless the
-// pointer goes along the waveform into another region first.
+// pointer goes along the waveform into another region first. `outside`, it
+// began off several regions chosen: released there, none is chosen any
+// more; gone into another region first, it is a new choice.
 let regionPress = null;
 
 canvas.addEventListener("pointerdown", (event) => {
@@ -294,18 +308,26 @@ canvas.addEventListener("pointerdown", (event) => {
   const chosen = chosenRange();
   const inside =
     !event.shiftKey && chosen !== null && regions().length > 1 && index >= chosen[0] && index <= chosen[1];
-  regionPress = { inside, index };
+  const outside = !event.shiftKey && !inside && chosen !== null && chosen[0] !== chosen[1];
+  regionPress = { inside, outside, index };
   canvas.setPointerCapture(event.pointerId);
   if (inside) {
     // Cut now: ready by the time the pointer leaves the waveform.
     prepareRegionFile();
-  } else {
+  } else if (!outside) {
     chooseRegions(event.shiftKey && chosen !== null ? chosenRegion.anchor : index, index);
   }
 });
 
 canvas.addEventListener("pointermove", (event) => {
   if (regionPress === null) return;
+  if (regionPress.outside) {
+    const index = regionAt(event);
+    if (index === regionPress.index) return;
+    regionPress.outside = false;
+    chooseRegions(regionPress.index, index);
+    return;
+  }
   if (!regionPress.inside) {
     chooseRegions(chosenRegion.anchor, regionAt(event));
     return;
@@ -332,11 +354,18 @@ canvas.addEventListener("pointermove", (event) => {
 
 canvas.addEventListener("pointerup", () => {
   if (regionPress === null) return;
-  // Released where it was pressed, on regions already chosen: that one
-  // alone.
-  if (regionPress.inside) chooseRegions(regionPress.index, regionPress.index);
+  const { outside } = regionPress;
   regionPress = null;
-  playChosen();
+  if (outside) {
+    forgetRegions();
+    stop();
+    return;
+  }
+  // Autoplay off, the pointer chooses in silence, as a click on a row; and
+  // what was playing stops unless it is what was just chosen, so that what
+  // is heard is never anything else than the regions chosen.
+  if (autoplayBox.checked) playChosen();
+  else if (playingPath !== null && !playingChosen()) stop();
 });
 
 canvas.addEventListener("pointercancel", () => {
@@ -394,12 +423,13 @@ let playingPath = null;
 let paused = false;
 
 // Space and the play button: the sound playing pauses, a paused one goes on
-// where it was; nothing playing (or another sample's sound), the selected
-// sample plays, its regions chosen alone when some are. A one-shot played
-// to its end plays again from the start. Esc stops: there is no Stop button.
+// where it was; nothing playing (or another sample's sound, or other
+// regions than those chosen since), the selected sample plays, its regions
+// chosen alone when some are. A one-shot played to its end plays again from
+// the start. Esc stops: there is no Stop button.
 function playOrPause() {
   const sample = samples[selected];
-  if (playingPath === null || (sample && sample.path !== playingPath)) {
+  if (playingPath === null || (sample && !playingChosen())) {
     playChosen();
     return;
   }

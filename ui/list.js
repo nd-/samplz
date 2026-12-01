@@ -406,7 +406,7 @@ tbody.addEventListener("click", (event) => {
   else select(index, "single", andPlay);
   if (editable && autoplayBox.checked && selectedPaths.has(samples[index].path)) {
     delayedPlay = setTimeout(() => {
-      if (selected === index) play();
+      if (selected === index) playChosen();
     }, doubleClickDelay);
   }
   // Autoplay off: moving to another sample silences the one playing, so that
@@ -888,7 +888,8 @@ function select(index, mode = "single", andPlay = true) {
   selected = index;
   ensureVisible(selected);
   paintSelection();
-  if (andPlay) play();
+  // The regions chosen of a sample clicked again, the whole of another.
+  if (andPlay) playChosen();
   loadWaveform();
   renderTags();
 }

@@ -2,7 +2,7 @@
 // one alone, once; dragged along, several, round with Loop; ← and → the one
 // before or after; Enter the same again;
 // Space and the play button the regions chosen too, the whole sample once
-// Esc has forgotten them.
+// Esc has forgotten them. Autoplay off, the pointer chooses without playing.
 const { test, expect, openFakeLibrary, calls, name } = require("./helpers");
 
 openFakeLibrary();
@@ -15,9 +15,11 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate((attacks) => {
     window.__attacksFor = (path) => (path.includes("Bass 1 ") ? attacks : []);
   }, ATTACKS);
+  // The sample selected in silence, then Autoplay as it is at first.
   await page.locator("#autoplay").uncheck();
   await name(page, BASS).click();
   await expect(page.locator("#wave-marks i")).toHaveCount(3);
+  await page.locator("#autoplay").check();
 });
 
 const lastPlay = async (page) => (await calls(page, "play")).at(-1);
@@ -118,6 +120,7 @@ test("Enter, Space and the play button play the chosen region again; Esc forgets
   // Esc forgets the region: Space plays the whole sample, in the Loop box's
   // mode.
   await page.keyboard.press("Escape");
+  await page.locator("#autoplay").uncheck();
   await name(page, BASS).click();
   await expect(region(page)).toBeHidden();
   await page.locator("#loop").check();
@@ -214,12 +217,85 @@ test("Shift+click chooses up to the region clicked; ← and → leave from the e
   expect(await lastPlay(page)).toMatchObject({ start: 0, end: 0.5 });
 });
 
-test("a click on one of several regions chosen keeps that one alone", async ({ page }) => {
-  await dragAlong(page, 0.1, [0.9]);
-  expect(await lit(page)).toEqual([0, 1]);
+test("a click on one of several regions chosen leaves them chosen, and plays them again", async ({ page }) => {
+  await dragAlong(page, 0.1, [0.6]);
+  expect(await lit(page)).toEqual([0, 0.75]);
+  await clickAt(page, 0.3);
+  expect(await lit(page)).toEqual([0, 0.75]);
+  expect(await calls(page, "play")).toHaveLength(2);
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 1.5 });
+});
+
+test("several regions chosen, a click on another region chooses none", async ({ page }) => {
+  await dragAlong(page, 0.1, [0.6]);
+  expect(await lit(page)).toEqual([0, 0.75]);
+  await expect(page.locator("#play")).toHaveText("⏸");
+  await clickAt(page, 0.9);
+  await expect(region(page)).toBeHidden();
+  // The regions playing stop, nothing plays for it; the whole sample is
+  // what plays next.
+  expect(await calls(page, "stop")).toHaveLength(1);
+  await expect(page.locator("#play")).toHaveText("▶");
+  expect(await calls(page, "play")).toHaveLength(1);
+  await page.keyboard.press("Enter");
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: null });
+  // A click again chooses the region clicked.
+  await clickAt(page, 0.9);
+  expect(await lit(page)).toEqual([0.75, 1]);
+  // One region chosen: a click on another chooses that one, as before.
+  await clickAt(page, 0.1);
+  expect(await lit(page)).toEqual([0, 0.25]);
+});
+
+test("the whole sample playing, regions chosen in silence stop it, and Space plays them alone", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await page.keyboard.press("Enter");
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: null });
+  await dragAlong(page, 0.3, [0.6]);
+  // What is heard is never anything else than the regions chosen.
+  expect(await calls(page, "stop")).toHaveLength(1);
+  await expect(page.locator("#play")).toHaveText("▶");
+  await page.keyboard.press(" ");
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5 });
+  // Other regions chosen while these play: stopped again, and the play
+  // button plays the new ones rather than pausing.
+  await dragAlong(page, 0.1, [0.3]);
+  expect(await calls(page, "stop")).toHaveLength(2);
+  await page.locator("#play").click();
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 1 });
+  expect(await calls(page, "pause")).toHaveLength(0);
+  // The same regions clicked while they play: they go on.
+  await clickAt(page, 0.1);
+  expect(await calls(page, "stop")).toHaveLength(2);
+  await page.keyboard.press(" ");
+  expect((await calls(page, "pause")).map((call) => call.paused)).toEqual([true]);
+});
+
+test("its row clicked again, a sample plays its regions chosen, not the whole of it", async ({ page }) => {
+  await dragAlong(page, 0.3, [0.6]);
+  expect(await calls(page, "play")).toHaveLength(1);
+  await name(page, BASS).click();
+  expect(await calls(page, "play")).toHaveLength(2);
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 1.5 });
+  // Another sample plays whole.
+  await name(page, BASS + 1).click();
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: null });
+});
+
+test("Autoplay off, regions are chosen without playing; the keys still play them", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
   await clickAt(page, 0.6);
-  expect(await lastPlay(page)).toMatchObject({ start: 1, end: 1.5 });
   expect(await lit(page)).toEqual([0.5, 0.75]);
+  await dragAlong(page, 0.3, [0.6]);
+  expect(await lit(page)).toEqual([0.25, 0.75]);
+  const box = await page.locator("#wave").boundingBox();
+  await page.locator("#wave").click({ position: { x: box.width * 0.9, y: 10 }, modifiers: ["Shift"] });
+  expect(await lit(page)).toEqual([0.25, 1]);
+  expect(await calls(page, "play")).toHaveLength(0);
+  await page.keyboard.press("Enter");
+  expect(await lastPlay(page)).toMatchObject({ start: 0.5, end: 2 });
+  await page.keyboard.press("ArrowLeft");
+  expect(await lastPlay(page)).toMatchObject({ start: 0, end: 0.5 });
 });
 
 test("pressed on regions already chosen and dragged along: a new choice from there", async ({ page }) => {

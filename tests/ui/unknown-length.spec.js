@@ -25,6 +25,7 @@ test("it plays, without a playhead", async ({ page }) => {
 test("a click on its waveform is ignored", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, KICK).click();
+  await page.locator("#autoplay").check();
   await page.locator("#wave").click({ position: { x: 50, y: 10 } });
   expect(await calls(page, "play")).toHaveLength(0);
 });

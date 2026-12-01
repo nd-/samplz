@@ -299,6 +299,14 @@ phrase. A dashed line marks the start of each region.
 - **Drag along the waveform** to choose several regions: they play from the first one's start
   to the last one's end, and loop when Loop is on.
 - **Shift+click** extends the choice from the first region chosen.
+- **With several regions chosen**, a click on one of them keeps them all, and a click on any
+  other region chooses none and stops the sound: click again to choose that one, or drag to
+  choose others.
+- **With Autoplay off**, clicking and dragging on the waveform choose regions without playing
+  them, as a click on a row selects it in silence. The keys below still play.
+- **Once regions are chosen, they are what plays:** Space, the play button and a click on the
+  sample's row play them alone. Whatever else was playing stops when you choose them, and
+  Space then plays them rather than pausing.
 - **← and →** play the region before or after.
 - **Enter**, **Space** or the play button plays the chosen regions again. **Esc** forgets them:
   the whole sample plays again. The play button of a row always plays the whole sample.

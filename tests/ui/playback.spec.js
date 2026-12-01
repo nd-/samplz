@@ -110,6 +110,7 @@ test("L makes the sound playing a loop without starting it again, and is remembe
 test("a click on the waveform of a sound without an attack plays it whole", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, BASS).click();
+  await page.locator("#autoplay").check();
   const wave = page.locator("#wave");
   const box = await wave.boundingBox();
   await wave.click({ position: { x: box.width / 4, y: box.height / 2 } });

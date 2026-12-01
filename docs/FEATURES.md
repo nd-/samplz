@@ -57,8 +57,8 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 ## Platforms and formats
 
 - **Systems:** Linux and macOS. Windows is planned, but has never been built or tested.
-- **Audio formats:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, and CAF (Apple Loops)
-  when they hold PCM audio.
+- **Audio formats:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when
+  they hold PCM audio, and ReCycle's loops, `.rex` and `.rx2` (see *ReCycle loops*).
 - **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
   one-second loop really lasts one second.
 - **Unreadable files** are counted and skipped, and never stop a scan.
@@ -138,7 +138,8 @@ samplr takes the tempo from the first of these sources that gives one:
 
 1. **The file name**, in the conventions sample packs use: "Djembe 100BPM D#m",
    "YCE_120_Gm_Horns".
-2. **The WAV file's ACID chunk:** its length in beats, divided by the duration.
+2. **The WAV file's ACID chunk:** its length in beats, divided by the duration. A ReCycle
+   loop's own tempo counts the same way.
 3. **The loop's length**, when it gives a whole tempo between 70 and 180 BPM ("≈ 120").
 4. **The sound itself**, as a last resort, for loops only. On a test library of 1,672 loops
    whose name gave the tempo, this was right about 6 times in 10. Most of the misses were half
@@ -304,6 +305,26 @@ phrase. A dashed line marks the start of each region.
 
 Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions
 into a file needs ffmpeg.
+
+### ReCycle loops
+
+A ReCycle file is a loop already cut into slices by its author. samplr reads both of its
+formats: `.rex` (ReCycle 1) and `.rx2` (REX2).
+
+- **Its regions are its slices**, where ReCycle cut them, rather than the attacks samplr finds.
+- **It is a loop**, at the tempo the file says when that tempo gives its length a whole number of
+  beats; otherwise the tempo is worked out as for any other loop.
+- **A `.rex` plays as the loop it was:** the file keeps a short silence after each slice, which
+  samplr leaves out, when playing, measuring, converting and dragging regions out alike.
+- **A `.rx2`'s sound is compressed** without loss; samplr decompresses it. Its codec shows as
+  "dwop".
+- Dragged whole into a DAW, it is the ReCycle file itself that is handed over. Converted, it
+  becomes an ordinary sound file, without its slices.
+
+Neither format is published. `.rx2` is read after a description of the format published by
+another project, and was checked on a pack of 168 loops sold with their WAV: the same samples,
+mono and stereo, 16 and 24 bits. `.rex` was worked out from two files written by ReCycle 1, both
+mono and 16 bits; stereo `.rex` files were never tried.
 
 ### Pitch and tempo
 

@@ -19,7 +19,8 @@ pub enum Source {
     Length,
     /// Set by hand in the interface.
     Manual,
-    /// From the file's ACID chunk: its length in beats (see `acid`).
+    /// From the file's ACID chunk, or a ReCycle loop's tempo: its length in
+    /// beats (see `acid`, `rex`).
     File,
     /// Detected from the sound (see `pulse`): an estimate.
     Sound,

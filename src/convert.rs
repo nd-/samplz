@@ -4,8 +4,9 @@
 
 use std::error::Error;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 
 use serde::Deserialize;
 
@@ -122,16 +123,15 @@ pub fn convert(
     let partial = target.with_file_name(format!(".{file_name}.part"));
 
     let mut command = Command::new(ffmpeg);
-    command
-        .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-n", "-i"])
-        .arg(source)
-        // Sound only (no cover art), keeping the tags written in the file.
-        .args(["-vn", "-map_metadata", "0"]);
+    command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-n"]);
+    let piped = input(&mut command, source)?;
+    // Sound only (no cover art), keeping the tags written in the file.
+    command.args(["-vn", "-map_metadata", "0"]);
     if options.mono {
         command.args(["-ac", "1"]);
     }
     command.args(&codec_args).args(["-f", muxer]).arg(&partial);
-    let output = command.output()?;
+    let output = run(command, piped)?;
     if !output.status.success() {
         let _ = fs::remove_file(&partial);
         let message = String::from_utf8_lossy(&output.stderr);
@@ -161,19 +161,56 @@ pub fn cut(
     };
     // `-ss` and `-to` after `-i`: cut to the sample, by decoding from the
     // start, rather than at the nearest packet.
-    let output = Command::new(ffmpeg)
-        .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i"])
-        .arg(source)
+    let mut command = Command::new(ffmpeg);
+    command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y"]);
+    let piped = input(&mut command, source)?;
+    command
         .args(["-ss", &format!("{start:.6}"), "-to", &format!("{end:.6}")])
         .args(["-vn", "-c:a", codec, "-f", "wav"])
-        .arg(target)
-        .output()?;
+        .arg(target);
+    let output = run(command, piped)?;
     if !output.status.success() {
         let _ = fs::remove_file(target);
         let message = String::from_utf8_lossy(&output.stderr);
         return Err(format!("ffmpeg failed: {}", message.trim()).into());
     }
     Ok(())
+}
+
+/// Gives ffmpeg its input: the file itself, or for a ReCycle loop its sound
+/// as samplr reads it (see `rex`), returned to be written to ffmpeg's
+/// standard input: ffmpeg would keep the silence between a ".rex"'s slices,
+/// and does not read a ".rx2".
+fn input(command: &mut Command, source: &Path) -> Result<Option<Vec<u8>>, Box<dyn Error>> {
+    match crate::rex::read(source) {
+        Some(rex) => {
+            command.args(["-f", "wav", "-i", "pipe:0"]);
+            Ok(Some(rex.sound(source)?))
+        }
+        None => {
+            command.arg("-i").arg(source);
+            Ok(None)
+        }
+    }
+}
+
+/// Runs ffmpeg to its end, `piped` written to its standard input.
+fn run(mut command: Command, piped: Option<Vec<u8>>) -> std::io::Result<Output> {
+    let Some(piped) = piped else {
+        return command.output();
+    };
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    // Written from another thread: ffmpeg may stop reading to say an error.
+    let mut stdin = child.stdin.take().expect("stdin piped");
+    let writer = std::thread::spawn(move || stdin.write_all(&piped));
+    let output = child.wait_with_output()?;
+    // A write cut short is ffmpeg's failure, said by its own message.
+    let _ = writer.join();
+    Ok(output)
 }
 
 /// Where the copy of `source` goes: same name, the new extension, " mono"

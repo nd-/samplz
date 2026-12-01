@@ -8,6 +8,7 @@ pub mod db;
 pub mod info;
 pub mod pulse;
 pub mod query;
+pub mod rex;
 pub mod sound_type;
 pub mod timbre;
 pub mod watch;
@@ -18,19 +19,22 @@ mod test_support;
 
 use std::error::Error;
 use std::fs::File;
+use std::io::{self, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::Serialize;
 use symphonia::core::codecs::DecoderOptions;
 use symphonia::core::formats::FormatOptions;
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::{Hint, ProbeResult};
 use walkdir::WalkDir;
 
 /// File extensions treated as samples.
-pub const AUDIO_EXTENSIONS: [&str; 8] = ["wav", "aif", "aiff", "flac", "mp3", "ogg", "m4a", "caf"];
+pub const AUDIO_EXTENSIONS: [&str; 10] = [
+    "wav", "aif", "aiff", "flac", "mp3", "ogg", "m4a", "caf", "rex", "rx2",
+];
 
 /// The info extracted from each file.
 /// `Option<T>` means "maybe a value, maybe nothing": some files do not
@@ -92,8 +96,9 @@ pub struct SampleInfo {
     /// The file's size in bytes, as it was when its waveform was measured;
     /// `None` until then.
     pub size: Option<i64>,
-    /// The file's ACID chunk, read with the file (`read_info`) and kept in
-    /// the database; not sent to the page.
+    /// The file's ACID chunk, or what a ReCycle file says of its loop the same
+    /// way (`rex::Rex::as_loop`), read with the file (`read_info`) and kept
+    /// in the database; not sent to the page.
     #[serde(skip)]
     pub acid: Option<acid::Acid>,
 }
@@ -567,10 +572,69 @@ pub(crate) fn is_wav(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
 }
 
+/// A sample's sound as the decoders read it: its file, or for a ReCycle loop
+/// (".rex", ".rx2") its sound put together or decompressed, held in memory
+/// (see `rex`).
+pub enum Sound {
+    File(BufReader<File>),
+    Memory(Cursor<Vec<u8>>),
+}
+
+impl Sound {
+    pub fn open(path: &Path) -> io::Result<Sound> {
+        match rex::read(path) {
+            Some(rex) => Ok(Sound::Memory(Cursor::new(rex.sound(path)?))),
+            None => Ok(Sound::File(BufReader::new(File::open(path)?))),
+        }
+    }
+}
+
+impl Read for Sound {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        match self {
+            Sound::File(file) => file.read(buffer),
+            Sound::Memory(bytes) => bytes.read(buffer),
+        }
+    }
+}
+
+impl Seek for Sound {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        match self {
+            Sound::File(file) => file.seek(to),
+            Sound::Memory(bytes) => bytes.seek(to),
+        }
+    }
+}
+
+impl MediaSource for Sound {
+    fn is_seekable(&self) -> bool {
+        true
+    }
+
+    fn byte_len(&self) -> Option<u64> {
+        match self {
+            Sound::File(file) => file.get_ref().metadata().ok().map(|m| m.len()),
+            Sound::Memory(bytes) => Some(bytes.get_ref().len() as u64),
+        }
+    }
+}
+
+/// Opens a sample to decode its sound, for playing or measuring. Seekable,
+/// so that a loop goes back to its start without the sound being kept in
+/// memory: the settings of rodio's own `Decoder::try_from(file)`.
+pub fn decoder(path: &Path) -> Result<rodio::Decoder<Sound>, Box<dyn Error>> {
+    let sound = Sound::open(path)?;
+    let mut builder = rodio::Decoder::builder().with_seekable(true);
+    if let Some(length) = sound.byte_len() {
+        builder = builder.with_byte_len(length);
+    }
+    unless_it_panics(|| Ok(builder.with_data(sound).build()?))
+}
+
 /// Opens an audio file with symphonia, reading only its headers.
 pub(crate) fn probe(path: &Path) -> Result<ProbeResult, Box<dyn Error>> {
-    let file = File::open(path)?;
-    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let stream = MediaSourceStream::new(Box::new(Sound::open(path)?), Default::default());
 
     // The extension is given as a hint to help symphonia recognise the format.
     let mut hint = Hint::new();
@@ -631,37 +695,58 @@ fn quiet_panics_while_opening() {
 /// Opens an audio file with symphonia and reads its characteristics without
 /// decoding the whole sound (it is fast).
 pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
-    let probed = probe(path)?;
+    // A ReCycle loop says it all in its headers: its sound, to be put
+    // together or decompressed whole, is not read for a scan.
+    let rex = rex::read(path);
+    let (duration_secs, sample_rate, channels, bits, codec) = if let Some(rex) = &rex {
+        (
+            Some(rex.seconds()),
+            Some(rex.rate),
+            Some(u32::from(rex.channels)),
+            Some(u32::from(rex.bits)),
+            Some(rex.codec()),
+        )
+    } else {
+        let probed = probe(path)?;
 
-    let track = probed
-        .format
-        .default_track()
-        .ok_or("no audio track in the file")?;
-    let params = &track.codec_params;
-    // A codec known by name but that cannot be decoded in this file (ALAC in
-    // a CAF: symphonia 0.5 does not pass its settings on) would be listed,
-    // never played nor measured. Making the decoder reads no sound.
-    unless_it_panics(|| {
-        symphonia::default::get_codecs().make(params, &DecoderOptions::default())?;
-        Ok(())
-    })?;
+        let track = probed
+            .format
+            .default_track()
+            .ok_or("no audio track in the file")?;
+        let params = &track.codec_params;
+        // A codec known by name but that cannot be decoded in this file
+        // (ALAC in a CAF: symphonia 0.5 does not pass its settings on) would
+        // be listed, never played nor measured. Making the decoder reads no
+        // sound.
+        unless_it_panics(|| {
+            symphonia::default::get_codecs().make(params, &DecoderOptions::default())?;
+            Ok(())
+        })?;
 
-    // Duration = number of frames / sample rate.
-    let duration_secs = match (params.n_frames, params.sample_rate) {
-        (Some(frames), Some(rate)) => Some(frames as f64 / rate as f64),
-        _ => None,
+        // Duration = number of frames / sample rate.
+        let duration_secs = match (params.n_frames, params.sample_rate) {
+            (Some(frames), Some(rate)) => Some(frames as f64 / rate as f64),
+            _ => None,
+        };
+        // symphonia's short name for it: "pcm_s24le", "flac", "mp3", "vorbis"…
+        let codec = symphonia::default::get_codecs()
+            .get_codec(params.codec)
+            .map(|descriptor| descriptor.short_name.to_string());
+        (
+            duration_secs,
+            params.sample_rate,
+            params.channels.map(|c| c.count() as u32),
+            params.bits_per_sample,
+            codec,
+        )
     };
-    // symphonia's short name for it: "pcm_s24le", "flac", "mp3", "vorbis"…
-    let codec = symphonia::default::get_codecs()
-        .get_codec(params.codec)
-        .map(|descriptor| descriptor.short_name.to_string());
 
     Ok(SampleInfo {
         path: path.to_path_buf(),
         duration_secs,
-        sample_rate: params.sample_rate,
-        channels: params.channels.map(|c| c.count() as u32),
-        bits: params.bits_per_sample,
+        sample_rate,
+        channels,
+        bits,
         tags: Vec::new(),
         favorite: false,
         collections: Vec::new(),
@@ -681,7 +766,7 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         duplicate: None,
         added: None,
         size: None,
-        acid: acid::read(path),
+        acid: acid::read(path).or_else(|| rex.map(|rex| rex.as_loop())),
     })
 }
 
@@ -1301,6 +1386,109 @@ mod tests {
             db::collections_holding(&db, &[copy_id]).unwrap(),
             [collection]
         );
+    }
+
+    /// A second in three slices, two beats at 120 (see `rex::tests`).
+    fn rex_loop(dir: &TempDir) -> PathBuf {
+        let path = dir.path().join("Break.rex");
+        fs::write(
+            &path,
+            rex::tests::rex_file(120_000, &[11_025, 11_025, 22_050]),
+        )
+        .unwrap();
+        path
+    }
+
+    #[test]
+    fn a_rex_is_its_slices_end_to_end_cut_where_they_start() {
+        let dir = TempDir::new();
+        let path = rex_loop(&dir);
+        assert!(is_audio(&path));
+        // The length without the silence padding each slice in the file.
+        let info = read_info(&path).unwrap();
+        assert_eq!(info.duration_secs, Some(1.0));
+        assert_eq!(
+            (info.sample_rate, info.channels, info.bits),
+            (Some(44_100), Some(1), Some(16))
+        );
+        assert_eq!(decoder(&path).unwrap().count(), 44_100);
+        let (_, _, regions) = waveform::measure(&path).unwrap();
+        assert_eq!(regions, [0.25, 0.5]);
+
+        // A loop, at the tempo the file says.
+        let db = memory_db();
+        db::save(&db, &info).unwrap();
+        let found = db::search(&db, &[], &[], false, None).unwrap();
+        assert_eq!(
+            (found[0].bpm, found[0].bpm_source),
+            (Some(120), Some(analysis::Source::File))
+        );
+        assert_eq!(
+            (found[0].looped, found[0].loop_source),
+            (true, Some(analysis::Source::File))
+        );
+        assert_eq!(tempo_methods(&path).unwrap().file, Some(120));
+    }
+
+    #[test]
+    fn a_rex2_is_listed_without_its_sound_being_read() {
+        let dir = TempDir::new();
+        let path = dir.path().join("Break.rx2");
+        // Sound that cannot be decoded: its headers are enough for a scan.
+        let file = rex::tests::rx2_file(
+            120_000,
+            &[(0, 22_050), (22_050, 22_050)],
+            (2, 3, 44_100),
+            &[0; 20_000],
+        );
+        fs::write(&path, file).unwrap();
+        assert!(is_audio(&path));
+        let info = read_info(&path).unwrap();
+        assert_eq!(info.duration_secs, Some(1.0));
+        assert_eq!(
+            (
+                info.sample_rate,
+                info.channels,
+                info.bits,
+                info.codec.as_deref()
+            ),
+            (Some(44_100), Some(2), Some(16), Some("dwop"))
+        );
+        assert_eq!(info.acid.unwrap().beats, 2);
+        assert!(decoder(&path).is_err());
+        assert!(waveform::measure(&path).is_err());
+    }
+
+    #[test]
+    fn ffmpeg_is_given_a_rex_without_its_padding() {
+        if convert::ffmpeg().is_none() {
+            eprintln!("ffmpeg not found: conversion of a .rex not tested");
+            return;
+        }
+        let dir = TempDir::new();
+        let path = rex_loop(&dir);
+        // The second slice, which holds 2 on every frame: cut from the file
+        // itself, it would start with the first slice's padding.
+        let region = dir.path().join("region.wav");
+        convert::cut(&path, 0.25, 0.5, &region, Some(16)).unwrap();
+        let samples: Vec<f32> = decoder(&region).unwrap().collect();
+        assert_eq!(samples.len(), 11_025);
+        assert!(
+            samples.iter().all(|s| *s == 2.0 / 32_768.0),
+            "{:?}",
+            &samples[..4]
+        );
+
+        let options = convert::Options {
+            format: "wav".to_string(),
+            bits: None,
+            mp3_bitrate: 320,
+            ogg_quality: 8,
+            mono: false,
+        };
+        let copy = convert::convert(&path, &options, Some(16)).unwrap();
+        assert_eq!(copy, dir.path().join("Break.wav"));
+        assert_eq!(read_info(&copy).unwrap().duration_secs, Some(1.0));
     }
 
     /// 2.4 s of silence named for 90 BPM: its length says 100 (4 beats).

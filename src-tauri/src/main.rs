@@ -9,8 +9,6 @@ mod library;
 mod looping;
 mod stretch;
 
-use std::fs::File;
-use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -18,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rodio::{Decoder, Source};
+use rodio::Source;
 use samplr::waveform::Peak;
 use samplr::{SampleInfo, analysis, db};
 use serde::Serialize;
@@ -961,19 +959,7 @@ fn play(
     // The file is opened here rather than in the audio thread, so that an
     // unreadable file is reported to the page.
     let error = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    let file = File::open(&path).map_err(|e| error(&e))?;
-    // Seekable, so that a loop goes back to the start of the file at each
-    // end, without loading the whole sound into memory. Same settings as
-    // `Decoder::try_from(file)`.
-    let length = file.metadata().map_err(|e| error(&e))?.len();
-    let decoder = samplr::unless_it_panics(|| {
-        Ok(Decoder::builder()
-            .with_data(BufReader::new(file))
-            .with_byte_len(length)
-            .with_seekable(true)
-            .build()?)
-    })
-    .map_err(|e| error(&e))?;
+    let decoder = samplr::decoder(&path).map_err(|e| error(&e))?;
     let shape = Playback::new(speed, tempo, semitones);
     send(
         &audio,

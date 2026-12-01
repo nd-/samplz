@@ -2,7 +2,6 @@
 // database and drawn without decoding the file again.
 
 use std::error::Error;
-use std::fs::File;
 use std::path::Path;
 
 use rodio::Source;
@@ -70,10 +69,10 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
 }
 
 /// As `compute`, with where the sound's attacks are, in seconds (see
-/// `pulse::Onsets::attacks`): what cuts the waveform into regions.
+/// `pulse::Onsets::attacks`), or for a ReCycle loop where its slices start:
+/// what cuts the waveform into regions.
 pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
-    let file = File::open(path)?;
-    let decoder = crate::unless_it_panics(|| Ok(rodio::Decoder::try_from(file)?))?;
+    let decoder = crate::decoder(path)?;
     // `get()` turns the `NonZero<u16>` returned by rodio into a plain number.
     let channels = decoder.channels().get() as usize;
     let mut meter = ebur128::EbuR128::new(
@@ -154,7 +153,12 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
         tempo: onsets.tempo(),
         timbre: timbre.finish(),
     };
-    Ok((resample(&buckets, POINTS), measures, onsets.attacks()))
+    // A ReCycle loop is cut where its author cut it, not at the attacks found.
+    let attacks = match crate::rex::read(path) {
+        Some(rex) => rex.starts(),
+        None => onsets.attacks(),
+    };
+    Ok((resample(&buckets, POINTS), measures, attacks))
 }
 
 /// Integrated loudness in LUFS and sample peak in dBFS.

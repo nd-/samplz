@@ -8,7 +8,6 @@
 //   cargo run -- help                        → every command
 
 use std::error::Error;
-use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process;
@@ -562,8 +561,7 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     // `.m4r` ringtones). This is checked on a throwaway decoder: reading the
     // first sample on the one that plays would consume it, and would swap
     // the left and right channels of a stereo file.
-    let file = File::open(path)?;
-    let mut probe = samplr::unless_it_panics(|| Ok(rodio::Decoder::try_from(file)?))?;
+    let mut probe = samplr::decoder(path)?;
     if probe.next().is_none() {
         return Err("no sound decoded (format recognised, but content unreadable)".into());
     }
@@ -573,8 +571,7 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     sink.log_on_drop(false); // avoids a stray message on close
 
     let player = rodio::Player::connect_new(sink.mixer());
-    let file = File::open(path)?;
-    player.append(rodio::Decoder::try_from(file)?);
+    player.append(samplr::decoder(path)?);
 
     if !json {
         println!("▶ Playing {}", path.display());

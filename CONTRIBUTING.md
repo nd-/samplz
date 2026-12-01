@@ -71,4 +71,4 @@ A dependency added (a crate, or a package of `tests/ui/package.json`) goes into 
 
 ## License of contributions
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in samplr by you, as defined in the Apache-2.0 license, shall be dual licensed as above (MIT or Apache-2.0), without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in samplr by you shall be licensed under the GNU General Public License, version 3 or (at your option) any later version, without any additional terms or conditions.

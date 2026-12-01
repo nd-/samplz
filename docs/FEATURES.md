@@ -572,7 +572,8 @@ or to scan a large disk from a terminal.
 - **Tags, collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplr/samplr.db` on Linux, `~/Library/Application Support/samplr/samplr.db`
   on Mac. They are never written into your audio files.
-- **Licence:** samplr is free software, under MIT or Apache-2.0, at your option.
+- **Licence:** samplr is free software, under the GNU General Public License, version 3 or any
+  later version.
 
 ## Known limitations
 

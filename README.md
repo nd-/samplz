@@ -140,4 +140,6 @@ samplr stands on the work of others:
 
 ## License
 
-samplr is licensed under either of [the MIT license](LICENSE-MIT) or [the Apache License, Version 2.0](LICENSE-APACHE), at your option.
+Copyright (c) 2026 The samplr contributors.
+
+samplr is free software: you can redistribute it and/or modify it under the terms of [the GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose.

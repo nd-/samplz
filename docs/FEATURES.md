@@ -1,4 +1,4 @@
-# samplr -sample manager
+# samplr - sample manager
 
 What samplr does, feature by feature, written for users. This is the source for the website and
 the user documentation: each section can become a page or a block. The app is still a work in

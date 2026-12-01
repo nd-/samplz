@@ -97,10 +97,10 @@ const SCHEMA_VERSION: i64 = 19;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
-/// too. A row of an
-/// older version is stale: computed again, once, in the background, its
-/// loudness shown meanwhile.
-const MEASURED: i64 = 5;
+/// too, 6 the tempo of the sounds too long to be loops. A row of an older
+/// version is stale: computed again, once, in the background, its loudness
+/// shown meanwhile.
+const MEASURED: i64 = 6;
 
 /// Brings a database created by an older samplr up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
@@ -1281,13 +1281,15 @@ pub fn search(
             Some((_, analysis::Source::Length)) if !looped => None,
             tempo => tempo,
         };
-        // Last resort, for a loop only: the tempo detected from the sound,
-        // better than the one from the length alone (see `pulse`). A one-shot
-        // keeps none, and the detection does not make it a loop.
+        // Last resort, for a loop, or a sound too long to be one (a piece
+        // of music): the tempo detected from the sound, better than the one
+        // from the length alone (see `pulse`). A one-shot keeps none, and
+        // the detection does not make it a loop.
         let detected: Option<u32> = row.get(18)?;
+        let long = duration_secs.is_some_and(|seconds| seconds > crate::pulse::MAX_SECONDS);
         let tempo = match (tempo, detected) {
             (None | Some((_, analysis::Source::Length)), Some(bpm))
-                if looped && stored_tempo.is_none() =>
+                if (looped || long) && stored_tempo.is_none() =>
             {
                 Some((bpm, analysis::Source::Sound))
             }

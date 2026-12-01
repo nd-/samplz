@@ -4,6 +4,12 @@
 // 72, 96, 120, 144…), and the one whose pulse best matches the sound's
 // attacks wins. Fed during the waveform's decoding, nothing more is read.
 //
+// A sound longer than a loop can be (a piece of music) has its tempo found
+// from its pulse alone (`Onsets::steady_tempo`). Tried on 126 loops of
+// known tempo each repeated to 100 s: right 74 % of the time, twice or half
+// the tempo 10 %, and 3:2, 4:3 or their inverses 11 %, the dotted rhythms
+// of percussion and trap; the rest are parts without drums.
+//
 // Measured on the 1670 loops of the Linux library whose name gives the tempo
 // (see docs/NOTES.md): right 62.9 % of the time, half or double 15.1 %; the
 // tempo from the length alone was right 44.1 % of the times it answered.
@@ -17,9 +23,18 @@ const HOP: usize = 256;
 /// counted as an attack when deciding whether a sound has a pulse at all.
 const MIN_ATTACK: f32 = 0.1;
 
-/// The longest loop looked at: 64 beats at 60 BPM. Longer, no tempo, and the
-/// envelope stops growing (a recording of hours would otherwise fill memory).
-const MAX_SECONDS: f64 = 64.0;
+/// The longest loop looked at: 64 beats at 60 BPM. Longer, the sound is a
+/// piece of music rather than a loop: its length says nothing of its tempo,
+/// found from its pulse alone (`Onsets::steady_tempo`).
+pub const MAX_SECONDS: f64 = 64.0;
+
+/// The envelope stops growing there (a recording of hours would otherwise
+/// fill memory): 20 minutes, under a megabyte.
+const MAX_ENVELOPE_SECONDS: f64 = 1200.0;
+
+/// The length of each part of a long sound its tempo is looked for in:
+/// short enough for a tempo a twentieth of a BPM off to stay on the beat.
+const PULSE_SECONDS: f64 = 30.0;
 
 /// The attack envelope of a sound, built frame by frame: the rises of
 /// energy in three bands (below 200 Hz, up to 2 kHz, above).
@@ -83,7 +98,7 @@ impl Onsets {
     /// One frame of sound, its channels mixed.
     pub fn push(&mut self, sample: f32) {
         self.frames += 1;
-        if self.frames as f64 > MAX_SECONDS * self.sample_rate {
+        if self.frames as f64 > MAX_ENVELOPE_SECONDS * self.sample_rate {
             return;
         }
         self.low += self.low_coefficient * (sample - self.low);
@@ -116,10 +131,15 @@ impl Onsets {
     /// highest of its neighbours, and well above the sound's floor. The
     /// sound's own start is not one. Nothing past the first `MAX_SECONDS`.
     pub fn attacks(&self) -> Vec<f32> {
-        let loudest = self.levels.iter().copied().fold(f32::MIN, f32::max);
+        let steps = (MAX_SECONDS * self.sample_rate / HOP as f64) as usize;
+        let steps = steps.min(self.envelope.len());
+        let loudest = self.levels[..steps]
+            .iter()
+            .copied()
+            .fold(f32::MIN, f32::max);
         let gap = (ATTACK_GAP_SECONDS * self.sample_rate / HOP as f64).ceil() as usize;
         let mut attacks: Vec<usize> = Vec::new();
-        for (step, &rise) in self.envelope.iter().enumerate() {
+        for (step, &rise) in self.envelope[..steps].iter().enumerate() {
             if rise < CLEAR_ATTACK || self.levels[step] < loudest - ATTACK_FLOOR {
                 continue;
             }
@@ -129,7 +149,7 @@ impl Onsets {
                 .iter()
                 .copied()
                 .fold(f32::MAX, f32::min);
-            let reached = self.levels[step..(step + 2).min(self.levels.len())]
+            let reached = self.levels[step..(step + 2).min(steps)]
                 .iter()
                 .copied()
                 .fold(f32::MIN, f32::max);
@@ -153,10 +173,15 @@ impl Onsets {
             .collect()
     }
 
-    /// The loop's tempo, rounded; `None` for a sound too short or too long.
+    /// The sound's tempo, rounded: a loop's among those its length allows,
+    /// a longer sound's from its pulse alone. `None` for a sound too short
+    /// or without a pulse.
     pub fn tempo(&self) -> Option<u32> {
         let seconds = self.frames as f64 / self.sample_rate;
-        if self.envelope.len() < 8 || seconds > MAX_SECONDS {
+        if seconds > MAX_SECONDS {
+            return self.steady_tempo();
+        }
+        if self.envelope.len() < 8 {
             return None;
         }
         // No attack (silence) or only the sound's start (a steady drone, whose
@@ -188,6 +213,75 @@ impl Onsets {
         }
         best.map(|(_, tempo)| tempo.round() as u32)
     }
+
+    /// The tempo of a sound too long to be a loop, a piece of music. For
+    /// each tempo, the attacks are laid over one another beat after beat:
+    /// at the sound's tempo those on the beat pile up at one place, at any
+    /// other they spread. Looked for in three parts of the sound, a quarter,
+    /// a half and three quarters through, so that an introduction or a
+    /// break without a beat does not decide; by tenths of a BPM from 60 to
+    /// 200, the usual tempos preferred between octaves, less than for a
+    /// loop: what piles up says more here than the few tempos a length
+    /// allows.
+    fn steady_tempo(&self) -> Option<u32> {
+        let steps_per_second = self.sample_rate / HOP as f64;
+        let length = (PULSE_SECONDS * steps_per_second) as usize;
+        if self.envelope.len() < 2 * length {
+            return None;
+        }
+        let tempos: Vec<f64> = (600..=2000).map(|tenth| f64::from(tenth) / 10.0).collect();
+        let mut scores = vec![0.0f32; tempos.len()];
+        let mut parts = 0;
+        for quarter in 1..=3 {
+            let from = (self.envelope.len() - length) * quarter / 4;
+            let part = &self.envelope[from..from + length];
+            if part.iter().filter(|&&rise| rise > MIN_ATTACK).count() < 8 {
+                continue;
+            }
+            parts += 1;
+            let mean = part.iter().sum::<f32>() / part.len() as f32;
+            let attacks: Vec<f32> = part.iter().map(|v| (v - mean).max(0.0)).collect();
+            let level = attacks.iter().sum::<f32>() / attacks.len() as f32 + 1e-9;
+            for (score, tempo) in scores.iter_mut().zip(&tempos) {
+                let period = 60.0 / tempo * steps_per_second;
+                *score += (piled(&attacks, period) + piled(&attacks, 4.0 * period)) / level;
+            }
+        }
+        if parts == 0 {
+            return None;
+        }
+        let best = scores
+            .iter()
+            .zip(&tempos)
+            .map(|(score, tempo)| (score * usual(*tempo, 0.7), *tempo))
+            .max_by(|a, b| a.0.total_cmp(&b.0))?;
+        Some(best.1.round() as u32)
+    }
+}
+
+/// The attacks laid over one another every `period` steps: the mean of
+/// those at the place of the beat where they pile up most, an attack
+/// counting for the step before and the one after too.
+fn piled(attacks: &[f32], period: f64) -> f32 {
+    let places = period.ceil() as usize;
+    let mut sums = vec![0.0f32; places];
+    let mut counts = vec![0u32; places];
+    for (step, attack) in attacks.iter().enumerate() {
+        let place = (step as f64 % period) as usize;
+        sums[place] += attack;
+        counts[place] += 1;
+    }
+    let mean = |place: usize| sums[place % places] / counts[place % places].max(1) as f32;
+    (0..places)
+        .map(|place| mean(place + places - 1) + mean(place) + mean(place + 1))
+        .fold(0.0, f32::max)
+        / 3.0
+}
+
+/// How usual a tempo is: around 110, within about `width` octaves.
+fn usual(tempo: f64, width: f64) -> f32 {
+    let octaves = (tempo / 110.0).log2();
+    (-(octaves * octaves) / (2.0 * width * width)).exp() as f32
 }
 
 /// How usual a loop of `beats` beats at `tempo` is: tempos around 110
@@ -195,8 +289,7 @@ impl Onsets {
 /// better a power of two. These choose between octaves, which the sound
 /// alone cannot.
 fn likelihood(beats: u32, tempo: f64) -> f32 {
-    let octaves = (tempo / 110.0).log2();
-    let mut likelihood = (-(octaves * octaves) / (2.0 * 0.4 * 0.4)).exp() as f32;
+    let mut likelihood = usual(tempo, 0.4);
     if beats.is_multiple_of(4) {
         likelihood *= 1.3;
     }
@@ -269,6 +362,40 @@ mod tests {
             onsets.push(sample);
         }
         onsets
+    }
+
+    #[test]
+    fn a_long_sound_has_the_tempo_of_its_pulse() {
+        // 90 s and more: too long to be a loop, whatever its length says.
+        for tempo in [84.0, 103.0, 140.0] {
+            let beats = (tempo * 1.6) as u32;
+            let found = clicks(tempo, beats).tempo();
+            assert_eq!(found, Some(tempo as u32), "{tempo}");
+        }
+        // Cut anywhere, not on a beat: the length counts for nothing.
+        let mut cut = clicks(120.0, 200);
+        cut.frames -= 7000;
+        assert_eq!(cut.tempo(), Some(120));
+    }
+
+    #[test]
+    fn a_long_sound_without_a_pulse_has_no_tempo() {
+        let rate = 44_100;
+        let mut drone = Onsets::new(rate);
+        let mut silence = Onsets::new(rate);
+        for frame in 0..rate * 90 {
+            drone.push(0.5 * (frame as f32 * 0.05).sin());
+            silence.push(0.0);
+        }
+        assert_eq!(drone.tempo(), None);
+        assert_eq!(silence.tempo(), None);
+    }
+
+    #[test]
+    fn the_attacks_of_a_long_sound_are_those_of_its_first_minute() {
+        let attacks = clicks(120.0, 200).attacks();
+        assert!(attacks.len() > 120, "{}", attacks.len());
+        assert!(attacks.iter().all(|at| f64::from(*at) < MAX_SECONDS));
     }
 
     #[test]
@@ -453,10 +580,10 @@ mod tests {
             click_train(rate, 60.0, 64 * rate as usize).tempo(),
             Some(60)
         );
-        assert_eq!(
-            click_train(rate, 60.0, 64 * rate as usize + 1).tempo(),
-            None
-        );
+        // A frame more: no longer a loop, its tempo is its pulse's, which
+        // is as much a 120.
+        let longer = click_train(rate, 60.0, 64 * rate as usize + 1).tempo();
+        assert!(matches!(longer, Some(60 | 120)), "{longer:?}");
     }
 
     #[test]

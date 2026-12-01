@@ -45,7 +45,8 @@ function tempoEstimated(sample) {
 function tempoOrigin(sample) {
   let origin = tempoOrigins[sample.bpm_source];
   if (sample.bpm_fixed) origin += ", chosen with Detect BPM";
-  if (!tempoEstimated(sample) || !(sample.duration_secs > 0)) return origin;
+  // The beats of a loop; a longer sound's length says nothing of its tempo.
+  if (!tempoEstimated(sample) || !sample.looped || !(sample.duration_secs > 0)) return origin;
   const beats = Math.round((sample.bpm * sample.duration_secs) / 60);
   return `${origin}: ${beats} beats in ${sample.duration_secs.toFixed(2)} s`;
 }

@@ -83,4 +83,11 @@ async function calls(page, command) {
 const row = (page, index) => page.locator(`#samples tr[data-index="${index}"]`);
 const name = (page, index) => row(page, index).locator("td.name");
 
-module.exports = { test, expect, openFakeLibrary, calls, row, name, reload };
+// Types the tempo to play at on the BPM knob, as the keys do: it has no box.
+async function typeTempo(page, tempo) {
+  await page.locator("#bpm-knob").focus();
+  await page.keyboard.type(tempo);
+  await page.keyboard.press("Enter");
+}
+
+module.exports = { test, expect, openFakeLibrary, calls, row, name, reload, typeTempo };

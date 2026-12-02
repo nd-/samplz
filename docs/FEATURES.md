@@ -44,10 +44,11 @@ once and drags it into your DAW, without ever moving your files unless you ask.
    is lit.
 10. **The inspector:** the selected sample's name, key, tempo, length and format, then
     Favorite and Play, its tags, its collections and its details.
-11. **Transport:** previous, play or pause, next, and under them the LOOP and AUTO switches.
+11. **Transport:** previous, play or pause, next.
 12. **The waveform:** the time ruler above it, a dashed line before each attack, and the
     playhead. See *Regions*.
-13. **Transpose** (Pitch and Fine) and **Tempo** (BPM and the TAPE switch). See *Pitch and tempo*.
+13. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
+    **Tempo** (BPM). See *Pitch and tempo*.
 14. **Volume** knob.
 15. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
     browser.
@@ -339,17 +340,19 @@ mono and 16 bits; stereo `.rex` files were never tried.
 
 ### Pitch and tempo
 
-- **Three groups**, each under its title: Transpose (Pitch and Fine), Tempo (BPM and Tape) and
-  Vol. Each knob is a ring that fills from its rest position, its value written inside.
+- **Three groups**, each under its title: Transpose (Pitch and Fine), Tempo (BPM) and Vol, under
+  the Play row of switches (LOOP, AUTO, TAPE). Each knob is a ring that fills from its rest
+  position, its value written inside.
 - **Pitch** in semitones (±24), the large knob of Transpose, and **Fine** in cents (±50), the
   small one beside it: drag a knob up or down, turn it with the mouse wheel, or use the arrow
   keys once it has the focus. Double-click it to reset it.
-- **BPM:** a target tempo, set with the Tempo knob or typed in the box beside the Tempo title.
-  Every sample whose tempo is known plays at it. Double-click the knob, or empty the box, to
-  play each sample at its own tempo: the ring then stays empty.
+- **BPM:** a target tempo, written inside the Tempo knob. Turn the knob, or type the tempo on
+  it once it has the focus and press Enter (Esc gives up). Every sample whose tempo is known
+  plays at it. Double-click the knob, or press Backspace on it, to play each sample at its own
+  tempo: the ring then stays empty and shows "—".
 - **Pitch and tempo change one without the other**, through Signalsmith Stretch, and a change
   is heard at once.
-- **Tape** (the TAPE switch, next to the BPM knob) links them instead, like a tape or a
+- **Tape** (the TAPE switch, in the Play row) links them instead, like a tape or a
   turntable: faster is higher.
 - **The playback bar shows what you hear**, with the file's own values in brackets: "100 BPM
   (120) · Bm (Am)".

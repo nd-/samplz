@@ -1587,6 +1587,12 @@ dialog::backdrop {
 #player-controls {
 	flex: none;
 	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
+
+#player-knobs {
+	display: flex;
 	align-items: stretch;
 	gap: var(--space-6);
 }
@@ -1730,38 +1736,36 @@ dialog::backdrop {
 	font-size: 9px;
 }
 
-#target-bpm {
-	box-sizing: border-box;
-	inline-size: 48px;
-	block-size: 24px;
-	padding-block: 0;
-	padding-inline: var(--space-2);
-	border: 1px solid var(--border);
-	border-radius: 3px;
-	background: var(--field);
-	color: var(--fg);
-	font: 11px var(--font-mono);
-	letter-spacing: 0;
-	text-align: center;
-	font-variant-numeric: tabular-nums;
-	appearance: textfield;
-}
-
-#target-bpm::-webkit-inner-spin-button,
-#target-bpm::-webkit-outer-spin-button {
-	appearance: none;
-	margin: 0;
-}
-
-#pitch-options output.shifted,
-#target-bpm.shifted {
+.knob-box output.shifted {
 	color: var(--signal);
 	font-weight: 600;
 }
 
+.knob-box:has(.knob.off) output:not(.typing) {
+	color: var(--muted);
+}
+
+.knob-box output.typing {
+	color: var(--signal);
+	font-weight: 600;
+	text-decoration: underline;
+}
+
 #player-switches {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding-block: var(--space-2);
+}
+
+#switches-title {
+	font: 500 10px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+#player-switches .switches {
 	display: flex;
-	margin-block-start: var(--space-4);
 	gap: var(--space-4);
 	font-size: 0.85em;
 }

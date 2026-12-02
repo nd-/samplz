@@ -1,6 +1,6 @@
 // The playback bar's line about the selected sample: tempo, key, loop,
 // length and loudness, as heard once pitched or played at another tempo.
-const { test, expect, calls, openFakeLibrary, name } = require("./helpers");
+const { test, expect, calls, openFakeLibrary, name, typeTempo } = require("./helpers");
 
 openFakeLibrary();
 
@@ -37,7 +37,7 @@ test("pitched, the key heard, the file's own between brackets", async ({ page })
 
 test("played at another tempo, the tempo heard", async ({ page }) => {
   await select(page, BASS);
-  await page.locator("#target-bpm").fill("100");
+  await typeTempo(page, "100");
   await expect(details(page)).toContainText("100 BPM (120) · Am · ");
   // With Tape, slower is lower too: 100 from 120 is about 3 semitones down.
   await page.locator("#tape").check();
@@ -104,10 +104,10 @@ test("the tempo to play at and the volume are knobs too", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, 24).click();
   const bpm = page.getByRole("slider", { name: "BPM" });
-  const box = page.locator("#target-bpm");
+  const value = page.locator("#bpm-value");
   const off = () => bpm.evaluate((slider) => slider.parentElement.classList.contains("off"));
-  // No tempo asked: each sample's own, the knob's mark greyed.
-  await expect(box).toHaveValue("");
+  // No tempo asked: each sample's own, the knob's ring empty.
+  await expect(value).toHaveText("—");
   expect(await off()).toBe(true);
   await expect(bpm).toHaveAttribute("aria-valuetext", "Each sample's own tempo");
 
@@ -117,18 +117,46 @@ test("the tempo to play at and the volume are knobs too", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(place.x + 20, place.y - 5, { steps: 3 });
   await page.mouse.up();
-  await expect(box).toHaveValue("145");
+  await expect(value).toHaveText("145");
   expect(await off()).toBe(false);
   await expect(bpm).toHaveAttribute("aria-valuetext", "145 BPM");
   expect((await calls(page, "set_playback")).at(-1).tempo).toBeCloseTo(145 / 120, 3);
 
-  // Typed in the box, the knob follows; a double-click on it asks for none.
-  await box.fill("90");
-  await expect(bpm).toHaveValue("90");
+  // A double-click on it asks for none.
   await bpm.dblclick();
-  await expect(box).toHaveValue("");
+  await expect(value).toHaveText("—");
   expect(await off()).toBe(true);
   expect((await calls(page, "set_playback")).at(-1).tempo).toBe(1);
+
+  // Typed on the knob: the digits inside it, Enter sets them, the knob
+  // following; Esc gives up, a tempo out of range is brought into it.
+  await bpm.focus();
+  await page.keyboard.type("9");
+  await expect(value).toHaveText("9");
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await expect(value).toHaveText("90");
+  await expect(bpm).toHaveValue("90");
+  expect((await calls(page, "set_playback")).at(-1).tempo).toBeCloseTo(90 / 120, 3);
+  await page.keyboard.type("12");
+  await page.keyboard.press("Escape");
+  await expect(value).toHaveText("90");
+  // That Esc was the knob's: the sample is still selected.
+  expect(await calls(page, "stop")).toHaveLength(0);
+  await page.keyboard.type("999");
+  await page.keyboard.press("Enter");
+  await expect(value).toHaveText("400");
+  // Leaving the knob sets what was typed, as Enter.
+  await page.keyboard.type("100");
+  await page.locator("#search").focus();
+  await expect(value).toHaveText("100");
+
+  // Backspace on the knob, its key for the double-click: each sample's own
+  // tempo.
+  await bpm.focus();
+  await page.keyboard.press("Backspace");
+  await expect(value).toHaveText("—");
+  expect(await off()).toBe(true);
 
   // The volume: its value inside the ring, the arrow keys, 80 % on a double-click.
   const volume = page.getByRole("slider", { name: "Vol" });

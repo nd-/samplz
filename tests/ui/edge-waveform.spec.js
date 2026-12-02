@@ -1,7 +1,7 @@
 // Edge cases of the waveform and the playhead: answers coming late or
 // failing, odd peaks, odd lengths, clicks at the edges, positions of a sound
 // already replaced, speed changes while playing, HiDPI and resizing.
-const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload, typeTempo } = require("./helpers");
 
 openFakeLibrary();
 
@@ -351,7 +351,7 @@ test.describe("playhead", () => {
     await near(25, 1);
 
     // 240 BPM from 120: twice as fast, stretched.
-    await page.locator("#target-bpm").fill("240");
+    await typeTempo(page, "240");
     await page.clock.runFor(250);
     await near(50, 2);
 

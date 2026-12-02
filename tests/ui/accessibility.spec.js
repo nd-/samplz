@@ -142,7 +142,7 @@ test("Tab goes through the page's controls, each one showing the focus, and come
   const reached = seen.map((state) => state.id);
   // Back to where it started: nothing held the focus (2.1.2).
   expect(await page.evaluate(() => document.activeElement.id)).toBe("search");
-  for (const id of ["show-folders", "show-settings", "toggle-collections", "add-collection", "toggle-folders", "type-filter", "new-tags", "inspect-play", "play", "previous", "next", "pitch", "fine", "target-bpm", "tape", "loop", "autoplay", "volume"]) {
+  for (const id of ["show-folders", "show-settings", "toggle-collections", "add-collection", "toggle-folders", "type-filter", "new-tags", "inspect-play", "play", "previous", "next", "pitch", "fine", "bpm-knob", "tape", "loop", "autoplay", "volume"]) {
     expect.soft(reached, `Tab reaches #${id}`).toContain(id);
   }
   // The folders are one stop, the arrows moving inside (a tree).

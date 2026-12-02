@@ -778,8 +778,10 @@ const pitchSlider = document.getElementById("pitch");
 const fineSlider = document.getElementById("fine");
 const pitchValue = document.getElementById("pitch-value");
 const fineValue = document.getElementById("fine-value");
-const targetBox = document.getElementById("target-bpm");
+const bpmValue = document.getElementById("bpm-value");
 const tapeBox = document.getElementById("tape");
+// The tempo to play at; null: each sample's own.
+let targetTempo = null;
 // The sample whose sound is playing, for the playhead's speed.
 let playingSample = null;
 
@@ -789,9 +791,8 @@ function semitones() {
 
 // The tempo factor that brings `sample` to the BPM asked; 1 without one.
 function tempoRatio(sample) {
-  const target = Number(targetBox.value);
-  if (!(target > 0) || !sample?.bpm) return 1;
-  return Math.min(4, Math.max(0.25, target / sample.bpm));
+  if (targetTempo === null || !sample?.bpm) return 1;
+  return Math.min(4, Math.max(0.25, targetTempo / sample.bpm));
 }
 
 // What the audio thread is sent: `speed` changes both, as a tape; `tempo`
@@ -837,7 +838,6 @@ function applyPlayback() {
   for (const turn of knobTurns) turn();
   pitchValue.classList.toggle("shifted", pitchSlider.value !== "0");
   fineValue.classList.toggle("shifted", fineSlider.value !== "0");
-  targetBox.classList.toggle("shifted", targetBox.value !== "");
   invoke("set_playback", shapeFor(playingSample ?? samples[selected])).catch(showError);
   renderPlayer(samples[selected]);
 }
@@ -906,27 +906,63 @@ volumeSlider.addEventListener("dblclick", () => {
   volumeSlider.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
-// The tempo to play at: a knob too, with the box under it as its value,
-// which can still be typed in. Empty (the box emptied, or a double-click on
-// the knob), each sample plays at its own tempo: the knob's mark is greyed,
-// and the next turn starts from where it stands.
+// The tempo to play at: a knob too, its value written inside it. None (a
+// double-click on the knob, or Backspace on it), each sample plays at its own
+// tempo: the ring is left empty, and the next turn starts from where it
+// stands. The tempo can be typed on the knob, there being no box for it: the
+// digits show inside it, Enter or leaving the knob sets it, Esc gives up.
 const bpmKnob = document.getElementById("bpm-knob");
 makeKnob(bpmKnob, 1);
-bpmKnob.addEventListener("input", () => {
-  targetBox.value = bpmKnob.value;
+// The digits typed so far, null when not typing.
+let typedTempo = null;
+
+function setTargetTempo(tempo) {
+  typedTempo = null;
+  targetTempo = tempo;
   applyPlayback();
-});
-bpmKnob.addEventListener("dblclick", () => {
-  targetBox.value = "";
-  applyPlayback();
+}
+
+function setTypedTempo() {
+  if (typedTempo === null) return;
+  setTargetTempo(Math.min(Number(bpmKnob.max), Math.max(Number(bpmKnob.min), Number(typedTempo))));
+}
+
+bpmKnob.addEventListener("input", () => setTargetTempo(Number(bpmKnob.value)));
+bpmKnob.addEventListener("dblclick", () => setTargetTempo(null));
+bpmKnob.addEventListener("blur", setTypedTempo);
+bpmKnob.addEventListener("keydown", (event) => {
+  const typing = typedTempo !== null;
+  if (/^\d$/.test(event.key)) {
+    typedTempo = `${typedTempo ?? ""}${event.key}`.slice(-3);
+    showTargetTempo();
+  } else if (event.key === "Backspace" || event.key === "Delete") {
+    if (typing) {
+      typedTempo = typedTempo.slice(0, -1) || null;
+      showTargetTempo();
+    } else {
+      setTargetTempo(null);
+    }
+  } else if (typing && event.key === "Enter") {
+    setTypedTempo();
+  } else if (typing && event.key === "Escape") {
+    typedTempo = null;
+    showTargetTempo();
+  } else {
+    return;
+  }
+  // Not the list's: Esc would stop the sound, Enter play it again.
+  event.preventDefault();
+  event.stopPropagation();
 });
 
 function showTargetTempo() {
-  const tempo = Number(targetBox.value);
-  const set = targetBox.value !== "" && tempo >= Number(bpmKnob.min) && tempo <= Number(bpmKnob.max);
-  if (set) bpmKnob.value = tempo;
+  const set = targetTempo !== null;
+  if (set) bpmKnob.value = targetTempo;
   bpmKnob.parentElement.classList.toggle("off", !set);
-  bpmKnob.setAttribute("aria-valuetext", set ? `${tempo} BPM` : "Each sample's own tempo");
+  bpmValue.textContent = typedTempo ?? (set ? targetTempo : "—");
+  bpmValue.classList.toggle("typing", typedTempo !== null);
+  bpmValue.classList.toggle("shifted", set && typedTempo === null);
+  bpmKnob.setAttribute("aria-valuetext", set ? `${targetTempo} BPM` : "Each sample's own tempo");
 }
 
 for (const slider of [pitchSlider, fineSlider]) {
@@ -936,12 +972,6 @@ for (const slider of [pitchSlider, fineSlider]) {
     applyPlayback();
   });
 }
-targetBox.addEventListener("input", applyPlayback);
-targetBox.addEventListener("keydown", (event) => {
-  // The list's keys (arrows, Space, L) must not react while typing a tempo.
-  event.stopPropagation();
-  if (event.key === "Enter" || event.key === "Escape") targetBox.blur();
-});
 tapeBox.checked = stored("tape") === "true";
 tapeBox.addEventListener("change", () => {
   store("tape", tapeBox.checked);

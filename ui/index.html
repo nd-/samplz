@@ -123,10 +123,6 @@
         <button id="play" type="button" disabled title="Play or pause (Space). Enter plays from the start, Esc stops and selects nothing">▶</button>
         <button id="next" class="step" type="button" title="Next sample (↓)" aria-label="Next sample"></button>
       </div>
-      <div id="player-switches">
-        <label id="loop-box" class="toggle" title="Play in a loop, this sample and the next ones (L)"><input id="loop" type="checkbox"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 1.75l2.25 2.25L11 6.25"/><path d="M13.25 4H5.5a2.75 2.75 0 0 0-2.75 2.75V8"/><path d="M5 14.25L2.75 12 5 9.75"/><path d="M2.75 12h7.75a2.75 2.75 0 0 0 2.75-2.75V8"/></svg>Loop</label>
-        <label id="autoplay-box" class="toggle" title="Autoplay: play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.75 5.5L10.5 8l-3.75 2.5z"/></svg>Auto</label>
-      </div>
     </div>
     <div id="now">
       <div id="now-name"></div>
@@ -144,37 +140,47 @@
       <div id="wave-times"><span id="time-played">0:00.00</span><span id="time-total"></span></div>
     </div>
     <div id="player-controls">
-      <div id="pitch-options" class="knob-group" role="group" aria-labelledby="pitch-title">
-        <div class="knob-head"><span id="pitch-title">Transpose</span></div>
-        <div class="knobs">
-          <div class="knob-box" title="Pitch, in semitones (-24 to +24). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
-            <label class="for-readers" for="pitch">Pitch</label>
-            <input id="pitch" type="range" min="-24" max="24" value="0">
-            <output id="pitch-value" for="pitch"></output>
-          </div>
-          <div class="knob-box fine" title="Fine tuning, in cents (-50 to +50). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
-            <label class="for-readers" for="fine">Fine</label>
-            <input id="fine" type="range" min="-50" max="50" value="0">
-            <output id="fine-value" for="fine"></output>
-          </div>
-        </div>
-      </div>
-      <div id="tempo-options" class="knob-group" role="group" aria-labelledby="tempo-title">
-        <div class="knob-head"><span id="tempo-title">Tempo</span><input id="target-bpm" type="number" min="20" max="400" step="1" placeholder="—" aria-label="Tempo to play at, in BPM; empty: each sample's own" title="Type the tempo to play at; empty it for each sample's own"></div>
-        <div class="knobs">
-          <div class="knob-box" title="Play the samples whose tempo is known at this tempo (20 to 400 BPM). Drag the knob up or down, use the wheel or the arrow keys, or type it in the box above; double-click the knob, or empty the box, for each sample's own tempo">
-            <label class="for-readers" for="bpm-knob">BPM</label>
-            <input id="bpm-knob" type="range" min="20" max="400" value="120">
-          </div>
+      <div id="player-switches" class="knob-group" role="group" aria-labelledby="switches-title">
+        <span id="switches-title">Play</span>
+        <div class="switches">
+          <label id="loop-box" class="toggle" title="Play in a loop, this sample and the next ones (L)"><input id="loop" type="checkbox"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 1.75l2.25 2.25L11 6.25"/><path d="M13.25 4H5.5a2.75 2.75 0 0 0-2.75 2.75V8"/><path d="M5 14.25L2.75 12 5 9.75"/><path d="M2.75 12h7.75a2.75 2.75 0 0 0 2.75-2.75V8"/></svg>Loop</label>
+          <label id="autoplay-box" class="toggle" title="Autoplay: play a sample when its row is clicked; off, a click selects it in silence. The arrow keys always play"><input id="autoplay" type="checkbox" checked><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.75 5.5L10.5 8l-3.75 2.5z"/></svg>Auto</label>
           <label id="tape-box" class="toggle" title="As a tape: pitch and tempo change together (lighter, and the sound of a varispeed); off, one without the other"><input id="tape" type="checkbox"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="7" r="2.5"/><circle cx="11.5" cy="7" r="2.5"/><path d="M2 12.5h12"/></svg>Tape</label>
         </div>
       </div>
-      <div id="player-options" class="knob-group">
-        <div class="knob-head"><label for="volume">Vol</label></div>
-        <div class="knobs">
-          <div class="knob-box" title="Preview volume, in % (0 to 100). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 80 %">
-            <input id="volume" type="range" min="0" max="100" value="80">
-            <output id="volume-value" for="volume"></output>
+      <div id="player-knobs">
+        <div id="pitch-options" class="knob-group" role="group" aria-labelledby="pitch-title">
+          <div class="knob-head"><span id="pitch-title">Transpose</span></div>
+          <div class="knobs">
+            <div class="knob-box" title="Pitch, in semitones (-24 to +24). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
+              <label class="for-readers" for="pitch">Pitch</label>
+              <input id="pitch" type="range" min="-24" max="24" value="0">
+              <output id="pitch-value" for="pitch"></output>
+            </div>
+            <div class="knob-box fine" title="Fine tuning, in cents (-50 to +50). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 0">
+              <label class="for-readers" for="fine">Fine</label>
+              <input id="fine" type="range" min="-50" max="50" value="0">
+              <output id="fine-value" for="fine"></output>
+            </div>
+          </div>
+        </div>
+        <div id="tempo-options" class="knob-group" role="group" aria-labelledby="tempo-title">
+          <div class="knob-head"><span id="tempo-title">Tempo</span></div>
+          <div class="knobs">
+            <div class="knob-box" title="Play the samples whose tempo is known at this tempo (20 to 400 BPM). Drag the knob up or down, use the wheel or the arrow keys, or type the tempo on the knob and press Enter; double-click the knob, or press Backspace on it, for each sample's own tempo">
+              <label class="for-readers" for="bpm-knob">BPM</label>
+              <input id="bpm-knob" type="range" min="20" max="400" value="120">
+              <output id="bpm-value" for="bpm-knob"></output>
+            </div>
+          </div>
+        </div>
+        <div id="player-options" class="knob-group">
+          <div class="knob-head"><label for="volume">Vol</label></div>
+          <div class="knobs">
+            <div class="knob-box" title="Preview volume, in % (0 to 100). Drag the knob up or down, or use the wheel or the arrow keys; double-click to bring it back to 80 %">
+              <input id="volume" type="range" min="0" max="100" value="80">
+              <output id="volume-value" for="volume"></output>
+            </div>
           </div>
         </div>
       </div>

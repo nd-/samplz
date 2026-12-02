@@ -1,7 +1,7 @@
 // Playback: play and stop, Space, Loop, the playhead, a click on the
 // waveform, volume, pitch and tempo. The sound itself is Rust's: here, what
 // the page asks for and what it shows.
-const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, reload, typeTempo } = require("./helpers");
 
 openFakeLibrary();
 
@@ -165,7 +165,7 @@ test("pitch and tempo, one without the other or together with Tape", async ({ pa
   });
 
   // The loop's 120 BPM played at 60.
-  await page.locator("#target-bpm").fill("60");
+  await typeTempo(page, "60");
   expect((await calls(page, "set_playback")).at(-1)).toEqual({
     speed: 1,
     tempo: 0.5,
@@ -186,7 +186,7 @@ test("pitch and tempo, one without the other or together with Tape", async ({ pa
 });
 
 test("a sample without a tempo is left at its own", async ({ page }) => {
-  await page.locator("#target-bpm").fill("60");
+  await typeTempo(page, "60");
   await name(page, KICK).click();
   expect((await lastPlay(page)).tempo).toBe(1);
   await name(page, BASS).click();

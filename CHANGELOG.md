@@ -4,7 +4,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-11-28
+## [1.0.0] - 2026-12-05
 
 ### Added
 

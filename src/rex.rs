@@ -162,7 +162,7 @@ fn parse_slices(comm: &[u8; 18], (sound_at, sound_bytes): (u64, u64), table: &[u
     let mut slices = Vec::with_capacity(count);
     let mut starts = Vec::with_capacity(count);
     let mut frames = 0u64;
-    for slice in table[TABLE..TABLE + SLICE * count].chunks_exact(SLICE) {
+    for slice in table[TABLE..TABLE + SLICE * count].as_chunks::<SLICE>().0 {
         let (start, length) = (be32(&slice[0..4]), be32(&slice[4..8]));
         if (u64::from(start) + u64::from(length)) * frame_bytes > sound_bytes {
             return None;
@@ -647,7 +647,9 @@ pub(crate) mod tests {
         assert_eq!(&sound[22..28], [1, 0, 0x44, 0xac, 0, 0]);
         assert_eq!(&sound[34..44], b"\x10\0data\x62\x02\0\0");
         let samples: Vec<i16> = sound[44..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
             .collect();
         let mut expected = vec![1i16; 3];
@@ -787,7 +789,9 @@ pub(crate) mod tests {
 
     fn samples(sound: &[u8]) -> Vec<i16> {
         sound[44..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
             .collect()
     }

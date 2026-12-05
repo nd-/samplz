@@ -1,7 +1,8 @@
 // The left column's Format section: the files' extensions the library
-// holds, each with its count, and `ext:` in the search box. The counts of
-// Type, Format and Tags follow the list.
-const { test, expect, openFakeLibrary } = require("./helpers");
+// holds, each with its count, and `ext:` in the search box. Every count of
+// the left column follows the list: each choice counts among the samples
+// listed now, every filter applied.
+const { test, expect, openFakeLibrary, NO_COUNT } = require("./helpers");
 
 openFakeLibrary();
 
@@ -59,7 +60,7 @@ test("a format is chosen with the keys", async ({ page }) => {
   await expect(page.locator("#search")).toHaveValue("");
 });
 
-test("the counts follow the list, each section without its own filter", async ({ page }) => {
+test("the counts follow the list, a section's own filter included", async ({ page }) => {
   await page.evaluate(() => {
     window.__library.tag("/lib/Loops/Break 1.mp3", "dusty");
     window.__library.tag("/lib/Drums/Kick 1.wav", "dusty");
@@ -74,30 +75,40 @@ test("the counts follow the list, each section without its own filter", async ({
   await expect(types.locator(".count")).toHaveText(["13"]);
   await expect(tags.locator(".count")).toHaveText(["2"]);
 
-  // MP3 only: the types and tags among the MP3, the other formats as they were.
+  // MP3 only: every count among the MP3, the other formats' too, greyed
+  // with a dash (NO_COUNT), still listed, in the order of their counts.
   await page.getByRole("button", { name: /^MP3/ }).click();
   await expect(page.locator("#status")).toHaveText("2 sample(s)");
   await expect(types.locator(".count")).toHaveText(["1"]);
   await expect(tags.locator(".count")).toHaveText(["1"]);
-  await expect(formats(page).locator(".count")).toHaveText(["50", "2", "1"]);
-
-  // A word too: the formats among what it finds, those left out greyed
-  // with a dash (NO_COUNT), still listed, in the order of their counts.
-  await page.locator("#search").fill("break ext:mp3");
   await expect(formats(page).locator(".name")).toHaveText(["MP3", "RX2", "WAV"]);
-  await expect(formats(page).locator(".count")).toHaveText(["2", "-", "-"]);
+  await expect(formats(page).locator(".count")).toHaveText(["2", NO_COUNT, NO_COUNT]);
   await expect(page.getByRole("button", { name: /^WAV/ })).toHaveClass(/none/);
   await expect(page.getByRole("button", { name: /^MP3/ })).not.toHaveClass(/none/);
 
+  // A type chosen: the other types too.
+  await page.locator("#search").fill("");
+  await types.filter({ hasText: "Drums" }).click();
+  await expect(page.locator("#status")).toHaveText("13 sample(s)");
+  await page.evaluate(() => {
+    window.__library.set("/lib/Loops/Amen.rx2", { sound_type: "bass" });
+    window.__emit("library-changed", null);
+  });
+  await expect(types.locator(".name")).toHaveText(["Drums", "Bass"]);
+  await expect(types.locator(".count")).toHaveText(["13", NO_COUNT]);
+  await expect(formats(page).locator(".count")).toHaveText(["12", "1", NO_COUNT]);
+  await types.filter({ hasText: "Bass" }).click();
+  await expect(types.locator(".count")).toHaveText([NO_COUNT, "1"]);
+
   // A tag searched: every count among the samples carrying it.
   await page.locator("#search").fill("#dusty");
-  await expect(formats(page).locator(".count")).toHaveText(["1", "1", "-"]);
-  await expect(types.locator(".count")).toHaveText(["2"]);
+  await expect(formats(page).locator(".count")).toHaveText(["1", "1", NO_COUNT]);
+  await expect(types.locator(".count")).toHaveText(["2", NO_COUNT]);
 
   // Nothing searched: the whole library again.
   await page.locator("#search").fill("");
   await expect(formats(page).locator(".count")).toHaveText(["50", "2", "1"]);
-  await expect(types.locator(".count")).toHaveText(["13"]);
+  await expect(types.locator(".count")).toHaveText(["13", "1"]);
 });
 
 test("the counts follow the Library's view and the open folder", async ({ page }) => {
@@ -113,10 +124,10 @@ test("the counts follow the Library's view and the open folder", async ({ page }
   await page.locator("#folder-tree .twisty").first().click();
   await page.locator("#folder-tree .folder-row", { hasText: "Drums" }).click();
   await expect(formats(page).locator(".name")).toHaveText(["WAV", "MP3", "RX2"]);
-  await expect(formats(page).locator(".count")).toHaveText(["24", "-", "-"]);
+  await expect(formats(page).locator(".count")).toHaveText(["24", NO_COUNT, NO_COUNT]);
 });
 
-test("the Library's views, the collections and the folders count under the search box", async ({ page }) => {
+test("the Library's views, the collections and the folders count among the samples listed", async ({ page }) => {
   await page.evaluate(async () => {
     const { invoke } = window.__TAURI__.core;
     const id = await invoke("create_collection", { name: "set" });
@@ -139,14 +150,24 @@ test("the Library's views, the collections and the folders count under the searc
   await expect(set).toHaveText("1");
   await expect(folder("lib")).toHaveText("12");
   await expect(folder("Drums")).toHaveText("12");
-  await expect(folder("Pads")).toHaveText("-");
+  await expect(folder("Pads")).toHaveText(NO_COUNT);
   await expect(page.locator("#folder-tree .folder-row", { hasText: "Pads" })).toHaveClass(/none/);
 
-  // Opening one of them keeps their counts: the others can still be chosen.
+  // A collection opened: every count among its samples.
   await page.locator("#collection-list li", { hasText: "set" }).click();
   await expect(page.locator("#status")).toHaveText("1 sample(s)");
-  await expect(library("All samples")).toHaveText("12");
-  await expect(folder("Drums")).toHaveText("12");
+  await expect(library("All samples")).toHaveText("1");
+  await expect(library("Favorites")).toHaveText(NO_COUNT);
+  await expect(folder("Drums")).toHaveText("1");
+  await expect(formats(page).locator(".count")).toHaveText(["1", NO_COUNT, NO_COUNT]);
+
+  // A folder opened: the same.
+  await page.locator("#search").fill("");
+  await page.locator("#folder-tree .folder-row", { hasText: "Pads" }).click();
+  await expect(page.locator("#status")).toHaveText("13 sample(s)");
+  await expect(set).toHaveText("1");
+  await expect(folder("Drums")).toHaveText(NO_COUNT);
+  await expect(library("All samples")).toHaveText("13");
 
   // A favorite added: counted at once, without a new search.
   await page.locator("#library-list li", { hasText: "All samples" }).click();

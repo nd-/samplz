@@ -1,5 +1,5 @@
 // Favorites: Ctrl+D or F on a selection, and the ★ Favorites filter.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, NO_COUNT } = require("./helpers");
 
 openFakeLibrary();
 
@@ -50,7 +50,7 @@ test("F does as Ctrl+D, but types an f in a text box", async ({ page }) => {
 });
 
 test("Favorites in the left column shows the favorites only, counted", async ({ page }) => {
-  await expect(filter(page).locator(".count")).toHaveText("-");
+  await expect(filter(page).locator(".count")).toHaveText(NO_COUNT);
   await star(page, 3).click();
   await star(page, 26).click();
   await expect(filter(page).locator(".count")).toHaveText("2");

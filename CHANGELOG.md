@@ -7,7 +7,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 ### Added
 
 - A Format section in the left column: the formats the library holds (WAV, MP3, AIFF, REX…), each with its count; a click shows one only. Searched with `ext:wav`, in the app and with `samplr search`.
-- The counts of the left column follow the list: a filter clicked or typed, a view, a collection or a folder opened, and each type, format and tag tells how many samples you would get with it. A section's own filter does not narrow its counts, so the other formats keep their numbers while one is chosen. The Library's views, the collections and the folders count what the search box finds. What would give nothing is greyed, with a dash for its count.
+- Every count of the left column follows the list: a type, a format, a tag, a view, a collection or a folder chosen, and each view, collection, folder, type, format and tag counts the samples listed that are in it. The type picker opened from the Type section counts each family and subtype the same way. What would give nothing is greyed, without a count.
 
 ### Changed
 

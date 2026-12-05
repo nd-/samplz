@@ -90,4 +90,10 @@ async function typeTempo(page, tempo) {
   await page.keyboard.press("Enter");
 }
 
-module.exports = { test, expect, openFakeLibrary, calls, row, name, reload, typeTempo };
+// What the left column shows for a count of 0, read from the page's own
+// code, so that the tests follow it when it changes.
+const NO_COUNT = JSON.parse(
+  /const NO_COUNT = (".*?");/.exec(require("node:fs").readFileSync(path.join(__dirname, "../../ui/base.js"), "utf8"))[1],
+);
+
+module.exports = { test, expect, openFakeLibrary, calls, row, name, reload, typeTempo, NO_COUNT };

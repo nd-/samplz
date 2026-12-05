@@ -1501,7 +1501,9 @@ dialog::backdrop {
 
 #type-picker button {
 	min-block-size: 24px;
-	display: block;
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-4);
 	inline-size: 100%;
 	padding: var(--space-2) var(--space-4);
 	border: none;
@@ -1511,6 +1513,21 @@ dialog::backdrop {
 	font: inherit;
 	text-align: start;
 	cursor: pointer;
+}
+
+#type-picker .count {
+	margin-inline-start: auto;
+	color: var(--muted);
+	font: 11px var(--font-mono);
+}
+
+#type-picker button.none {
+	color: var(--muted);
+}
+
+#type-picker button:is(.active, .open, :hover),
+#type-picker button:is(.active, .open, :hover) .count {
+	color: var(--fg);
 }
 
 #type-recent button {

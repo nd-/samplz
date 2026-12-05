@@ -87,15 +87,13 @@ async function loadTagList() {
 // without a tag. One of them, or a collection, is open in the list.
 const libraryList = document.getElementById("library-list");
 let libraryCounts = { all: 0, favorites: 0, untagged: 0, duplicates: 0, families: [], extensions: [] };
-// What the left column counts for the list as it is now, from `facets`:
-// each choice, and how many samples the list would hold with it. Type,
-// Format and Tags count under every filter in use but their own (with
-// `ext:mp3`, Format still tells how many WAV the rest gives); the Library's
-// views, the collections and the folders, opened one at a time with the
-// search box kept, under the search box alone. `null` until the first search
-// answers: the whole library's counts meanwhile. The items stay those of the
-// whole library, in their order, those the list would leave empty greyed
-// with NO_COUNT, so that nothing moves under the pointer.
+// What the left column counts, from `facets`: each view, collection,
+// folder, family, extension and tag, and how many of the samples listed
+// now are in it, every filter in use applied (with `ext:mp3`, WAV counts
+// none). `null` until the first search answers: the whole library's counts
+// meanwhile. The items stay those of the whole library, in their order,
+// those the list would leave empty greyed with NO_COUNT, so that nothing
+// moves under the pointer.
 let facets = null;
 
 function countsNow(key, whole) {

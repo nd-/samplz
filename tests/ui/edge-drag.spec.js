@@ -1,7 +1,7 @@
 // Drag and drop at its edges: the 5-pixel threshold, where a drag may start,
 // what it offers, and the drop events Tauri reports in every order and at
 // every scale.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, NO_COUNT } = require("./helpers");
 
 openFakeLibrary();
 
@@ -198,7 +198,7 @@ for (const scale of [1.5, 2]) {
       await expect(first).not.toHaveClass(/drop-target/);
       await dragEvent(page, "drop", await middleOf(second), ["/lib/Drums/Kick 1.wav"], scale);
       await expect(second.locator(".count")).toHaveText("1");
-      await expect(first.locator(".count")).toHaveText("-");
+      await expect(first.locator(".count")).toHaveText(NO_COUNT);
       await expect(outlined(page)).toHaveCount(0);
     });
 
@@ -341,7 +341,7 @@ test.describe("what is dropped", () => {
     await expect(page.locator("#status")).toHaveText(
       "0 sample(s) added to set (2 not in the library, left out).",
     );
-    await expect(item.locator(".count")).toHaveText("-");
+    await expect(item.locator(".count")).toHaveText(NO_COUNT);
   });
 
   test("samples already in the collection are not added twice", async ({ page }) => {

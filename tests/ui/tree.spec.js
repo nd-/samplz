@@ -1,7 +1,7 @@
 // Folders, in the left column: the scanned folders as a tree, each folder
 // with its count; one opened shows its samples and those below, as a
 // collection would; used with the keys as a tree is.
-const { test, expect, openFakeLibrary, calls, name, reload } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, name, reload, NO_COUNT } = require("./helpers");
 
 openFakeLibrary();
 
@@ -17,8 +17,10 @@ test("the scanned folders, folded at first; unfolded, the folders below with the
   await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
   await expect(folder(page, "lib 50 samples")).toHaveAttribute("aria-expanded", "false");
   await expect(folder(page, "lib 50 samples")).toHaveAttribute("aria-level", "1");
-  await expect(folder(page, "Old disk not found - no samples")).toContainText("not found");
-  await expect(folder(page, "Old disk not found - no samples").locator(".count")).toHaveText("-");
+  // No sample: NO_COUNT shown, "no samples" said to screen readers.
+  const oldDisk = folder(page, `Old disk not found ${NO_COUNT} no samples`.replace(/\s+/g, " "));
+  await expect(oldDisk).toContainText("not found");
+  await expect(oldDisk.locator(".count")).toHaveText(NO_COUNT);
   // Nothing below it: no arrow, nothing to unfold.
   await expect(folder(page, /^Old disk/)).not.toHaveAttribute("aria-expanded");
 

@@ -9,7 +9,7 @@ const { invoke } = window.__TAURI__.core;
 
 // Shown in the left column in place of a count of 0: a type, a format or a
 // tag the list as it is now would leave empty, an empty view or collection.
-const NO_COUNT = "-";
+const NO_COUNT = "";
 
 // A count as the left column shows it.
 function countText(count) {

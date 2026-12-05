@@ -253,16 +253,17 @@ pub fn in_view(view: &str, sample: &SampleInfo) -> bool {
     }
 }
 
-/// What the left column counts for the list as it is now: each choice, and
-/// how many samples the list would hold with it. A section's own filter is
-/// left out of its counts (with `ext:mp3`, Format still tells how many WAV
-/// the rest gives), so that every other choice keeps its number; a tag is
-/// added to the tags searched, so its count is among the samples listed.
-/// The Library's views, the collections and the folders are opened one at a
-/// time, the search box kept: they count under the search box alone.
+/// What the left column counts: each view of the Library, collection,
+/// folder, family, extension and tag, and how many of the samples listed
+/// now are in it, every filter in use applied (the search box, Favorites,
+/// the open view, collection or folder): with `ext:mp3`, WAV counts none,
+/// and with a collection open, the folders count its samples only.
 #[derive(Serialize, Debug, Default, PartialEq)]
 pub struct Facets {
     pub families: Vec<(String, usize)>,
+    /// By type as stored, `family` or `family/subtype` (the type picker's
+    /// subtypes); a sample of a subtype is not counted under its family here.
+    pub types: Vec<(String, usize)>,
     pub extensions: Vec<(String, usize)>,
     pub tags: Vec<(String, usize)>,
     pub library: LibraryCounts,
@@ -301,17 +302,10 @@ pub fn facets(db: &Connection, filters: Filters, view: &str) -> Result<Facets, B
                     .folder
                     .is_none_or(|folder| sample.path.starts_with(folder))
         })
+        .filter(|sample| query.keeps(sample))
         .collect();
-    let any_type = Query {
-        sound_type: None,
-        ..query.clone()
-    };
-    let any_extension = Query {
-        extension: None,
-        ..query.clone()
-    };
     let mut tags: HashMap<&str, usize> = HashMap::new();
-    for sample in samples.iter().filter(|sample| query.keeps(sample)) {
+    for sample in &samples {
         for tag in &sample.tags {
             *tags.entry(tag.as_str()).or_default() += 1;
         }
@@ -322,25 +316,19 @@ pub fn facets(db: &Connection, filters: Filters, view: &str) -> Result<Facets, B
         .collect();
     tags.sort();
 
-    // The search box alone, for the views, the collections and the folders:
-    // the same samples when no view, collection or folder narrows them.
-    let unnarrowed;
-    let searched: &[SampleInfo] = if filters.favorites_only || filters.collection.is_some() {
-        unnarrowed = db::search(db, &query.tags, &words, false, None)?;
-        &unnarrowed
-    } else {
-        &found
-    };
-    let searched: Vec<&SampleInfo> = searched.iter().filter(|s| query.keeps(s)).collect();
     let library = LibraryCounts {
-        all: searched.len(),
-        favorites: searched.iter().filter(|s| s.favorite).count(),
-        untagged: searched.iter().filter(|s| in_view("untagged", s)).count(),
-        duplicates: searched.iter().filter(|s| in_view("duplicates", s)).count(),
+        all: samples.len(),
+        favorites: samples.iter().filter(|s| s.favorite).count(),
+        untagged: samples.iter().filter(|s| in_view("untagged", s)).count(),
+        duplicates: samples.iter().filter(|s| in_view("duplicates", s)).count(),
     };
+    let mut types: HashMap<&str, usize> = HashMap::new();
     let mut collections: HashMap<i64, usize> = HashMap::new();
     let mut folders: HashMap<&Path, usize> = HashMap::new();
-    for sample in &searched {
+    for sample in &samples {
+        if let Some(kind) = sample.sound_type.as_deref() {
+            *types.entry(kind).or_default() += 1;
+        }
         for id in &sample.collections {
             *collections.entry(*id).or_default() += 1;
         }
@@ -348,6 +336,11 @@ pub fn facets(db: &Connection, filters: Filters, view: &str) -> Result<Facets, B
             *folders.entry(folder).or_default() += 1;
         }
     }
+    let mut types: Vec<(String, usize)> = types
+        .into_iter()
+        .map(|(kind, count)| (kind.to_string(), count))
+        .collect();
+    types.sort();
     let mut collections: Vec<(i64, usize)> = collections.into_iter().collect();
     collections.sort();
     let mut folders: Vec<(PathBuf, usize)> = folders
@@ -357,8 +350,9 @@ pub fn facets(db: &Connection, filters: Filters, view: &str) -> Result<Facets, B
     folders.sort();
 
     Ok(Facets {
-        families: family_counts(samples.iter().copied().filter(|s| any_type.keeps(s))),
-        extensions: extension_counts(samples.iter().copied().filter(|s| any_extension.keeps(s))),
+        families: family_counts(samples.iter().copied()),
+        types,
+        extensions: extension_counts(samples.iter().copied()),
         tags,
         library,
         collections,
@@ -508,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn facets_follow_the_filters_but_their_own() {
+    fn facets_follow_every_filter() {
         let db = library();
         save_sample(&db, "/lib/Drums/Kick_02.mp3");
         let dry = db::require_file_id(&db, Path::new("/lib/Drums/Kick_02.mp3")).unwrap();
@@ -531,16 +525,22 @@ mod tests {
         assert_eq!(all.extensions, pairs(&[("wav", 3), ("mp3", 1)]));
         assert_eq!(all.tags, pairs(&[("dry", 2), ("loud", 1)]));
 
-        // MP3 only: the types and tags among them, the formats as before.
+        // MP3 only: every count among them, the formats' own too.
         let mp3 = facets_of("ext:mp3");
         assert_eq!(mp3.families, pairs(&[("drums", 1)]));
         assert_eq!(mp3.tags, pairs(&[("dry", 1), ("loud", 1)]));
-        assert_eq!(mp3.extensions, all.extensions);
+        assert_eq!(mp3.extensions, pairs(&[("mp3", 1)]));
 
-        // The drums: the formats among them, the types as before.
+        // The drums: the formats among them, the other families none.
         let drums = facets_of("type:drums");
         assert_eq!(drums.extensions, pairs(&[("mp3", 1), ("wav", 1)]));
-        assert_eq!(drums.families, all.families);
+        assert_eq!(drums.families, pairs(&[("drums", 2)]));
+        // Each subtype on its own, for the type picker.
+        assert_eq!(drums.types, pairs(&[("drums/kick", 2)]));
+        assert_eq!(
+            all.types,
+            pairs(&[("bass", 1), ("drums/kick", 2), ("percussion/djembe", 1)])
+        );
 
         // A tag searched: the other filters' counts among the samples with it.
         let loud = facets_of("#loud");
@@ -553,8 +553,8 @@ mod tests {
         assert!(untagged.tags.is_empty());
         assert_eq!(facets_of("djembe").extensions, pairs(&[("wav", 1)]));
 
-        // The views, the collections and the folders under the search box
-        // alone, whatever is open.
+        // The views, the collections and the folders among the samples
+        // listed too: with a collection open, its samples only.
         let set = db::create_collection(&db, "set").unwrap();
         db::add_to_collection(&db, set, &[dry]).unwrap();
         db::set_favorite(&db, dry, true).unwrap();
@@ -571,7 +571,7 @@ mod tests {
         assert_eq!(
             kicks.library,
             LibraryCounts {
-                all: 2,
+                all: 1,
                 favorites: 1,
                 untagged: 0,
                 duplicates: 0
@@ -585,8 +585,8 @@ mod tests {
                 .find(|(folder, _)| folder == Path::new(path))
                 .map(|(_, count)| *count)
         };
-        assert_eq!(folder("/lib"), Some(2));
-        assert_eq!(folder("/lib/Drums"), Some(2));
+        assert_eq!(folder("/lib"), Some(1));
+        assert_eq!(folder("/lib/Drums"), Some(1));
         assert_eq!(folder("/lib/Loops"), None);
     }
 

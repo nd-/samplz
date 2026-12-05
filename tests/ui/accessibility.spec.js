@@ -260,6 +260,11 @@ for (const theme of ["dark", "light"]) {
     await expect(page.locator("#tag-list li.none")).toHaveCount(2);
     await expect(page.locator("#type-list li.none")).toHaveCount(1);
     expect.soft(await page.evaluate(lowContrasts), "counts at 0").toEqual([]);
+    // The type picker counting the list's types, some at 0.
+    await page.locator("#type-filter").click();
+    await expect(page.locator("#type-families .count")).not.toHaveCount(0);
+    expect.soft(await page.evaluate(lowContrasts), "the type picker, counted").toEqual([]);
+    await page.keyboard.press("Escape");
     await page.locator("#show-settings").click();
     expect.soft(await page.evaluate(lowContrasts), "Settings").toEqual([]);
   });

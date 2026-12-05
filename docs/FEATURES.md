@@ -197,6 +197,9 @@ on the right](images/type-picker.png)
     - your five last types are listed first;
     - the families sit on the left, the subtypes on the right;
     - it works with the keyboard.
+- The Type section's **"…"** opens the same picker to filter the list by any type or subtype.
+  There, each family and subtype shows how many samples of the list it holds; one holding
+  none is greyed, without a count.
 
 ### From inside the file
 
@@ -255,14 +258,11 @@ active](images/search-tags.png)
       used first, each with its count: a click filters (`ext:wav`), a second click clears;
     - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so
       tags combine.
-    - **The counts of Type, Format and Tags follow the list.** Click or type a filter, open a
-      view, a collection or a folder, and each type, format and tag tells how many samples you
-      would get with it. A section's own filter does not change its own counts: with MP3
-      chosen, the other formats still show how many they would give, so you can switch. What
-      would give nothing is greyed, with a dash for its count, and stays where it is.
-    - **The Library's views, the collections and the folders count what the search box
-      finds**, whichever of them is open: with one collection open, the others still show
-      what they would give. An empty collection or view shows the dash too.
+    - **Every count follows the list.** Click or type a filter, open a view, a collection or a
+      folder, and each view, collection, folder, type, format and tag counts the samples listed
+      that are in it: with MP3 chosen, WAV counts none; with a collection open, the folders
+      count its samples only. What would give nothing is greyed, without a count, and stays
+      where it is.
 - **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates)
   and counts the samples listed. What narrows the list shows there as chips: Favorites,
   Untagged or Duplicates, the open collection or folder, and each word of the search. A

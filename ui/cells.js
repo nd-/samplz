@@ -237,9 +237,10 @@ const typeFamilies = document.getElementById("type-families");
 const typeSubtypes = document.getElementById("type-subtypes");
 const typeResults = document.getElementById("type-results");
 // The open picker: what is chosen now, the entries above the families
-// ([label, value]), what to do with the choice, the family whose subtypes
-// show, and the entry the keys are on (`pane`: "left", "right" or
-// "results").
+// ([label, value]), what to do with the choice, whether each type shows how
+// many samples of the list it holds (`counted`: filtering, not setting a
+// sample's type), the family whose subtypes show, and the entry the keys are
+// on (`pane`: "left", "right" or "results").
 let picker = null;
 
 function recentTypes() {
@@ -257,13 +258,14 @@ function folded(text) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function openTypePicker(x, y, { current, extra, choose }) {
+function openTypePicker(x, y, { current, extra, choose, counted = false }) {
   closeContextMenu();
   const familyId = current?.split("/")[0];
   picker = {
     current,
     extra,
     choose,
+    counted,
     family: soundFamilies.find((f) => f.id === familyId) ?? soundFamilies[0],
     pane: "left",
     index: 0,
@@ -288,10 +290,30 @@ function pickType(value) {
   choose(value);
 }
 
+// How many samples of the list a type holds, as the left column counts
+// them (`facets`): a family with all its subtypes, a subtype alone; `null`
+// for an entry above the families, or before the first count.
+function typeCount(value) {
+  if (facets === null || value === "" || value === "-") return null;
+  if (value.includes("/")) return new Map(facets.types).get(value) ?? 0;
+  return new Map(facets.families).get(value) ?? 0;
+}
+
 function pickerButton(label, value, active) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = value === picker.current ? `✓ ${label}` : label;
+  const name = document.createElement("span");
+  name.textContent = value === picker.current ? `✓ ${label}` : label;
+  button.append(name);
+  const count = picker.counted ? typeCount(value) : null;
+  if (count !== null) {
+    const number = document.createElement("span");
+    number.className = "count";
+    number.textContent = countText(count);
+    button.append(" ", number);
+    // Nothing in the list as it is now with it: greyed.
+    button.classList.toggle("none", count === 0);
+  }
   button.classList.toggle("active", active);
   button.addEventListener("click", () => pickType(value));
   return button;
@@ -484,6 +506,7 @@ typeFilterButton.addEventListener("click", () => {
     current: searchedType(),
     extra: [["Any type", ""]],
     choose: searchType,
+    counted: true,
   });
 });
 

@@ -293,39 +293,37 @@
         extensions: [...extensions].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)),
       };
     },
-    // What Type, Format and Tags count for the list as `search` gives it, a
-    // section's own filter left out of its counts, as Rust does.
+    // What the left column counts: each view, collection, folder, family,
+    // extension and tag among the samples listed now, every filter applied,
+    // as Rust does.
     facets: ({ query, favorites, collection, folder = null, view }) => {
-      const words = query.split(/\s+/).filter(Boolean);
-      const without = (prefix) => words.filter((word) => !word.toLowerCase().startsWith(prefix)).join(" ");
       const inView = (sample) =>
         view === "untagged" ? sample.tags.length === 0 : view === "duplicates" ? sample.duplicate !== null : true;
-      const listed = (text) => search({ query: text, favorites, collection, folder }).filter(inView);
-      const count = (found, keyOf) => {
+      const listed = search({ query, favorites, collection, folder }).filter(inView);
+      const count = (keyOf) => {
         const counts = new Map();
-        for (const sample of found) {
+        for (const sample of listed) {
           for (const key of keyOf(sample)) counts.set(key, (counts.get(key) ?? 0) + 1);
         }
         return [...counts];
       };
-      // The views, the collections and the folders: the search box alone.
-      const searched = search({ query, favorites: false, collection: null, folder: null });
       const folders = (sample) => {
         const parts = sample.path.split("/");
         return parts.slice(1, -1).map((_, i) => parts.slice(0, i + 2).join("/"));
       };
       return {
-        families: count(listed(without("type:")), (sample) => (sample.sound_type ? [sample.sound_type.split("/")[0]] : [])),
-        extensions: count(listed(without("ext:")), (sample) => [extensionOf(sample.path)].filter(Boolean)),
-        tags: count(listed(query), (sample) => sample.tags),
+        families: count((sample) => (sample.sound_type ? [sample.sound_type.split("/")[0]] : [])),
+        types: count((sample) => (sample.sound_type ? [sample.sound_type] : [])),
+        extensions: count((sample) => [extensionOf(sample.path)].filter(Boolean)),
+        tags: count((sample) => sample.tags),
         library: {
-          all: searched.length,
-          favorites: searched.filter((sample) => sample.favorite).length,
-          untagged: searched.filter((sample) => sample.tags.length === 0).length,
-          duplicates: searched.filter((sample) => sample.duplicate !== null).length,
+          all: listed.length,
+          favorites: listed.filter((sample) => sample.favorite).length,
+          untagged: listed.filter((sample) => sample.tags.length === 0).length,
+          duplicates: listed.filter((sample) => sample.duplicate !== null).length,
         },
-        collections: count(searched, (sample) => sample.collections),
-        folders: count(searched, folders),
+        collections: count((sample) => sample.collections),
+        folders: count(folders),
       };
     },
     sample_folders: () =>

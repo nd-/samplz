@@ -1,6 +1,6 @@
 // The type picker: setting a sample's type with the mouse, the keys or a
 // search, the types used lately, and the header's Type filter.
-const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
+const { test, expect, openFakeLibrary, calls, row, name, NO_COUNT } = require("./helpers");
 
 openFakeLibrary();
 
@@ -128,7 +128,10 @@ test("a single click on a selected row's cell still selects that row alone", asy
 test("the Type section's … button filters the list with any type or subtype", async ({ page }) => {
   const button = page.locator("#type-filter");
   await button.click();
-  await expect(families(page)).toHaveText(["✓ Any type", "Drums ›", "Bass ›", "Guitar ›"]);
+  // Each family with how many samples of the list it holds.
+  await expect(families(page)).toHaveText(
+    ["✓ Any type", "Drums › 12", `Bass › ${NO_COUNT}`.trim(), `Guitar › ${NO_COUNT}`.trim()],
+  );
   await families(page).filter({ hasText: "Drums" }).click();
   await expect(page.locator("#search")).toHaveValue("type:drums");
   await expect(button).toHaveAttribute("title", /^Showing Drums only/);
@@ -163,4 +166,33 @@ test("the families the library holds, counted; a click shows one, again all", as
   await types.filter({ hasText: "Drums" }).click();
   await expect(page.locator("#search")).toHaveValue("kick");
   await expect(types.filter({ hasText: "Drums" })).not.toHaveClass(/active/);
+});
+
+test("filtering, the picker counts the list's samples of each type", async ({ page }) => {
+  const button = (pane, label) => page.locator(`${pane} button`, { hasText: label });
+  await page.locator("#type-filter").click();
+  // A family with all its subtypes, a subtype alone; none greyed with a dash.
+  await expect(button("#type-families", "Drums").locator(".count")).toHaveText("12");
+  await expect(button("#type-families", "Bass").locator(".count")).toHaveText(NO_COUNT);
+  await expect(button("#type-families", "Bass")).toHaveClass(/none/);
+  await expect(button("#type-families", "Any type").locator(".count")).toHaveCount(0);
+  await button("#type-families", "Drums").hover();
+  await expect(button("#type-subtypes", "Kick").first().locator(".count")).toHaveText("12");
+  await expect(button("#type-subtypes", "Snare").first().locator(".count")).toHaveText(NO_COUNT);
+  // Typed: the results counted too.
+  await page.locator("#type-search").fill("kick");
+  await expect(page.locator("#type-results button").first().locator(".count")).toHaveText("12");
+  await page.keyboard.press("Escape");
+
+  // The list narrowed: the counts follow it.
+  await page.locator("#search").fill("snare");
+  await expect(page.locator("#status")).toHaveText("12 sample(s)");
+  await page.locator("#type-filter").click();
+  await expect(button("#type-families", "Drums").locator(".count")).toHaveText(NO_COUNT);
+});
+
+test("setting a sample's type, the picker counts nothing", async ({ page }) => {
+  await row(page, KICK).locator("td.type").dblclick();
+  await expect(picker(page)).toBeVisible();
+  await expect(picker(page).locator(".count")).toHaveCount(0);
 });

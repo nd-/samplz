@@ -7,6 +7,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 ### Changed
 
 - While a folder is scanned, the list is dimmed under a spinning wheel, with the folder's name and how many files are done.
+- The × of the filters above the list is easier to see on the light theme.
 
 ## [1.0.0] - 2026-12-05
 

@@ -264,9 +264,9 @@ active](images/search-tags.png)
       finds**, whichever of them is open: with one collection open, the others still show
       what they would give. An empty collection or view shows the dash too.
 - **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates)
-  and counts the samples listed. What narrows the list shows there as chips: the open
-  collection or folder, and each word of the search. A chip's × takes it out, and **Clear**
-  takes them all out.
+  and counts the samples listed. What narrows the list shows there as chips: Favorites,
+  Untagged or Duplicates, the open collection or folder, and each word of the search. A
+  chip's × takes it out, and **Clear** takes them all out.
 - **Sorting:** click any column header, and click again to reverse. The order is natural, so
   "kick 2" comes before "kick 10". Missing values always go last.
 

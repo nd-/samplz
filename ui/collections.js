@@ -214,7 +214,8 @@ function searchFormat(value) {
 
 // The bar above the list (after the design): the Library's view, how many
 // samples are listed, then what narrows them as chips, each taken out by its
-// ×, all of them by Clear: the open collection, and the search box's words. The words are shown as typed ("bpm:120", "#kick"):
+// ×, all of them by Clear: the Library's view (Favorites, Untagged,
+// Duplicates), the open collection or folder, and the search box's words. The words are shown as typed ("bpm:120", "#kick"):
 // the chips then teach the search box's own writing.
 const viewTitle = document.getElementById("view-title");
 const viewCount = document.getElementById("view-count");
@@ -248,6 +249,11 @@ function renderContextBar() {
   viewTitle.textContent = views[libraryView];
   viewCount.textContent = `${samples.length} ${samples.length === 1 ? "sample" : "samples"}`;
   const chips = [];
+  if (libraryView !== "all") {
+    const chip = filterChip(views[libraryView], "Show all samples", () => openView("all"));
+    chip.classList.add("view");
+    chips.push(chip);
+  }
   const collection = collections.find((each) => each.id === currentCollection);
   if (collection) {
     const chip = filterChip(collection.name, "Close the collection", () => openCollection(null), colorHex(collection.color_id));
@@ -269,11 +275,11 @@ function renderContextBar() {
     clear.type = "button";
     clear.id = "clear-filters";
     clear.textContent = "Clear";
-    clear.title = "Close the collection or the folder and empty the search box";
+    clear.title = "Show all samples: close the view, the collection or the folder and empty the search box";
     clear.addEventListener("click", () => {
       searchBox.value = "";
       // Either searches again.
-      if (currentCollection !== null || currentFolder !== null) openView("all");
+      if (libraryView !== "all" || currentCollection !== null || currentFolder !== null) openView("all");
       else search();
     });
     chips.push(clear);

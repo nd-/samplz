@@ -11,6 +11,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 ### Changed
 
+- Favorites, Untagged and Duplicates show as a chip in the bar above the list, like a collection or a search word: its × goes back to All samples, and Clear closes them too.
 - While a folder is scanned, the list is dimmed under a spinning wheel, with the folder's name and how many files are done.
 - The × of the filters above the list is easier to see on the light theme.
 

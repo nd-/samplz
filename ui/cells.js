@@ -475,6 +475,7 @@ function updateTypeFilterButton() {
     : "Every type and subtype, to show one kind of sound only";
   typeFilterButton.setAttribute("aria-pressed", String(value !== ""));
   renderTypes();
+  renderFormats();
 }
 
 typeFilterButton.addEventListener("click", () => {

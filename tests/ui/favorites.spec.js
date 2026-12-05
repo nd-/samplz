@@ -50,7 +50,7 @@ test("F does as Ctrl+D, but types an f in a text box", async ({ page }) => {
 });
 
 test("Favorites in the left column shows the favorites only, counted", async ({ page }) => {
-  await expect(filter(page).locator(".count")).toHaveText("0");
+  await expect(filter(page).locator(".count")).toHaveText("-");
   await star(page, 3).click();
   await star(page, 26).click();
   await expect(filter(page).locator(".count")).toHaveText("2");

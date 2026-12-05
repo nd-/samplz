@@ -198,7 +198,7 @@ for (const scale of [1.5, 2]) {
       await expect(first).not.toHaveClass(/drop-target/);
       await dragEvent(page, "drop", await middleOf(second), ["/lib/Drums/Kick 1.wav"], scale);
       await expect(second.locator(".count")).toHaveText("1");
-      await expect(first.locator(".count")).toHaveText("0");
+      await expect(first.locator(".count")).toHaveText("-");
       await expect(outlined(page)).toHaveCount(0);
     });
 
@@ -341,7 +341,7 @@ test.describe("what is dropped", () => {
     await expect(page.locator("#status")).toHaveText(
       "0 sample(s) added to set (2 not in the library, left out).",
     );
-    await expect(item.locator(".count")).toHaveText("0");
+    await expect(item.locator(".count")).toHaveText("-");
   });
 
   test("samples already in the collection are not added twice", async ({ page }) => {

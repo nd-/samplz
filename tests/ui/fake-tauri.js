@@ -149,7 +149,8 @@
     return [...counts].sort(([a], [b]) => a.localeCompare(b));
   }
 
-  // Words in the path or a tag, `#tag` exact, `type:` a family or a subtype;
+  // Words in the path or a tag, `#tag` exact, `type:` a family or a subtype,
+  // `ext:` the file's extension;
   // the other filters (bpm:, key:…) belong to the Rust side and are not
   // imitated.
   function search({ query, favorites, collection, folder = null }) {
@@ -162,6 +163,8 @@
         words.every((word) =>
           word.startsWith("type:")
             ? typeMatches(sample.sound_type, word.slice(5))
+            : word.startsWith("ext:")
+            ? extensionOf(sample.path) === word.slice(4).replace(/^\./, "")
             : word.startsWith("#")
             ? sample.tags.includes(word.slice(1))
             : sample.path.toLowerCase().includes(word) ||
@@ -169,6 +172,11 @@
         ),
       )
       .map((sample) => structuredClone(sample));
+  }
+
+  function extensionOf(path) {
+    const name = path.split("/").pop();
+    return name.includes(".") ? name.split(".").pop().toLowerCase() : null;
   }
 
   function typeMatches(value, wanted) {
@@ -269,9 +277,12 @@
     library_counts: () => {
       const all = shown();
       const families = new Map();
+      const extensions = new Map();
       for (const sample of all) {
         const family = sample.sound_type?.split("/")[0];
         if (family) families.set(family, (families.get(family) ?? 0) + 1);
+        const extension = extensionOf(sample.path);
+        if (extension) extensions.set(extension, (extensions.get(extension) ?? 0) + 1);
       }
       return {
         all: all.length,
@@ -279,6 +290,42 @@
         untagged: all.filter((sample) => sample.tags.length === 0).length,
         duplicates: all.filter((sample) => sample.duplicate !== null).length,
         families: [...families],
+        extensions: [...extensions].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)),
+      };
+    },
+    // What Type, Format and Tags count for the list as `search` gives it, a
+    // section's own filter left out of its counts, as Rust does.
+    facets: ({ query, favorites, collection, folder = null, view }) => {
+      const words = query.split(/\s+/).filter(Boolean);
+      const without = (prefix) => words.filter((word) => !word.toLowerCase().startsWith(prefix)).join(" ");
+      const inView = (sample) =>
+        view === "untagged" ? sample.tags.length === 0 : view === "duplicates" ? sample.duplicate !== null : true;
+      const listed = (text) => search({ query: text, favorites, collection, folder }).filter(inView);
+      const count = (found, keyOf) => {
+        const counts = new Map();
+        for (const sample of found) {
+          for (const key of keyOf(sample)) counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return [...counts];
+      };
+      // The views, the collections and the folders: the search box alone.
+      const searched = search({ query, favorites: false, collection: null, folder: null });
+      const folders = (sample) => {
+        const parts = sample.path.split("/");
+        return parts.slice(1, -1).map((_, i) => parts.slice(0, i + 2).join("/"));
+      };
+      return {
+        families: count(listed(without("type:")), (sample) => (sample.sound_type ? [sample.sound_type.split("/")[0]] : [])),
+        extensions: count(listed(without("ext:")), (sample) => [extensionOf(sample.path)].filter(Boolean)),
+        tags: count(listed(query), (sample) => sample.tags),
+        library: {
+          all: searched.length,
+          favorites: searched.filter((sample) => sample.favorite).length,
+          untagged: searched.filter((sample) => sample.tags.length === 0).length,
+          duplicates: searched.filter((sample) => sample.duplicate !== null).length,
+        },
+        collections: count(searched, (sample) => sample.collections),
+        folders: count(searched, folders),
       };
     },
     sample_folders: () =>

@@ -17,7 +17,8 @@ test("the scanned folders, folded at first; unfolded, the folders below with the
   await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
   await expect(folder(page, "lib 50 samples")).toHaveAttribute("aria-expanded", "false");
   await expect(folder(page, "lib 50 samples")).toHaveAttribute("aria-level", "1");
-  await expect(folder(page, "Old disk not found 0 samples")).toContainText("not found");
+  await expect(folder(page, "Old disk not found - no samples")).toContainText("not found");
+  await expect(folder(page, "Old disk not found - no samples").locator(".count")).toHaveText("-");
   // Nothing below it: no arrow, nothing to unfold.
   await expect(folder(page, /^Old disk/)).not.toHaveAttribute("aria-expanded");
 

@@ -1177,6 +1177,15 @@ dialog::backdrop {
 	color: inherit;
 }
 
+.side-list li.none:not(.active),
+.folder-row.none:not([aria-selected="true"]) {
+	color: var(--muted);
+}
+
+#tag-list li.none:not(.active) {
+	color: color-mix(in srgb, var(--fg) 68%, var(--field));
+}
+
 .side-list .name {
 	flex: 1;
 	min-inline-size: 0;

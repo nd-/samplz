@@ -6,15 +6,22 @@
 // must not replace the list, whichever answer comes last.
 let searchRequest = 0;
 
-async function fetchSamples() {
-  const request = ++searchRequest;
-  const filters = {
+// What narrows the list: the search box, Favorites, the open collection or
+// folder.
+function listFilters() {
+  return {
     query: searchBox.value,
     favorites: favoritesOnly,
     collection: currentCollection,
     // Sent only with a folder open (the left column's Folders).
     ...(currentFolder === null ? {} : { folder: currentFolder }),
   };
+}
+
+async function fetchSamples() {
+  const request = ++searchRequest;
+  const filters = listFilters();
+  loadFacets(request, filters);
   // Similar: the same filters, applied to the sounds like the reference.
   if (similarOn()) {
     const found = await invoke("similar", { paths: similarPath.at(-1), ...filters, ...weightsToSend() });
@@ -28,6 +35,31 @@ async function fetchSamples() {
   }
   const found = await invoke("search", filters);
   return request === searchRequest ? inView(found) : null;
+}
+
+// The counts of the left column's Type, Format and Tags for the list as it
+// is now (see `facets` in collections.js), asked with each search beside
+// the samples; an answer overtaken by a newer search is dropped.
+function loadFacets(request, filters) {
+  invoke("facets", { ...filters, view: libraryView })
+    .then((found) => {
+      if (request !== searchRequest) return;
+      facets = found;
+      renderLibrary();
+      renderCollections();
+      renderFolderTree();
+      renderTypes();
+      renderFormats();
+      renderTagList();
+    })
+    .catch(showError);
+}
+
+// The left column's counts asked again for the list as it is, the library
+// having changed under it (a favorite, a tag, a collection's samples) without
+// a new search; a search started meanwhile wins.
+function refreshFacets() {
+  loadFacets(searchRequest, listFilters());
 }
 
 // The views of the left column's Library the page filters itself: Untagged,

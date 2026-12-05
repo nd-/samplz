@@ -239,6 +239,7 @@ active](images/search-tags.png)
 | `type:drums`           | a family                                                                                                                                                             |
 | `type:kick`            | a subtype, in any family                                                                                                                                             |
 | `type:guitar/electric` | a subtype of one family                                                                                                                                              |
+| `ext:wav`              | files of one format, by their extension (`ext:mp3`, `ext:rx2`…)                                                                                                     |
 
 - **Left column:**
     - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
@@ -250,8 +251,18 @@ active](images/search-tags.png)
       manager or exports its samples;
     - the **types** your library holds, each with its colour and count: a click filters, a
       second click clears;
+    - the **formats** your library holds (WAV, MP3, AIFF, REX…), by their extension, most
+      used first, each with its count: a click filters (`ext:wav`), a second click clears;
     - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so
       tags combine.
+    - **The counts of Type, Format and Tags follow the list.** Click or type a filter, open a
+      view, a collection or a folder, and each type, format and tag tells how many samples you
+      would get with it. A section's own filter does not change its own counts: with MP3
+      chosen, the other formats still show how many they would give, so you can switch. What
+      would give nothing is greyed, with a dash for its count, and stays where it is.
+    - **The Library's views, the collections and the folders count what the search box
+      finds**, whichever of them is open: with one collection open, the others still show
+      what they would give. An empty collection or view shows the dash too.
 - **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates)
   and counts the samples listed. What narrows the list shows there as chips: the open
   collection or folder, and each word of the search. A chip's × takes it out, and **Clear**

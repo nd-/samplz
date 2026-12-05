@@ -44,6 +44,10 @@
         <ul id="type-list" class="side-list" role="group" aria-label="Types"></ul>
       </section>
       <section>
+        <h2 title="The files' formats, by their extension: click one to show it only, again to show them all">Format</h2>
+        <ul id="format-list" class="side-list" role="group" aria-label="Formats"></ul>
+      </section>
+      <section>
         <h2 id="tags-title" title="Click a tag to search for it, again to take it out of the search; right-click to give it a colour">Tags
           <span id="tag-sort">
             <button type="button" data-sort="name" title="Sort the tags by name" aria-pressed="true">Name</button>
@@ -77,15 +81,15 @@
       <tbody id="samples"></tbody>
     </table>
   </main>
-  </div>
-  <aside id="info">
-    <button id="toggle-info" type="button" title="Hide the inspector (Ctrl+I)">›</button>
-    <div id="inspector">
   <div id="scan-overlay" aria-hidden="true" hidden>
     <svg class="spinner" viewBox="0 0 48 48"><circle class="spinner-track" cx="24" cy="24" r="20"/><circle class="spinner-arc" cx="24" cy="24" r="20"/></svg>
     <span id="scan-overlay-name"></span>
     <span id="scan-overlay-count"></span>
   </div>
+  </div>
+  <aside id="info">
+    <button id="toggle-info" type="button" title="Hide the inspector (Ctrl+I)">›</button>
+    <div id="inspector">
       <p id="inspect-empty" class="hint">Select a sample to see its details. Shift or Ctrl-click to edit several at once.</p>
       <div id="inspect-one" hidden>
         <div id="inspect-type"></div>

@@ -63,6 +63,7 @@ function folderLines() {
 
 function renderFolderTree() {
   const hadFocus = folderTree.contains(document.activeElement);
+  const foldersNow = facets === null ? null : new Map(facets.folders);
   const lines = folderLines();
   const paths = [];
   // A folder is its own line (`.folder-row`, the tree item), the folders
@@ -97,10 +98,15 @@ function renderFolderTree() {
       row.append(" ", state);
     }
     if (line.enabled) {
+      // In the list as it is now (`facets`), else in the whole library.
+      const samples = foldersNow === null ? line.samples : (foldersNow.get(line.path) ?? 0);
       const count = document.createElement("span");
       count.className = "count";
-      count.textContent = line.samples;
-      row.append(" ", count, forReaders(line.samples === 1 ? " sample" : " samples"));
+      count.textContent = countText(samples);
+      row.classList.toggle("none", samples === 0);
+      // "-" read aloud would say nothing of the samples: "no samples" instead.
+      const words = samples === 0 ? " no samples" : samples === 1 ? " sample" : " samples";
+      row.append(" ", count, forReaders(words));
     }
     li.append(row);
     if (line.below.length > 0) {

@@ -26,7 +26,7 @@ test("a collection is created empty, its name box emptied", async ({ page }) => 
   await create(page, "  Heavy kicks ");
   // Lowercase, as tags.
   await expect(item(page, "heavy kicks").locator(".name")).toHaveText("heavy kicks");
-  await expect(item(page, "heavy kicks").locator(".count")).toHaveText("0");
+  await expect(item(page, "heavy kicks").locator(".count")).toHaveText("-");
   await expect(page.locator("#collection-name")).toHaveValue("");
   expect((await calls(page, "create_collection")).at(-1).name).toBe("Heavy kicks");
 });
@@ -59,7 +59,7 @@ test("the selection added from the row menu, which stays open", async ({ page })
   await expect(menu(page)).toBeVisible();
   await expect(menu(page).locator("button:disabled", { hasText: "✓ Set" })).toBeVisible();
   await menu(page).locator("button.remove-from").click();
-  await expect(item(page, "Set").locator(".count")).toHaveText("0");
+  await expect(item(page, "Set").locator(".count")).toHaveText("-");
 });
 
 test("a new collection named in the row menu gets the sample", async ({ page }) => {

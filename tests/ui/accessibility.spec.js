@@ -255,6 +255,11 @@ for (const theme of ["dark", "light"]) {
     await page.locator("#folder-tree .twisty").first().click();
     await expect(page.locator("#tagbar .tag")).toHaveCount(2);
     expect.soft(await page.evaluate(lowContrasts), "the page").toEqual([]);
+    // A search the type and the tags are not in: greyed, at 0.
+    await page.locator("#search").fill("snare");
+    await expect(page.locator("#tag-list li.none")).toHaveCount(2);
+    await expect(page.locator("#type-list li.none")).toHaveCount(1);
+    expect.soft(await page.evaluate(lowContrasts), "counts at 0").toEqual([]);
     await page.locator("#show-settings").click();
     expect.soft(await page.evaluate(lowContrasts), "Settings").toEqual([]);
   });

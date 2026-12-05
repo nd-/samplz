@@ -91,7 +91,7 @@ enum Command {
     Search {
         /// Each word must be in the path or a tag; '#tag' an exact tag
         /// (quoted: the shell takes '#' for a comment); filters bpm:120,
-        /// bpm:118-124, key:Am, loop:yes, type:kick
+        /// bpm:118-124, key:Am, loop:yes, type:kick, dup:yes, ext:wav
         words: Vec<String>,
         /// Only keep the favorites
         #[arg(long)]

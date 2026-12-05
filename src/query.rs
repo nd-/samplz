@@ -1,6 +1,6 @@
 // The search box's language, shared so that it can be tested without the
 // interface: words found in the path or a tag, `#tag`, and the filters
-// `bpm:`, `key:`, `loop:`, `type:` and `dup:`.
+// `bpm:`, `key:`, `loop:`, `type:`, `dup:` and `ext:`.
 
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::{SampleInfo, analysis, db, sound_type, timbre};
+use crate::{AUDIO_EXTENSIONS, SampleInfo, analysis, db, sound_type, timbre};
 
 /// What a search asks for. A filter still being typed and not valid yet
 /// (`bpm:1`, `key:`, `loop:`) filters nothing.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Query {
     /// Tags the sample must carry exactly (`#kick`).
     pub tags: Vec<String>,
@@ -29,6 +29,8 @@ pub struct Query {
     pub duplicate: Option<bool>,
     /// A family (`drums`), a subtype (`kick`) or both (`guitar/electric`).
     pub sound_type: Option<String>,
+    /// The file's extension, lowercase (`ext:wav`): one of `AUDIO_EXTENSIONS`.
+    pub extension: Option<String>,
 }
 
 /// Reads the text of the search box.
@@ -55,6 +57,13 @@ pub fn parse(text: &str) -> Query {
         if let Some(value) = lower.strip_prefix("type:") {
             if sound_type::is_known(value) {
                 query.sound_type = Some(value.to_string());
+            }
+            continue;
+        }
+        if let Some(value) = lower.strip_prefix("ext:") {
+            let value = value.trim_start_matches('.');
+            if AUDIO_EXTENSIONS.contains(&value) {
+                query.extension = Some(value.to_string());
             }
             continue;
         }
@@ -108,8 +117,19 @@ impl Query {
         let duplicate = self
             .duplicate
             .is_none_or(|wanted| sample.duplicate.is_some() == wanted);
-        tempo && key && looped && kind && duplicate
+        let extension = self
+            .extension
+            .as_deref()
+            .is_none_or(|wanted| extension_of(&sample.path).as_deref() == Some(wanted));
+        tempo && key && looped && kind && duplicate && extension
     }
+}
+
+/// A file's extension, lowercase: `Kick.WAV` is a `wav`.
+pub fn extension_of(path: &Path) -> Option<String> {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_lowercase)
 }
 
 /// The samples matching the text of the search box. `favorites_only`: only
@@ -166,7 +186,7 @@ pub fn search_in(db: &Connection, filters: Filters) -> Result<Vec<SampleInfo>, B
 /// What the left column counts: every sample shown, the favorites, those
 /// without a tag, those that are the same sound as another one, and those
 /// of each family of sound (by its id, families
-/// without any left out).
+/// without any left out), and those of each file extension (most first).
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Counts {
     pub all: usize,
@@ -174,12 +194,28 @@ pub struct Counts {
     pub untagged: usize,
     pub duplicates: usize,
     pub families: Vec<(String, usize)>,
+    pub extensions: Vec<(String, usize)>,
 }
 
 pub fn counts(db: &Connection) -> Result<Counts, Box<dyn Error>> {
     let samples = search(db, "", false, None)?;
+    let families = family_counts(samples.iter());
+    let extensions = extension_counts(samples.iter());
+    Ok(Counts {
+        all: samples.len(),
+        favorites: samples.iter().filter(|s| s.favorite).count(),
+        untagged: samples.iter().filter(|s| s.tags.is_empty()).count(),
+        duplicates: samples.iter().filter(|s| s.duplicate.is_some()).count(),
+        families,
+        extensions,
+    })
+}
+
+/// Each family of sound and how many of the samples are of it, in the
+/// order they come; families without any left out.
+fn family_counts<'a>(samples: impl Iterator<Item = &'a SampleInfo>) -> Vec<(String, usize)> {
     let mut families: Vec<(String, usize)> = Vec::new();
-    for sample in &samples {
+    for sample in samples {
         let Some(family) = sample
             .sound_type
             .as_deref()
@@ -192,12 +228,141 @@ pub fn counts(db: &Connection) -> Result<Counts, Box<dyn Error>> {
             None => families.push((family.to_string(), 1)),
         }
     }
-    Ok(Counts {
-        all: samples.len(),
-        favorites: samples.iter().filter(|s| s.favorite).count(),
-        untagged: samples.iter().filter(|s| s.tags.is_empty()).count(),
-        duplicates: samples.iter().filter(|s| s.duplicate.is_some()).count(),
-        families,
+    families
+}
+
+/// Each file extension and how many of the samples have it, most first,
+/// then by name.
+fn extension_counts<'a>(samples: impl Iterator<Item = &'a SampleInfo>) -> Vec<(String, usize)> {
+    let mut extensions: HashMap<String, usize> = HashMap::new();
+    for extension in samples.filter_map(|s| extension_of(&s.path)) {
+        *extensions.entry(extension).or_default() += 1;
+    }
+    let mut extensions: Vec<(String, usize)> = extensions.into_iter().collect();
+    extensions.sort_by(|(a, x), (b, y)| y.cmp(x).then_with(|| a.cmp(b)));
+    extensions
+}
+
+/// Whether a sample is in one of the Library's views: "untagged" (no tag),
+/// "duplicates" (the same sound as another one), anything else every sample.
+pub fn in_view(view: &str, sample: &SampleInfo) -> bool {
+    match view {
+        "untagged" => sample.tags.is_empty(),
+        "duplicates" => sample.duplicate.is_some(),
+        _ => true,
+    }
+}
+
+/// What the left column counts for the list as it is now: each choice, and
+/// how many samples the list would hold with it. A section's own filter is
+/// left out of its counts (with `ext:mp3`, Format still tells how many WAV
+/// the rest gives), so that every other choice keeps its number; a tag is
+/// added to the tags searched, so its count is among the samples listed.
+/// The Library's views, the collections and the folders are opened one at a
+/// time, the search box kept: they count under the search box alone.
+#[derive(Serialize, Debug, Default, PartialEq)]
+pub struct Facets {
+    pub families: Vec<(String, usize)>,
+    pub extensions: Vec<(String, usize)>,
+    pub tags: Vec<(String, usize)>,
+    pub library: LibraryCounts,
+    /// By collection id; collections without any left out.
+    pub collections: Vec<(i64, usize)>,
+    /// Every folder holding samples, each with those in it and below it.
+    pub folders: Vec<(PathBuf, usize)>,
+}
+
+/// The counts of the Library's views.
+#[derive(Serialize, Debug, Default, PartialEq)]
+pub struct LibraryCounts {
+    pub all: usize,
+    pub favorites: usize,
+    pub untagged: usize,
+    pub duplicates: usize,
+}
+
+pub fn facets(db: &Connection, filters: Filters, view: &str) -> Result<Facets, Box<dyn Error>> {
+    let query = parse(filters.text);
+    let words: Vec<&str> = query.words.iter().map(String::as_str).collect();
+    // One query of the database: the filters it cannot apply are applied
+    // here, each section without its own.
+    let found = db::search(
+        db,
+        &query.tags,
+        &words,
+        filters.favorites_only,
+        filters.collection,
+    )?;
+    let samples: Vec<&SampleInfo> = found
+        .iter()
+        .filter(|sample| {
+            in_view(view, sample)
+                && filters
+                    .folder
+                    .is_none_or(|folder| sample.path.starts_with(folder))
+        })
+        .collect();
+    let any_type = Query {
+        sound_type: None,
+        ..query.clone()
+    };
+    let any_extension = Query {
+        extension: None,
+        ..query.clone()
+    };
+    let mut tags: HashMap<&str, usize> = HashMap::new();
+    for sample in samples.iter().filter(|sample| query.keeps(sample)) {
+        for tag in &sample.tags {
+            *tags.entry(tag.as_str()).or_default() += 1;
+        }
+    }
+    let mut tags: Vec<(String, usize)> = tags
+        .into_iter()
+        .map(|(tag, count)| (tag.to_string(), count))
+        .collect();
+    tags.sort();
+
+    // The search box alone, for the views, the collections and the folders:
+    // the same samples when no view, collection or folder narrows them.
+    let unnarrowed;
+    let searched: &[SampleInfo] = if filters.favorites_only || filters.collection.is_some() {
+        unnarrowed = db::search(db, &query.tags, &words, false, None)?;
+        &unnarrowed
+    } else {
+        &found
+    };
+    let searched: Vec<&SampleInfo> = searched.iter().filter(|s| query.keeps(s)).collect();
+    let library = LibraryCounts {
+        all: searched.len(),
+        favorites: searched.iter().filter(|s| s.favorite).count(),
+        untagged: searched.iter().filter(|s| in_view("untagged", s)).count(),
+        duplicates: searched.iter().filter(|s| in_view("duplicates", s)).count(),
+    };
+    let mut collections: HashMap<i64, usize> = HashMap::new();
+    let mut folders: HashMap<&Path, usize> = HashMap::new();
+    for sample in &searched {
+        for id in &sample.collections {
+            *collections.entry(*id).or_default() += 1;
+        }
+        for folder in sample.path.ancestors().skip(1) {
+            *folders.entry(folder).or_default() += 1;
+        }
+    }
+    let mut collections: Vec<(i64, usize)> = collections.into_iter().collect();
+    collections.sort();
+    let mut folders: Vec<(PathBuf, usize)> = folders
+        .into_iter()
+        .map(|(folder, count)| (folder.to_path_buf(), count))
+        .collect();
+    folders.sort();
+
+    Ok(Facets {
+        families: family_counts(samples.iter().copied().filter(|s| any_type.keeps(s))),
+        extensions: extension_counts(samples.iter().copied().filter(|s| any_extension.keeps(s))),
+        tags,
+        library,
+        collections,
+        folders,
     })
 }
 
@@ -337,6 +502,120 @@ mod tests {
                 ("bass".to_string(), 1),
                 ("drums".to_string(), 1),
                 ("percussion".to_string(), 1)
+            ]
+        );
+        assert_eq!(counts.extensions, [("wav".to_string(), 3)]);
+    }
+
+    #[test]
+    fn facets_follow_the_filters_but_their_own() {
+        let db = library();
+        save_sample(&db, "/lib/Drums/Kick_02.mp3");
+        let dry = db::require_file_id(&db, Path::new("/lib/Drums/Kick_02.mp3")).unwrap();
+        db::add_tags(&db, dry, &["dry".to_string(), "loud".to_string()]).unwrap();
+        let facets_of = |text| {
+            let filters = Filters {
+                text,
+                ..Filters::default()
+            };
+            facets(&db, filters, "all").unwrap()
+        };
+        let pairs = |list: &[(&str, usize)]| -> Vec<(String, usize)> {
+            list.iter()
+                .map(|(name, n)| (name.to_string(), *n))
+                .collect()
+        };
+
+        // Nothing searched: the whole library.
+        let all = facets_of("");
+        assert_eq!(all.extensions, pairs(&[("wav", 3), ("mp3", 1)]));
+        assert_eq!(all.tags, pairs(&[("dry", 2), ("loud", 1)]));
+
+        // MP3 only: the types and tags among them, the formats as before.
+        let mp3 = facets_of("ext:mp3");
+        assert_eq!(mp3.families, pairs(&[("drums", 1)]));
+        assert_eq!(mp3.tags, pairs(&[("dry", 1), ("loud", 1)]));
+        assert_eq!(mp3.extensions, all.extensions);
+
+        // The drums: the formats among them, the types as before.
+        let drums = facets_of("type:drums");
+        assert_eq!(drums.extensions, pairs(&[("mp3", 1), ("wav", 1)]));
+        assert_eq!(drums.families, all.families);
+
+        // A tag searched: the other filters' counts among the samples with it.
+        let loud = facets_of("#loud");
+        assert_eq!(loud.extensions, pairs(&[("mp3", 1)]));
+        assert_eq!(loud.tags, pairs(&[("dry", 1), ("loud", 1)]));
+
+        // A view and a word narrow every count.
+        let untagged = facets(&db, Filters::default(), "untagged").unwrap();
+        assert_eq!(untagged.extensions, pairs(&[("wav", 2)]));
+        assert!(untagged.tags.is_empty());
+        assert_eq!(facets_of("djembe").extensions, pairs(&[("wav", 1)]));
+
+        // The views, the collections and the folders under the search box
+        // alone, whatever is open.
+        let set = db::create_collection(&db, "set").unwrap();
+        db::add_to_collection(&db, set, &[dry]).unwrap();
+        db::set_favorite(&db, dry, true).unwrap();
+        let kicks = facets(
+            &db,
+            Filters {
+                text: "kick",
+                collection: Some(set),
+                ..Filters::default()
+            },
+            "all",
+        )
+        .unwrap();
+        assert_eq!(
+            kicks.library,
+            LibraryCounts {
+                all: 2,
+                favorites: 1,
+                untagged: 0,
+                duplicates: 0
+            }
+        );
+        assert_eq!(kicks.collections, [(set, 1)]);
+        let folder = |path: &str| {
+            kicks
+                .folders
+                .iter()
+                .find(|(folder, _)| folder == Path::new(path))
+                .map(|(_, count)| *count)
+        };
+        assert_eq!(folder("/lib"), Some(2));
+        assert_eq!(folder("/lib/Drums"), Some(2));
+        assert_eq!(folder("/lib/Loops"), None);
+    }
+
+    #[test]
+    fn extension_filter() {
+        assert_eq!(parse("ext:WAV").extension.as_deref(), Some("wav"));
+        assert_eq!(parse("ext:.mp3").extension.as_deref(), Some("mp3"));
+        // Still being typed, or no audio format: filters nothing.
+        assert_eq!(parse("ext:").extension, None);
+        assert_eq!(parse("ext:wa").extension, None);
+        assert_eq!(parse("ext:txt").extension, None);
+
+        let db = library();
+        save_sample(&db, "/lib/Loops/Break 90BPM.MP3");
+        save_sample(&db, "/lib/Loops/Amen.rx2");
+        save_sample(&db, "/lib/Loops/Funk.rx2");
+        let found = |text| names(search(&db, text, false, None).unwrap());
+        // Whatever the extension's case.
+        assert_eq!(found("ext:mp3"), ["Break 90BPM.MP3"]);
+        assert_eq!(found("ext:rx2 funk"), ["Funk.rx2"]);
+        assert_eq!(found("ext:wav").len(), 3);
+        assert!(found("ext:flac").is_empty());
+        // Most first, then by name.
+        assert_eq!(
+            counts(&db).unwrap().extensions,
+            [
+                ("wav".to_string(), 3),
+                ("rx2".to_string(), 2),
+                ("mp3".to_string(), 1)
             ]
         );
     }

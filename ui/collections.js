@@ -78,23 +78,41 @@ async function loadTagList() {
   renderTagList();
   renderLibrary();
   renderTypes();
+  renderFormats();
   loadFolderTree();
+  refreshFacets();
 }
 
 // The Library section: the whole library, its favorites, the samples
 // without a tag. One of them, or a collection, is open in the list.
 const libraryList = document.getElementById("library-list");
-let libraryCounts = { all: 0, favorites: 0, untagged: 0, duplicates: 0, families: [] };
+let libraryCounts = { all: 0, favorites: 0, untagged: 0, duplicates: 0, families: [], extensions: [] };
+// What the left column counts for the list as it is now, from `facets`:
+// each choice, and how many samples the list would hold with it. Type,
+// Format and Tags count under every filter in use but their own (with
+// `ext:mp3`, Format still tells how many WAV the rest gives); the Library's
+// views, the collections and the folders, opened one at a time with the
+// search box kept, under the search box alone. `null` until the first search
+// answers: the whole library's counts meanwhile. The items stay those of the
+// whole library, in their order, those the list would leave empty greyed
+// with NO_COUNT, so that nothing moves under the pointer.
+let facets = null;
+
+function countsNow(key, whole) {
+  return new Map(facets === null ? whole : facets[key]);
+}
+
 // "all", "favorites", "untagged" or "duplicates"; "all" while a collection
 // is open.
 let libraryView = "all";
 
 function renderLibrary() {
+  const counts = facets === null ? libraryCounts : facets.library;
   const views = [
-    ["all", "All samples", libraryCounts.all],
-    ["favorites", "Favorites", libraryCounts.favorites],
-    ["untagged", "Untagged", libraryCounts.untagged],
-    ["duplicates", "Duplicates", libraryCounts.duplicates],
+    ["all", "All samples", counts.all],
+    ["favorites", "Favorites", counts.favorites],
+    ["untagged", "Untagged", counts.untagged],
+    ["duplicates", "Duplicates", counts.duplicates],
   ];
   libraryList.replaceChildren(
     ...views.map(([view, label, count]) =>
@@ -145,12 +163,13 @@ function familyColor(id) {
 
 function renderTypes() {
   const searched = searchedType();
-  const counts = new Map(libraryCounts.families);
+  const whole = new Map(libraryCounts.families);
+  const now = countsNow("families", libraryCounts.families);
   const items = soundFamilies
-    .filter((family) => counts.has(family.id))
+    .filter((family) => whole.has(family.id))
     .map((family) => {
       const active = searched === family.id || searched.startsWith(`${family.id}/`);
-      const item = sideItem(family.label, counts.get(family.id), active, () =>
+      const item = sideItem(family.label, now.get(family.id) ?? 0, active, () =>
         searchType(active ? "" : family.id),
       );
       const dot = document.createElement("span");
@@ -160,6 +179,37 @@ function renderTypes() {
       return item;
     });
   typeList.replaceChildren(...items);
+}
+
+// The Format section: the files' extensions the library holds (WAV, MP3,
+// REX…), each with its count in the list as it is now, most first. A click searches for it
+// (`ext:` in the search box, one at a time), again takes it out.
+const formatList = document.getElementById("format-list");
+
+function renderFormats() {
+  const searched = searchedFormat();
+  const now = countsNow("extensions", libraryCounts.extensions);
+  const counted = libraryCounts.extensions.map(([extension]) => [extension, now.get(extension) ?? 0]);
+  counted.sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]));
+  formatList.replaceChildren(
+    ...counted.map(([extension, count]) => {
+      const active = searched === extension;
+      return sideItem(extension.toUpperCase(), count, active, () => searchFormat(active ? "" : extension));
+    }),
+  );
+}
+
+// The `ext:` word of the search box, lowercase and without its dot; "" when none.
+function searchedFormat() {
+  const word = searchWords().find((w) => w.toLowerCase().startsWith("ext:"));
+  return word ? word.slice(4).toLowerCase().replace(/^\./, "") : "";
+}
+
+// `ext:value` in the search box, in place of any other; "" takes it out.
+function searchFormat(value) {
+  const kept = searchWords().filter((word) => !word.toLowerCase().startsWith("ext:"));
+  if (value) kept.push(`ext:${value}`);
+  setSearchWords(kept);
 }
 
 // The bar above the list (after the design): the Library's view, how many
@@ -269,12 +319,14 @@ function renderTagList() {
   const searched = searchedTags();
   // Names in the list's natural order ("kick 2" before "kick 10").
   const byName = (a, b) => collator.compare(a[0], b[0]);
-  const sorted = [...tagCounts].sort(
+  const now = countsNow("tags", tagCounts);
+  const sorted = tagCounts.map(([name]) => [name, now.get(name) ?? 0]).sort(
     tagSortOrder === "count" ? (a, b) => b[1] - a[1] || byName(a, b) : byName,
   );
   const items = sorted.map(([name, count]) => {
     const item = document.createElement("li");
     item.classList.toggle("active", searched.includes(name));
+    item.classList.toggle("none", count === 0);
     item.title = `#${name}`;
     const hex = tagColor(name);
     if (hex) item.append(dot(hex));
@@ -283,7 +335,7 @@ function renderTagList() {
     label.textContent = name;
     const number = document.createElement("span");
     number.className = "count";
-    number.textContent = count;
+    number.textContent = countText(count);
     item.append(label, number);
     asButton(item);
     item.addEventListener("click", () => toggleSearchedTag(name));
@@ -314,6 +366,8 @@ function toggleSearchedTag(name) {
 function sideItem(label, count, active, open, id, hex = null) {
   const item = asButton(document.createElement("li"));
   if (active) item.classList.add("active");
+  // Nothing in the list as it is now with it (Type, Format): greyed.
+  if (count === 0) item.classList.add("none");
   // The view open in the list, told to screen readers.
   item.setAttribute("aria-pressed", String(active));
   if (id !== undefined) item.dataset.id = id;
@@ -332,7 +386,7 @@ function sideItem(label, count, active, open, id, hex = null) {
   if (count !== null) {
     const number = document.createElement("span");
     number.className = "count";
-    number.textContent = count;
+    number.textContent = countText(count);
     item.append(number);
   }
   return item;
@@ -347,10 +401,11 @@ function renderCollections() {
     empty.textContent = "None yet: + to create one";
     items.push(empty);
   }
+  const now = facets === null ? null : new Map(facets.collections);
   for (const collection of collections) {
     const item = sideItem(
       collection.name,
-      collection.samples,
+      now === null ? collection.samples : (now.get(collection.id) ?? 0),
       collection.id === currentCollection,
       () => openCollection(collection.id),
       collection.id,

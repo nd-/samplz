@@ -107,6 +107,27 @@ fn search(
     .map_err(|e| e.to_string())
 }
 
+/// The counts of the left column's Type, Format and Tags for the list as
+/// `search` gives it, in the Library's `view` ("all", "favorites",
+/// "untagged", "duplicates"; see `samplr::query::facets`).
+#[tauri::command(async)]
+fn facets(
+    query: String,
+    favorites: bool,
+    collection: Option<i64>,
+    folder: Option<PathBuf>,
+    view: String,
+) -> Result<samplr::query::Facets, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    let filters = samplr::query::Filters {
+        text: &query,
+        favorites_only: favorites,
+        collection,
+        folder: folder.as_deref(),
+    };
+    samplr::query::facets(&db, filters, &view).map_err(|e| e.to_string())
+}
+
 /// The left column's Folders: the scanned folders and those below them
 /// holding samples, with their counts (see `samplr::folder_tree`).
 #[tauri::command(async)]
@@ -1196,6 +1217,7 @@ fn main() {
             set_sound_type,
             sound_types,
             library_counts,
+            facets,
             rename_sample,
             move_samples,
             export_samples,

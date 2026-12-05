@@ -84,6 +84,27 @@ function scanStatus(text) {
 // (the files are being counted); then it fills up.
 let scanning = null;
 const scanBar = document.getElementById("scan-bar");
+// Meanwhile the list is dimmed under a spinning wheel, the folder's name and
+// the count: a big folder takes minutes. The list stays usable, and the
+// status line already tells screen readers, so the wheel is hidden from them.
+const workspace = document.getElementById("workspace");
+const scanOverlay = document.getElementById("scan-overlay");
+const scanOverlayName = document.getElementById("scan-overlay-name");
+const scanOverlayCount = document.getElementById("scan-overlay-count");
+
+function showScanOverlay(folder) {
+  const name = folder.split(/[\\/]/).filter(Boolean).pop() ?? folder;
+  scanOverlayName.textContent = `Scanning ${name}…`;
+  scanOverlayName.title = folder;
+  scanOverlayCount.textContent = "";
+  scanOverlay.hidden = false;
+  workspace.setAttribute("aria-busy", "true");
+}
+
+function hideScanOverlay() {
+  scanOverlay.hidden = true;
+  workspace.removeAttribute("aria-busy");
+}
 
 window.__TAURI__.event.listen("scan-progress", (event) => {
   if (scanning === null) return;
@@ -91,6 +112,7 @@ window.__TAURI__.event.listen("scan-progress", (event) => {
   scanBar.max = total;
   scanBar.value = done;
   scanStatus(`Scanning ${scanning}… ${done} / ${total}`);
+  scanOverlayCount.textContent = `${done} / ${total}`;
 });
 
 async function addFolder() {
@@ -110,6 +132,7 @@ async function scanFolder(folder) {
   scanning = folder;
   scanBar.removeAttribute("value");
   scanBar.hidden = false;
+  showScanOverlay(folder);
   try {
     const added = await invoke("add_folder", { folder });
     await search();
@@ -123,6 +146,7 @@ async function scanFolder(folder) {
   } finally {
     scanning = null;
     scanBar.hidden = true;
+    hideScanOverlay();
     addFolderButton.disabled = false;
   }
 }

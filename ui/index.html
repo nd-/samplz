@@ -81,6 +81,11 @@
   <aside id="info">
     <button id="toggle-info" type="button" title="Hide the inspector (Ctrl+I)">›</button>
     <div id="inspector">
+  <div id="scan-overlay" aria-hidden="true" hidden>
+    <svg class="spinner" viewBox="0 0 48 48"><circle class="spinner-track" cx="24" cy="24" r="20"/><circle class="spinner-arc" cx="24" cy="24" r="20"/></svg>
+    <span id="scan-overlay-name"></span>
+    <span id="scan-overlay-count"></span>
+  </div>
       <p id="inspect-empty" class="hint">Select a sample to see its details. Shift or Ctrl-click to edit several at once.</p>
       <div id="inspect-one" hidden>
         <div id="inspect-type"></div>

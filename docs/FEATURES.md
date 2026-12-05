@@ -74,8 +74,9 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 
 - **Folders… › Add a folder** opens the system's folder chooser. You can also drop a folder
   from your file manager anywhere on the window.
-- A progress bar shows how far the scan has gone. Files added or renamed during a long scan are
-  not missed.
+- A progress bar shows how far the scan has gone. Meanwhile the list is dimmed under a spinning
+  wheel, with the folder's name and how many files are done; it stays usable. Files added or
+  renamed during a long scan are not missed.
 - **Sample folders of other apps.** At first launch, samplr offers the folders where these apps
   keep their sounds, when it finds them on your computer, each with a box to tick:
     - Splice;

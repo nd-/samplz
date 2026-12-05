@@ -100,8 +100,16 @@ test("a folder added is scanned, its progress shown", async ({ page }) => {
   await expect(page.locator("#folders-status")).toHaveText("Scanning /new… 3 / 3");
   await expect(page.locator("#status")).toHaveText("Scanning /new… 3 / 3");
   await expect(page.locator("#add-folder")).toBeDisabled();
+  // The list dimmed under a spinning wheel, the folder's name and the count.
+  await expect(page.locator("#workspace")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#scan-overlay")).toBeVisible();
+  await expect(page.locator("#scan-overlay-name")).toHaveText("Scanning new…");
+  await expect(page.locator("#scan-overlay-count")).toHaveText("3 / 3");
+  await expect.poll(() => page.locator("#list").evaluate((list) => getComputedStyle(list).opacity)).toBe("0.35");
 
   await expect(page.locator("#folders-status")).toHaveText("3 sample(s) saved, 0 unreadable.");
+  await expect(page.locator("#scan-overlay")).toBeHidden();
+  await expect(page.locator("#workspace")).not.toHaveAttribute("aria-busy");
   await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
   await expect(page.locator("#scan-bar")).toBeHidden();
   await expect(page.locator("#add-folder")).toBeEnabled();

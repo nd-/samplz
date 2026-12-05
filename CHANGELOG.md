@@ -4,6 +4,8 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - A Format section in the left column: the formats the library holds (WAV, MP3, AIFF, REX…), each with its count; a click shows one only. Searched with `ext:wav`, in the app and with `samplr search`.
@@ -95,5 +97,6 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - `samplr scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
 - `samplr similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplr/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/nd-/samplr/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nd-/samplr/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nd-/samplr/releases/tag/v1.0.0

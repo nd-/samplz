@@ -63,6 +63,8 @@ The tests never touch your library: they work on WAV files they generate in a te
 
 The interface is tested in a plain browser: `tests/ui/fake-tauri.js` stands in for the Rust side, with a library of 50 samples. To run a single test: `cargo test -p samplr --lib watch::`, or `npx playwright test -g "the arrow keys"` in `tests/ui`.
 
+To try the app as on a fresh install, its database, window state, settings and caches are moved to the trash by `packaging/reset-app.sh --apply` (without `--apply`, it only lists them; macOS and Linux; close samplr first). Your audio files are never touched.
+
 A dependency added (a crate, or a package of `tests/ui/package.json`) goes into the README's Credits, and into the `CREDITED` table of `tests/credits.rs`, or its `UNCREDITED` list for a small helper: the test fails until it does.
 
 ## Continuous integration

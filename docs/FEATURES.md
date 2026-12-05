@@ -28,31 +28,32 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 
 ## The window, part by part
 
-![The samplr window, each part numbered from 1 to 16](images/interface.png)
+![The samplr window, each part numbered from 1 to 17](images/interface.png)
 
 1. **Search box:** words, `#tags` and filters such as `bpm:120`. See *Searching*.
 2. **Library:** All samples, Favorites, Untagged and Duplicates, each with its count.
 3. **Collections:** samples gathered by hand. Rows of the list can be dropped on one.
 4. **Folders:** the scanned folders as a tree. A click on one lists its samples.
 5. **Type:** the kinds of sound the library holds. The "…" button opens every type.
-6. **Tags:** every tag with its count. A click searches for it.
-7. **The bar above the list:** the view open, how many samples it lists, and the filters in
+6. **Format:** the files' formats (WAV, MP3, REX…). A click shows one only.
+7. **Tags:** every tag with its count. A click searches for it.
+8. **The bar above the list:** the view open, how many samples it lists, and the filters in
    use, as chips.
-8. **Column headers:** click one to sort, drag its edge to resize it, right-click to show or
+9. **Column headers:** click one to sort, drag its edge to resize it, right-click to show or
    hide columns.
-9. **A row:** its play button, its small waveform, its name and its values. The selected row
-   is lit.
-10. **The inspector:** the selected sample's name, key, tempo, length and format, then
+10. **A row:** its play button, its small waveform, its name and its values. The selected row
+    is lit.
+11. **The inspector:** the selected sample's name, key, tempo, length and format, then
     Favorite and Play, its tags, its collections and its details.
-11. **Transport:** previous, play or pause, next.
-12. **The waveform:** the time ruler above it, a dashed line before each attack, and the
+12. **Transport:** previous, play or pause, next.
+13. **The waveform:** the time ruler above it, a dashed line before each attack, and the
     playhead. See *Regions*.
-13. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
+14. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
     **Tempo** (BPM). See *Pitch and tempo*.
-14. **Volume** knob.
-15. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
+15. **Volume** knob.
+16. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
     browser.
-16. **Status line:** how many samples are listed, the sound playing, and the progress of the
+17. **Status line:** how many samples are listed, the sound playing, and the progress of the
     background measurements.
 
 ## Platforms and formats
@@ -481,7 +482,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
 
 ## The interface
 
-![The left column: Library, Collections, Folders, Type and Tags](images/left-column.png)
+![The left column: Library, Collections, Folders, Type, Format and Tags](images/left-column.png)
 
 ![Settings, the Display tab: theme, accent, rows, keys and scale](images/settings.png)
 

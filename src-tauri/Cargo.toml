@@ -1,6 +1,6 @@
 [package]
 name = "samplz-app"
-version = "1.1.0"
+version = "1.0.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "samplz's graphical interface: the sample list, preview, tags and collections."

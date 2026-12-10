@@ -4,31 +4,13 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
-### Changed
-
-- samplr is now called samplz: the app, its command (`samplz`), its packages, its data folder and its source code (github.com/nd-/samplz). The library of samplr (tags, collections, favorites) is taken over at the first launch. The settings of the interface (theme, columns, volume) and the window's size start again from their defaults. The old samplr app or package is to be uninstalled.
-- The Mac package is signed with an Apple Developer ID and notarised by Apple: macOS opens it at once, without going through "Open Anyway" in System Settings.
-
-## [1.1.0] - 2026-12-05
-
-### Added
-
-- A Format section in the left column: the formats the library holds (WAV, MP3, AIFF, REX…), each with its count; a click shows one only. Searched with `ext:wav`, in the app and with `samplz search`.
-- Every count of the left column follows the list: a type, a format, a tag, a view, a collection or a folder chosen, and each view, collection, folder, type, format and tag counts the samples listed that are in it. The type picker opened from the Type section counts each family and subtype the same way. What would give nothing is greyed, without a count.
-
-### Changed
-
-- Favorites, Untagged and Duplicates show as a chip in the bar above the list, like a collection or a search word: its × goes back to All samples, and Clear closes them too.
-- While a folder is scanned, the list is dimmed under a spinning wheel, with the folder's name and how many files are done.
-- The × of the filters above the list is easier to see on the light theme.
-
-## [1.0.0] - 2026-12-05
+The first version published, under the name samplz: it was called samplr before, and never published under that name. A samplr library (tags, collections, favorites) is taken over at the first launch; the settings of its interface and its window's size start again from their defaults, and the samplr app, if installed, is to be uninstalled.
 
 ### Added
 
 #### Packages
 
-- Packages: a universal `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), an AppImage, a `.deb` and an `.rpm` for Linux, built for each version by GitHub Actions; each bundles an ffmpeg of its own, audio only, under the LGPL, which writes every format, OGG Vorbis included.
+- Packages: a universal `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), an AppImage, a `.deb` and an `.rpm` for Linux, built for each version by GitHub Actions, the Mac's signed with an Apple Developer ID and notarised by Apple, so that macOS opens it at once; each bundles an ffmpeg of its own, audio only, under the LGPL, which writes every format, OGG Vorbis included.
 
 #### Library
 
@@ -64,7 +46,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 #### Searching
 
-- One search box: words found in the path or the tags, `#tag`, and the filters `bpm:120`, `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick`, `dup:yes`; accents and case ignored.
+- One search box: words found in the path or the tags, `#tag`, and the filters `bpm:120`, `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick`, `dup:yes`, `ext:wav`; accents and case ignored.
 - The same syntax for `samplz search` on the command line.
 
 #### Interface
@@ -81,13 +63,14 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 - Sort by any column, in natural order; resize, hide and show the columns, Folder widened past the list's edge to read long paths; a double-click on a column's edge fits it to its widest content.
 - Rename a sample's file, move it to another folder, convert it with ffmpeg (WAV, AIFF, FLAC, MP3, OGG, optionally to mono, the copy keeping the tags and collections), move it to the system's trash, show it in the Finder or the file manager, or copy its path.
 - Export the samples of a collection, of a tag (right-click, Export to…) or of the selection (row menu) to a folder: copies, the originals staying where they are, nothing overwritten.
-- Add a folder with a progress bar, chosen with Folders… › Add a folder or dropped on the window; the folders where Splice, Ableton Live (wherever its library was moved), FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC and Loopcloud keep their sounds are offered at launch, each with its box, and again from Folders… › Detect sample folders.
+- Add a folder with a progress bar, the list dimmed under a spinning wheel meanwhile, chosen with Folders… › Add a folder or dropped on the window; the folders where Splice, Ableton Live (wherever its library was moved), FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC and Loopcloud keep their sounds are offered at launch, each with its box, and again from Folders… › Detect sample folders.
 - A light and a dark theme, and a System one that follows the computer, in the Geist fonts; the accent colour chosen in Settings, among eight; a header with the app's name and its search box, `/` going to it.
-- The left column after the new design: All samples, Favorites, Untagged and Duplicates counted, the collections, the folders as a tree (a "+" to name a new one), the kinds of sound the library holds with their colour and count, and the tags as chips.
+- The left column after the new design: All samples, Favorites, Untagged and Duplicates counted, the collections, the folders as a tree (a "+" to name a new one), the kinds of sound the library holds with their colour and count, its formats (WAV, MP3, AIFF, REX…) with their count, and the tags as chips.
+- Every count of the left column follows the list: a type, a format, a tag, a view, a collection or a folder chosen, and each view, collection, folder, type, format and tag counts the samples listed that are in it; the type picker opened from the Type section counts the same way. What would give nothing is greyed, without a count.
 - The list after the new design: a play button and a small waveform on each row, the part played lit; compact or comfortable rows; the columns of the design shown at first, the others a right-click on the header away.
 - The inspector after the new design: the name renamed in place, Favorite and Play, the selection's tags (those of some samples only dashed, with how many carry them) with suggestions, and a box per collection; the tag bar under the list went into it.
 - The playback bar after the new design: previous and next around a round play button, the waveform grey with the part played lit, the time played and the length under it, Loop and Auto as switches; an icon on Folders…, Settings…, Loop and Auto.
-- A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the open collection and the search's words, each taken out by its ×, all by Clear.
+- A bar above the list: the view open, how many samples it lists, and what narrows them as chips, the view (Favorites, Untagged, Duplicates), the open collection or folder and the search's words, each taken out by its ×, all by Clear.
 - Settings in tabs (Display, Colours, Options, Shortcuts, About), with the scale of the whole interface, from 50 to 200 %; the Folders window as wide as the window allows, for long paths.
 - The keyboard shortcuts listed in Settings, with the Mac's keys on a Mac.
 - Accessibility (WCAG 2.2 level AA as the aim): a button, a switch or a slider reached with Tab is used with its own keys, every window and control has a name for screen readers, and text keeps its contrast on both themes; menus open with Shift+F10, a column's header sorts with Enter and resizes with Shift+← →, F2 edits a tempo, the left column's lines are pressed with Enter, and the single-key shortcuts can be switched off.
@@ -102,6 +85,4 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 - `samplz scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
 - `samplz similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplz/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/nd-/samplz/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/nd-/samplz/releases/tag/v1.0.0
+[Unreleased]: https://github.com/nd-/samplz/commits/main

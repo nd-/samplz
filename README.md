@@ -1,6 +1,6 @@
 [![Tests](https://github.com/nd-/samplz/actions/workflows/tests.yml/badge.svg)](https://github.com/nd-/samplz/actions/workflows/tests.yml)
 
-# samplz (WIP)
+# <img src="src-tauri/icons/icon-samplz.svg" alt="" width="40" align="center"> samplz
 
 Audio sample manager for Linux and macOS (and Windows, maybe, someday).  
 Scan sample folders, tag them, find them again and listen to them.

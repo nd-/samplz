@@ -3,8 +3,8 @@
 # install: the database, the window's state, the page's web storage and the
 # caches. Audio files, the repository and signing keys are never touched.
 #
-#   reset.sh            list what would go, change nothing
-#   reset.sh --apply    move it to the trash
+#   reset-app.sh            list what would go, change nothing
+#   reset-app.sh --apply    move it to the trash
 set -euo pipefail
 
 apply=false

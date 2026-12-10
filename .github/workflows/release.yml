@@ -42,7 +42,7 @@ jobs:
             found { print }
           ' CHANGELOG.md > notes.md
           gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --draft --title "samplr $version" --notes-file notes.md
+            || gh release create "$TAG" --draft --title "samplz $version" --notes-file notes.md
 
   linux:
     needs: draft
@@ -149,7 +149,7 @@ jobs:
       - name: Accepted by Gatekeeper
         run: |
           spctl --assess --type execute --verbose \
-            target/universal-apple-darwin/release/bundle/macos/samplr.app
+            target/universal-apple-darwin/release/bundle/macos/samplz.app
           spctl --assess --type open --context context:primary-signature --verbose \
             target/universal-apple-darwin/release/bundle/dmg/*.dmg
 

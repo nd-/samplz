@@ -1,10 +1,10 @@
 [package]
-name = "samplr-app"
+name = "samplz-app"
 version = "1.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "samplr's graphical interface: the sample list, preview, tags and collections."
-repository = "https://github.com/nd-/samplr"
+description = "samplz's graphical interface: the sample list, preview, tags and collections."
+repository = "https://github.com/nd-/samplz"
 readme = "../README.md"
 
 [build-dependencies]
@@ -13,7 +13,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # The shared code: database, waveforms, file reading
-samplr = { path = ".." }
+samplz = { path = ".." }
 # Database access (same version as the library uses)
 rusqlite = "0.41"
 # Turns the commands' answers into JSON for the page (already compiled for Tauri)

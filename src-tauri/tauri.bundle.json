@@ -3,13 +3,13 @@
   "bundle": {
     "active": true,
     "targets": ["app", "dmg", "deb", "rpm", "appimage"],
-    "publisher": "The samplr contributors",
-    "copyright": "The samplr contributors, GPL-3.0-or-later",
+    "publisher": "The samplz contributors",
+    "copyright": "The samplz contributors, GPL-3.0-or-later",
     "license": "GPL-3.0-or-later",
-    "homepage": "https://github.com/nd-/samplr",
+    "homepage": "https://github.com/nd-/samplz",
     "category": "Music",
     "shortDescription": "Listen to, tag and organise audio samples",
-    "longDescription": "samplr is a sample manager for musicians, alongside a DAW: it scans your sample folders, plays them from the keyboard, works out their tempo, key and kind of sound, finds the ones that sound alike, and keeps your tags, favourites and collections without touching the files.",
+    "longDescription": "samplz is a sample manager for musicians, alongside a DAW: it scans your sample folders, plays them from the keyboard, works out their tempo, key and kind of sound, finds the ones that sound alike, and keeps your tags, favourites and collections without touching the files.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -17,7 +17,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/samplr-ffmpeg"],
+    "externalBin": ["binaries/samplz-ffmpeg"],
     "resources": {
       "binaries/licenses/": "licenses/"
     },

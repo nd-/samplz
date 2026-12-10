@@ -436,7 +436,7 @@ withApp(
     );
     await app.waitFor("return window.__file !== null", true);
     const file = await app.run("return window.__file");
-    assert.match(file, /cache.samplr.regions.Bass Loop 120BPM Am 0\.500-1\.250\.wav$/);
+    assert.match(file, /cache.samplz.regions.Bass Loop 120BPM Am 0\.500-1\.250\.wav$/);
     assert.ok(file.startsWith(app.dir), "in the test's own cache folder");
     // 0.75 s of 16-bit mono at 44.1 kHz, after its 44 bytes of header or so.
     const bytes = statSync(file).size;

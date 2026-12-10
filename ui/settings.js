@@ -243,7 +243,7 @@ document.getElementById("add-color").addEventListener("click", async () => {
 // startup by theme.js.
 const themeSelect = document.getElementById("theme");
 themeSelect.value = document.documentElement.dataset.theme ?? "system";
-// A theme remembered from an older samplr may no longer exist: back to System.
+// A theme remembered from an older samplz may no longer exist: back to System.
 if (themeSelect.value === "") {
   delete document.documentElement.dataset.theme;
   themeSelect.value = "system";
@@ -412,7 +412,7 @@ document.getElementById("show-settings").addEventListener("click", () => {
   openDialog(settingsDialog);
 });
 
-// samplr is free: the Support buttons (header, About) and the link to the
+// samplz is free: the Support buttons (header, About) and the link to the
 // source open their page in the system's browser. Rust holds the addresses,
 // the page only names them (`open_web_page`).
 async function openWebPage(page) {

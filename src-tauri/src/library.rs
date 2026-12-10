@@ -1,4 +1,4 @@
-// Follows the scanned folders while the app is open, like `samplr watch`:
+// Follows the scanned folders while the app is open, like `samplz watch`:
 // samples added, renamed (tags kept) or deleted on disk show up in the list.
 // The page is told with a `library-changed` event and searches again.
 // New samples get their waveform computed in the background, so that it shows
@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use samplr::watch::{self, RecursiveMode, Watcher};
-use samplr::{WaveformUpdate, db};
+use samplz::watch::{self, RecursiveMode, Watcher};
+use samplz::{WaveformUpdate, db};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Shared through `State`: the watcher and the folders it watches, so that
@@ -153,7 +153,7 @@ fn follow(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     for root in library.update_watched()? {
         if let Err(error) = watch::catch_up(&mut db, &root, &mut note) {
             library.problem(format!(
-                "{}: changes made while samplr was closed were not applied ({error})",
+                "{}: changes made while samplz was closed were not applied ({error})",
                 root.display()
             ));
         }
@@ -202,7 +202,7 @@ fn follow(app: &AppHandle) -> Result<(), Box<dyn Error>> {
 }
 
 /// Runs for the whole session: at each wake-up, computes every missing or
-/// stale waveform, like `samplr waveforms`.
+/// stale waveform, like `samplz waveforms`.
 fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>) {
     // Ends when the app closes.
     while wake_ups.recv().is_ok() {
@@ -236,7 +236,7 @@ fn update_all_waveforms(
             *computed = false;
         }
     };
-    let mut to_compute: VecDeque<(i64, PathBuf)> = samplr::waveforms_to_compute(&db)?.into();
+    let mut to_compute: VecDeque<(i64, PathBuf)> = samplz::waveforms_to_compute(&db)?.into();
     // Those gone through in this pass: an unreadable file, listed again, is
     // not tried twice.
     let mut tried: HashSet<i64> = HashSet::new();
@@ -246,7 +246,7 @@ fn update_all_waveforms(
     loop {
         if wake_ups.try_recv().is_ok() {
             while wake_ups.try_recv().is_ok() {}
-            to_compute = samplr::waveforms_to_compute(&db)?
+            to_compute = samplz::waveforms_to_compute(&db)?
                 .into_iter()
                 .filter(|(file_id, _)| !tried.contains(file_id))
                 .collect();
@@ -263,7 +263,7 @@ fn update_all_waveforms(
             emit(app, "measure-progress", MeasureProgress { done, total });
             last_progress = Some(Instant::now());
         }
-        match samplr::update_waveform(&db, file_id, &path)? {
+        match samplz::update_waveform(&db, file_id, &path)? {
             WaveformUpdate::Computed => computed = true,
             WaveformUpdate::Unreadable(error) => eprintln!("{}: {error}", path.display()),
             WaveformUpdate::UpToDate | WaveformUpdate::Missing => {}

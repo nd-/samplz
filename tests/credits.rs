@@ -54,7 +54,7 @@ fn cargo_dependencies(manifest: &str, sections: &[&str]) -> Vec<String> {
     names
 }
 
-/// Every dependency of samplr: the library and command line, the
+/// Every dependency of samplz: the library and command line, the
 /// interface, and the interface's tests.
 fn dependencies() -> BTreeSet<String> {
     let mut all: BTreeSet<String> = cargo_dependencies(&read("Cargo.toml"), &["[dependencies]"])
@@ -65,7 +65,7 @@ fn dependencies() -> BTreeSet<String> {
         ))
         .collect();
     // The interface depends on the library itself.
-    all.remove("samplr");
+    all.remove("samplz");
     let package: serde_json::Value = serde_json::from_str(&read("tests/ui/package.json")).unwrap();
     for section in ["dependencies", "devDependencies"] {
         if let Some(packages) = package[section].as_object() {

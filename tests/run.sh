@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every test of samplr: the Rust ones (library, app, command line), the
+# Runs every test of samplz: the Rust ones (library, app, command line), the
 # interface's in a browser (tests/ui), then the real app's (tests/app) where
 # they can run. Stops at the first suite failing.
 set -euo pipefail
@@ -40,6 +40,6 @@ else
   if command -v xvfb-run >/dev/null; then
     display=(xvfb-run -a)
   fi
-  cargo build -p samplr -p samplr-app
+  cargo build -p samplz -p samplz-app
   "${display[@]}" node --test --test-concurrency=1 tests/app/app.test.mjs
 fi

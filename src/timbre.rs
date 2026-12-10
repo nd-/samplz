@@ -317,7 +317,7 @@ pub fn rank<K: Copy>(
 ) -> Vec<(K, f32)> {
     let weights = weights.per_number();
     let total: f32 = weights.iter().sum();
-    // A fingerprint holding NaN (measured by an older samplr, see `push`)
+    // A fingerprint holding NaN (measured by an older samplz, see `push`)
     // would make the library's scale NaN, hence every distance 0.
     let library: Vec<&(K, Fingerprint)> = library
         .iter()

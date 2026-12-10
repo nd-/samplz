@@ -144,7 +144,7 @@ test("the interface's scale is the web view's zoom, kept for the next start", as
 });
 
 test("a theme remembered that no longer exists falls back to System", async ({ page }) => {
-  // One of the six palettes of an older samplr.
+  // One of the six palettes of an older samplz.
   await page.evaluate(() => localStorage.setItem("theme", "dub-dark"));
   await reload(page);
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
@@ -277,8 +277,8 @@ test("Support and About open their pages in the browser, named, never an address
 
   await openSettings(page, "about");
   const about = page.getByRole("tabpanel", { name: "About" });
-  await expect(about).toContainText("samplr 1.0.0");
-  await about.getByRole("button", { name: "Support samplr on Ko-fi" }).click();
+  await expect(about).toContainText("samplz 1.0.0");
+  await about.getByRole("button", { name: "Support samplz on Ko-fi" }).click();
   await about.getByRole("button", { name: "The source code on GitHub" }).click();
   expect(await opened()).toEqual(["support", "support", "source"]);
 
@@ -288,7 +288,7 @@ test("Support and About open their pages in the browser, named, never an address
   await expect(page.getByRole("tab", { name: "About" })).toBeFocused();
   await expect(about).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(about.getByRole("button", { name: "Support samplr on Ko-fi" })).toBeFocused();
+  await expect(about.getByRole("button", { name: "Support samplz on Ko-fi" })).toBeFocused();
   await page.keyboard.press("Enter");
   expect(await opened()).toEqual(["support", "support", "source", "support"]);
 });

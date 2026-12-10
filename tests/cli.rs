@@ -1,5 +1,5 @@
-// The `samplr` command line run as a user would, on generated WAV files and
-// a throwaway database (`SAMPLR_DB`): the real one is never touched.
+// The `samplz` command line run as a user would, on generated WAV files and
+// a throwaway database (`SAMPLZ_DB`): the real one is never touched.
 
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
@@ -19,13 +19,13 @@ impl TempDir {
     fn new() -> TempDir {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let name = format!(
-            "samplr-cli-{}-{}",
+            "samplz-cli-{}-{}",
             std::process::id(),
             COUNT.fetch_add(1, Ordering::Relaxed)
         );
         let path = std::env::temp_dir().join(name);
         fs::create_dir_all(&path).unwrap();
-        // On the Mac, the temporary folder is behind a link: samplr saves
+        // On the Mac, the temporary folder is behind a link: samplz saves
         // canonical paths, the tests compare with the same.
         TempDir(fs::canonicalize(path).unwrap())
     }
@@ -55,16 +55,16 @@ impl Library {
         self.dir.0.join("samples")
     }
 
-    /// Runs `samplr` with `args` on this library's database.
+    /// Runs `samplz` with `args` on this library's database.
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_samplr"))
+        Command::new(env!("CARGO_BIN_EXE_samplz"))
             .args(args)
-            .env("SAMPLR_DB", self.dir.0.join("samplr.db"))
+            .env("SAMPLZ_DB", self.dir.0.join("samplz.db"))
             .output()
             .unwrap()
     }
 
-    /// Runs `samplr --json` with `args`, which must succeed, and reads its
+    /// Runs `samplz --json` with `args`, which must succeed, and reads its
     /// answer.
     fn json(&self, args: &[&str]) -> Value {
         let mut all = vec!["--json"];
@@ -72,7 +72,7 @@ impl Library {
         let output = self.run(&all);
         assert!(
             output.status.success(),
-            "samplr {args:?} failed: {}",
+            "samplz {args:?} failed: {}",
             String::from_utf8_lossy(&output.stderr)
         );
         serde_json::from_slice(&output.stdout).unwrap()
@@ -327,7 +327,7 @@ fn errors_go_to_stderr_with_exit_code_1() {
         assert!(message.contains("is not in the database"), "{message}");
     }
 
-    let output = library.run(&["remove-folder", "/nowhere/samplr-test"]);
+    let output = library.run(&["remove-folder", "/nowhere/samplz-test"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("is not a scanned folder"));
 }
@@ -342,10 +342,10 @@ fn a_closed_pipe_ends_quietly() {
     }
     library.scan();
 
-    // `samplr --json list | head -c 10`: read a little, then close.
-    let mut child = Command::new(env!("CARGO_BIN_EXE_samplr"))
+    // `samplz --json list | head -c 10`: read a little, then close.
+    let mut child = Command::new(env!("CARGO_BIN_EXE_samplz"))
         .args(["--json", "list"])
-        .env("SAMPLR_DB", library.dir.0.join("samplr.db"))
+        .env("SAMPLZ_DB", library.dir.0.join("samplz.db"))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -458,7 +458,7 @@ fn watching_needs_a_scanned_folder() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("no folder to watch"));
 }
 
-/// A `samplr --json watch` running in the background; stopped when dropped.
+/// A `samplz --json watch` running in the background; stopped when dropped.
 struct Watch {
     child: std::process::Child,
     lines: mpsc::Receiver<String>,
@@ -466,9 +466,9 @@ struct Watch {
 
 impl Watch {
     fn start(library: &Library) -> Watch {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_samplr"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_samplz"))
             .args(["--json", "watch"])
-            .env("SAMPLR_DB", library.dir.0.join("samplr.db"))
+            .env("SAMPLZ_DB", library.dir.0.join("samplz.db"))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -682,7 +682,7 @@ fn reading_while_another_process_writes() {
 
     // The interface or a scan in the middle of a write: an up-to-date
     // database is read without waiting for the write lock.
-    let writer = rusqlite::Connection::open(library.dir.0.join("samplr.db")).unwrap();
+    let writer = rusqlite::Connection::open(library.dir.0.join("samplz.db")).unwrap();
     writer.execute_batch("BEGIN IMMEDIATE").unwrap();
     // Needing the lock, each would fail with "database is locked".
     assert_eq!(names(&library.json(&["list"])), ["kick.wav"]);

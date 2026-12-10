@@ -1,4 +1,4 @@
-// Following the scanned folders live, shared by `samplr watch` and the
+// Following the scanned folders live, shared by `samplz watch` and the
 // graphical interface. What changed is told through `report`: the command
 // line prints it, the interface refreshes its list.
 
@@ -105,7 +105,7 @@ pub fn catch_up(
 }
 
 /// Whether the sample recorded at `path` is to be forgotten: hidden below
-/// its scanned folder (an older samplr may have imported a disk's trash, see
+/// its scanned folder (an older samplz may have imported a disk's trash, see
 /// `is_hidden_below`), turned into a folder, or proven gone. A file that
 /// cannot be reached (a folder without permission) or whose scanned folder
 /// is missing or empty (a disk unplugged) is kept with its tags.
@@ -191,7 +191,7 @@ fn sync(
         return Ok(());
     };
     // Hidden below a scanned folder (see `is_hidden_below`): never a sample.
-    // Anything recorded there by an older samplr is forgotten.
+    // Anything recorded there by an older samplz is forgotten.
     if is_hidden_below(path, folders) {
         let forgotten = db::forget(db, path)?;
         if forgotten > 0 {
@@ -293,7 +293,7 @@ mod tests {
         let kept_id = db::file_id(&db, &kept).unwrap().unwrap();
         db::add_tags(&db, kept_id, &["drums".to_string()]).unwrap();
 
-        // While samplr was closed.
+        // While samplz was closed.
         fs::remove_file(&gone).unwrap();
         write_wav(&new);
         catch_up(&mut db, root, &mut ignore).unwrap();
@@ -310,7 +310,7 @@ mod tests {
         let trashed = root.join(".Trash-1000/files/kick.wav");
         write_wav(&trashed);
         let mut db = memory_db();
-        // Imported by an older samplr, which did not skip hidden folders.
+        // Imported by an older samplz, which did not skip hidden folders.
         db::save(&db, &crate::read_info(&trashed).unwrap()).unwrap();
 
         catch_up(&mut db, root, &mut ignore).unwrap();
@@ -782,7 +782,7 @@ mod tests {
         }
         // Both scanned by the user; the app catches up with `roots` only and
         // hands every scanned folder to `handle_event`, as `follow` and
-        // `samplr watch` do.
+        // `samplz watch` do.
         for root in &roots(&folders) {
             catch_up(&mut db, root, &mut ignore).unwrap();
         }

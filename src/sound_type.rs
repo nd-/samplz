@@ -1,7 +1,7 @@
 // The kind of sound a sample is, from the words of its file name and
 // folders. Two levels: a family (Drums, Bass, Brass & Woodwinds…) and, when
 // the words say it, a subtype (Drums › kick). The list merges LANDR's and
-// Splice's instrument categories, as chosen for samplr; "Music", a whole
+// Splice's instrument categories, as chosen for samplz; "Music", a whole
 // piece rather than a sample, comes from Freesound's Broad Sound Taxonomy.
 //
 // A type is written `family/subtype` ("drums/kick") or `family` ("brass-

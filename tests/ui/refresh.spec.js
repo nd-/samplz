@@ -67,7 +67,7 @@ test("a refresh waits while a tempo is being edited", async ({ page }) => {
 
 test("tags changed elsewhere show in the Tags box", async ({ page }) => {
   await expect(page.locator("#tag-list")).toContainText("No tag yet");
-  // `samplr tag` run from a terminal.
+  // `samplz tag` run from a terminal.
   await library(page, "tag", "/lib/Drums/Kick 1.wav", "punchy");
   await emit(page, "library-changed");
   await expect(page.locator("#tag-list li", { hasText: "punchy" }).locator(".count")).toHaveText("1");

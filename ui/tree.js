@@ -6,7 +6,7 @@
 
 const folderTree = document.getElementById("folder-tree");
 const foldersToggle = document.getElementById("toggle-folders");
-// The folders as Rust gives them (`samplr::folder_tree`), a folder before
+// The folders as Rust gives them (`samplz::folder_tree`), a folder before
 // those inside it.
 let folderNodes = [];
 // The folders unfolded, by path, remembered between launches.

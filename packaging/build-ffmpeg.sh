@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds the ffmpeg bundled with the app, as `samplr-ffmpeg`: a static
+# Builds the ffmpeg bundled with the app, as `samplz-ffmpeg`: a static
 # program, audio only, under the LGPL (no `--enable-gpl`, no nonfree part),
 # with LAME (LGPL) for MP3 and libvorbis (BSD) for OGG.
 #
 #   packaging/build-ffmpeg.sh
 #
 # On a Mac, one for Apple silicon and one for Intel, joined by `lipo` into
-# `src-tauri/binaries/samplr-ffmpeg-universal-apple-darwin`; on Linux, one for
-# the machine, `src-tauri/binaries/samplr-ffmpeg-<its target>`: the names
+# `src-tauri/binaries/samplz-ffmpeg-universal-apple-darwin`; on Linux, one for
+# the machine, `src-tauri/binaries/samplz-ffmpeg-<its target>`: the names
 # Tauri looks for (`externalBin` of `src-tauri/tauri.bundle.json`). The
 # licences go to `src-tauri/binaries/licenses/`, bundled with it.
 #
@@ -53,8 +53,8 @@ for source in "${SOURCES[@]}"; do
   fi
 done
 
-# The components ffmpeg needs for what samplr asks of it (src/convert.rs):
-# reading every format samplr lists, writing WAV, AIFF, FLAC, MP3 and OGG,
+# The components ffmpeg needs for what samplz asks of it (src/convert.rs):
+# reading every format samplz lists, writing WAV, AIFF, FLAC, MP3 and OGG,
 # mixing down to mono, cutting a region. Nothing else.
 COMPONENTS=(
   --disable-everything
@@ -120,14 +120,14 @@ if [ "$(uname)" = Darwin ]; then
   arm=$BUILT
   build x86_64 "-arch x86_64 -mmacosx-version-min=11.0"
   intel=$BUILT
-  lipo -create "$arm" "$intel" -output "$OUT/samplr-ffmpeg-universal-apple-darwin"
+  lipo -create "$arm" "$intel" -output "$OUT/samplz-ffmpeg-universal-apple-darwin"
   # Tauri copies the one of the target built: each of them is looked for too.
-  cp "$arm" "$OUT/samplr-ffmpeg-aarch64-apple-darwin"
-  cp "$intel" "$OUT/samplr-ffmpeg-x86_64-apple-darwin"
+  cp "$arm" "$OUT/samplz-ffmpeg-aarch64-apple-darwin"
+  cp "$intel" "$OUT/samplz-ffmpeg-x86_64-apple-darwin"
 else
   build "$(uname -m)" ""
   strip "$BUILT"
-  cp "$BUILT" "$OUT/samplr-ffmpeg-$(rustc -vV | sed -n 's/^host: //p')"
+  cp "$BUILT" "$OUT/samplz-ffmpeg-$(rustc -vV | sed -n 's/^host: //p')"
 fi
 
 # The licences, bundled with the program: the LGPL of ffmpeg and LAME, the
@@ -138,15 +138,15 @@ cp "$dir/$LAME/COPYING" "$OUT/licenses/lame-LGPL.txt"
 cp "$dir/$OGG/COPYING" "$OUT/licenses/libogg-BSD.txt"
 cp "$dir/$VORBIS/COPYING" "$OUT/licenses/libvorbis-BSD.txt"
 cat >"$OUT/licenses/README.txt" <<EOF
-samplr-ffmpeg is FFmpeg ($FFMPEG, https://ffmpeg.org), built as a separate
+samplz-ffmpeg is FFmpeg ($FFMPEG, https://ffmpeg.org), built as a separate
 program, audio only, under the GNU LGPL 2.1 or later, with LAME ($LAME,
 LGPL, https://lame.sourceforge.io) and libvorbis ($VORBIS) and libogg
-($OGG), BSD licensed (https://xiph.org). samplr runs it, it is not linked
-with samplr.
+($OGG), BSD licensed (https://xiph.org). samplz runs it, it is not linked
+with samplz.
 
 Their sources, unchanged:
 $(for source in "${SOURCES[@]}"; do echo "  ${source%% *}"; done)
-and the script that builds them, packaging/build-ffmpeg.sh, in samplr's
-repository: https://github.com/nd-/samplr
+and the script that builds them, packaging/build-ffmpeg.sh, in samplz's
+repository: https://github.com/nd-/samplz
 EOF
 ls -la "$OUT"

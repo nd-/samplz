@@ -1,4 +1,4 @@
-// samplr's graphical interface: a window showing the web page of ui/, which
+// samplz's graphical interface: a window showing the web page of ui/, which
 // calls the Rust functions marked `#[tauri::command]` below.
 
 // On Windows, a release build starts without opening a console window
@@ -17,8 +17,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rodio::Source;
-use samplr::waveform::Peak;
-use samplr::{SampleInfo, analysis, db};
+use samplz::waveform::Peak;
+use samplz::{SampleInfo, analysis, db};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -95,9 +95,9 @@ fn search(
     folder: Option<PathBuf>,
 ) -> Result<Vec<SampleInfo>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::search_in(
+    samplz::query::search_in(
         &db,
-        samplr::query::Filters {
+        samplz::query::Filters {
             text: &query,
             favorites_only: favorites,
             collection,
@@ -109,7 +109,7 @@ fn search(
 
 /// The counts of the left column's Type, Format and Tags for the list as
 /// `search` gives it, in the Library's `view` ("all", "favorites",
-/// "untagged", "duplicates"; see `samplr::query::facets`).
+/// "untagged", "duplicates"; see `samplz::query::facets`).
 #[tauri::command(async)]
 fn facets(
     query: String,
@@ -117,23 +117,23 @@ fn facets(
     collection: Option<i64>,
     folder: Option<PathBuf>,
     view: String,
-) -> Result<samplr::query::Facets, String> {
+) -> Result<samplz::query::Facets, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    let filters = samplr::query::Filters {
+    let filters = samplz::query::Filters {
         text: &query,
         favorites_only: favorites,
         collection,
         folder: folder.as_deref(),
     };
-    samplr::query::facets(&db, filters, &view).map_err(|e| e.to_string())
+    samplz::query::facets(&db, filters, &view).map_err(|e| e.to_string())
 }
 
 /// The left column's Folders: the scanned folders and those below them
-/// holding samples, with their counts (see `samplr::folder_tree`).
+/// holding samples, with their counts (see `samplz::folder_tree`).
 #[tauri::command(async)]
-fn folder_tree() -> Result<Vec<samplr::FolderNode>, String> {
+fn folder_tree() -> Result<Vec<samplz::FolderNode>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::folder_tree(&db).map_err(|e| e.to_string())
+    samplz::folder_tree(&db).map_err(|e| e.to_string())
 }
 
 /// The samples sounding most like all of `paths` (Similar: S, Shift+S adding
@@ -150,13 +150,13 @@ fn similar(
     favorites: bool,
     collection: Option<i64>,
     folder: Option<PathBuf>,
-    weights: Option<samplr::timbre::Weights>,
-) -> Result<samplr::query::Similar, String> {
+    weights: Option<samplz::timbre::Weights>,
+) -> Result<samplz::query::Similar, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::similar(
+    samplz::query::similar(
         &db,
         &paths,
-        samplr::query::Filters {
+        samplz::query::Filters {
             text: &query,
             favorites_only: favorites,
             collection,
@@ -169,7 +169,7 @@ fn similar(
 }
 
 /// The tempos a sample can be given by hand.
-const TEMPOS: std::ops::RangeInclusive<u32> = samplr::analysis::MANUAL_TEMPOS;
+const TEMPOS: std::ops::RangeInclusive<u32> = samplz::analysis::MANUAL_TEMPOS;
 
 /// The palette, in its order.
 #[tauri::command(async)]
@@ -354,7 +354,7 @@ fn detect_tempo(paths: Vec<PathBuf>, method: String) -> Result<Detected, String>
         failed: 0,
     };
     for (path, file_id) in paths.iter().zip(file_ids(&db, &paths)?) {
-        match samplr::detect_tempo(&db, file_id, path, &method) {
+        match samplz::detect_tempo(&db, file_id, path, &method) {
             Ok(Some(bpm)) => {
                 db::set_detected_tempo(&db, file_id, bpm, &method).map_err(|e| e.to_string())?;
                 result.detected += 1;
@@ -367,8 +367,8 @@ fn detect_tempo(paths: Vec<PathBuf>, method: String) -> Result<Detected, String>
 
 /// What each method of "Detect BPM" but the sound gives for a sample.
 #[tauri::command(async)]
-fn tempo_methods(path: PathBuf) -> Result<samplr::TempoMethods, String> {
-    samplr::tempo_methods(&path).map_err(|e| e.to_string())
+fn tempo_methods(path: PathBuf) -> Result<samplz::TempoMethods, String> {
+    samplz::tempo_methods(&path).map_err(|e| e.to_string())
 }
 
 /// Sets samples as loops (`true`) or one-shots by hand; `None` goes back to
@@ -396,7 +396,7 @@ fn sound_type_value(value: &str) -> Result<Option<&str>, String> {
     match value.trim() {
         "" => Ok(None),
         "-" => Ok(Some("")),
-        text if samplr::sound_type::parse(text).is_some() => Ok(Some(text)),
+        text if samplz::sound_type::parse(text).is_some() => Ok(Some(text)),
         text => Err(format!("“{text}” is not a type of sound")),
     }
 }
@@ -404,21 +404,21 @@ fn sound_type_value(value: &str) -> Result<Option<&str>, String> {
 /// What is stored for the sample at `path`: a type equal to the one worked
 /// out from its path is not kept as set by hand.
 fn type_kept<'a>(chosen: Option<&'a str>, path: &Path) -> Option<&'a str> {
-    let worked_out = samplr::sound_type::from_path(path).unwrap_or_default();
+    let worked_out = samplz::sound_type::from_path(path).unwrap_or_default();
     chosen.filter(|chosen| *chosen != worked_out)
 }
 
-/// What the left column counts (see `samplr::query::counts`).
+/// What the left column counts (see `samplz::query::counts`).
 #[tauri::command(async)]
-fn library_counts() -> Result<samplr::query::Counts, String> {
+fn library_counts() -> Result<samplz::query::Counts, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::query::counts(&db).map_err(|e| e.to_string())
+    samplz::query::counts(&db).map_err(|e| e.to_string())
 }
 
 /// The families and their subtypes, for the page's type picker.
 #[tauri::command]
-fn sound_types() -> &'static [samplr::sound_type::Family] {
-    samplr::sound_type::FAMILIES
+fn sound_types() -> &'static [samplz::sound_type::Family] {
+    samplz::sound_type::FAMILIES
 }
 
 /// Sets the samples' key by hand, in any spelling ("Bbm", "a#min"). `value`:
@@ -456,7 +456,7 @@ fn rename_sample(path: PathBuf, name: String) -> Result<PathBuf, String> {
     }
     let db = db::open().map_err(|e| e.to_string())?;
     file_id(&db, &path)?;
-    samplr::move_sample(&db, &path, &new).map_err(|e| e.to_string())?;
+    samplz::move_sample(&db, &path, &new).map_err(|e| e.to_string())?;
     Ok(new)
 }
 
@@ -490,7 +490,7 @@ fn move_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<Vec<PathBuf>, St
         let name = path.file_name().ok_or("no file name")?;
         let new = folder.join(name);
         if new != *path {
-            samplr::move_sample(&db, path, &new)
+            samplz::move_sample(&db, path, &new)
                 .map_err(|e| format!("{e} ({} sample(s) moved before)", moved.len()))?;
         }
         moved.push(new);
@@ -499,15 +499,15 @@ fn move_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<Vec<PathBuf>, St
 }
 
 /// Copies samples' files into `folder` (a collection, a tag or the selection
-/// exported): see `samplr::export_samples`. Only samples of the library, as
+/// exported): see `samplz::export_samples`. Only samples of the library, as
 /// the other commands on files: a path that is not one counts as not copied.
 #[tauri::command(async)]
-fn export_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<samplr::Exported, String> {
+fn export_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<samplz::Exported, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let (known, unknown): (Vec<PathBuf>, Vec<PathBuf>) = paths
         .into_iter()
         .partition(|path| file_id(&db, path).is_ok());
-    let mut exported = samplr::export_samples(&known, &folder).map_err(|e| e.to_string())?;
+    let mut exported = samplz::export_samples(&known, &folder).map_err(|e| e.to_string())?;
     exported.failed += unknown.len();
     if let Some(path) = unknown.first() {
         exported
@@ -525,7 +525,7 @@ fn check_destination(folder: &Path, scanned: &[PathBuf]) -> Result<(), String> {
             folder.display()
         ));
     }
-    if samplr::is_hidden_below(folder, scanned) {
+    if samplz::is_hidden_below(folder, scanned) {
         return Err(format!(
             "{} is a hidden folder, whose files are not part of the library",
             folder.display()
@@ -542,7 +542,7 @@ fn trash_samples(paths: Vec<PathBuf>) -> Result<u32, String> {
     let mut trashed = 0;
     for path in &paths {
         file_id(&db, path)?;
-        samplr::trash_sample(&db, path).map_err(|e| {
+        samplz::trash_sample(&db, path).map_err(|e| {
             format!(
                 "{}: {e} ({trashed} sample(s) trashed before)",
                 path.display()
@@ -557,7 +557,7 @@ fn trash_samples(paths: Vec<PathBuf>) -> Result<u32, String> {
 /// write, none without it.
 #[tauri::command(async)]
 fn convert_formats() -> Vec<&'static str> {
-    samplr::convert::formats()
+    samplz::convert::formats()
 }
 
 /// Converts samples after `options` (format, depth or bit rate, mono), each
@@ -566,12 +566,12 @@ fn convert_formats() -> Vec<&'static str> {
 #[tauri::command(async)]
 fn convert_samples(
     paths: Vec<PathBuf>,
-    options: samplr::convert::Options,
+    options: samplz::convert::Options,
 ) -> Result<Vec<PathBuf>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let mut converted = Vec::new();
     for path in &paths {
-        let copy = samplr::convert_sample(&db, path, &options).map_err(|e| {
+        let copy = samplz::convert_sample(&db, path, &options).map_err(|e| {
             format!(
                 "{}: {e} ({} sample(s) converted before)",
                 path.display(),
@@ -595,7 +595,7 @@ fn library_problems(library: State<Library>) -> Vec<String> {
 /// one of them, never give an address, so that it cannot open anything else.
 const WEB_PAGES: [(&str, &str); 2] = [
     ("support", "https://ko-fi.com/nicod_"),
-    ("source", "https://github.com/nd-/samplr"),
+    ("source", "https://github.com/nd-/samplz"),
 ];
 
 /// Opens one of `WEB_PAGES` in the system's browser: `open` on Mac,
@@ -707,7 +707,7 @@ fn file_uri(path: &Path) -> String {
 }
 
 /// What the Info panel shows of a file besides what the list knows: its
-/// size, its modification date and its own metadata (`samplr::info`).
+/// size, its modification date and its own metadata (`samplz::info`).
 #[derive(Serialize)]
 struct FileInfo {
     size: u64,
@@ -727,7 +727,7 @@ fn file_info(path: PathBuf) -> Result<FileInfo, String> {
     Ok(FileInfo {
         size: metadata.len(),
         modified,
-        tags: samplr::info::file_tags(&path),
+        tags: samplz::info::file_tags(&path),
     })
 }
 
@@ -741,18 +741,18 @@ struct Position {
 
 /// The scanned folders, in alphabetical order.
 #[tauri::command(async)]
-fn folders() -> Result<Vec<samplr::Folder>, String> {
+fn folders() -> Result<Vec<samplz::Folder>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    samplr::folders(&db).map_err(|e| e.to_string())
+    samplz::folders(&db).map_err(|e| e.to_string())
 }
 
-/// Removes a folder from the library, like `samplr remove-folder`: no longer
+/// Removes a folder from the library, like `samplz remove-folder`: no longer
 /// followed, its samples hidden but kept with their tags. Returns the number
 /// of samples hidden.
 #[tauri::command(async)]
 fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, String> {
     let mut db = db::open().map_err(|e| e.to_string())?;
-    let hidden = samplr::remove_folder(&mut db, &folder).map_err(|e| e.to_string())?;
+    let hidden = samplz::remove_folder(&mut db, &folder).map_err(|e| e.to_string())?;
     if let Err(error) = library.update_watched() {
         eprintln!("Watched folders not updated: {error}");
     }
@@ -795,12 +795,12 @@ struct Added {
 
 /// The folders where sample apps and DAWs keep their sounds, found on this
 /// computer and not followed yet, to offer adding them (see
-/// `samplr::sample_folders`).
+/// `samplz::sample_folders`).
 #[tauri::command(async)]
-fn sample_folders() -> Result<Vec<samplr::SampleFolder>, String> {
+fn sample_folders() -> Result<Vec<samplz::SampleFolder>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let scanned = db::folders(&db).map_err(|e| e.to_string())?;
-    Ok(samplr::sample_folders()
+    Ok(samplz::sample_folders()
         .into_iter()
         .filter(|found| !scanned.iter().any(|folder| found.path.starts_with(folder)))
         .collect())
@@ -814,7 +814,7 @@ fn folders_among(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     paths.into_iter().filter(|path| path.is_dir()).collect()
 }
 
-/// Adds a folder of samples, like `samplr scan`, and follows it from then
+/// Adds a folder of samples, like `samplz scan`, and follows it from then
 /// on. A big folder takes a while: `(async)` keeps the window responsive
 /// meanwhile, and the page receives `scan-progress` events with the number of
 /// audio files gone through so far.
@@ -843,7 +843,7 @@ fn add_folder(folder: PathBuf, library: State<Library>, app: AppHandle) -> Resul
             let _ = app.emit("scan-progress", ScanProgress { done, total });
         }
     };
-    let scan = samplr::scan(&mut db, &canonical, &mut progress).map_err(|e| e.to_string())?;
+    let scan = samplz::scan(&mut db, &canonical, &mut progress).map_err(|e| e.to_string())?;
     library.update_waveforms();
     Ok(Added {
         samples: scan.samples.len(),
@@ -858,7 +858,7 @@ fn add_folder(folder: PathBuf, library: State<Library>, app: AppHandle) -> Resul
 fn waveform(path: PathBuf) -> Result<Vec<Peak>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let file_id = file_id(&db, &path)?;
-    samplr::peaks(&db, file_id, &path).map_err(|e| e.to_string())
+    samplz::peaks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
 /// The small waveforms of the list's rows: for each path, in order, its
@@ -876,29 +876,29 @@ fn mini_waveforms(paths: Vec<PathBuf>, bars: usize) -> Result<Vec<Vec<f32>>, Str
                 .ok()
                 .flatten()
                 .and_then(|id| db::cached_peaks(&db, id).ok().flatten())
-                .map(|peaks| samplr::waveform::bars(&peaks, bars))
+                .map(|peaks| samplz::waveform::bars(&peaks, bars))
                 .unwrap_or_default()
         })
         .collect())
 }
 
 /// Where the attacks of a sample of the database are, in seconds from its
-/// start (see `samplr::attacks`): they cut its waveform into regions.
+/// start (see `samplz::attacks`): they cut its waveform into regions.
 #[tauri::command(async)]
 fn attacks(path: PathBuf) -> Result<Vec<f32>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let file_id = file_id(&db, &path)?;
-    samplr::attacks(&db, file_id, &path).map_err(|e| e.to_string())
+    samplz::attacks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
 /// The part of a sample of the database from `start` to `end` seconds, cut
 /// into a file of its own, whose path is returned: the regions of the
-/// waveform dragged out of the app (see `samplr::region_file`).
+/// waveform dragged out of the app (see `samplz::region_file`).
 #[tauri::command(async)]
 fn region_file(path: PathBuf, start: f64, end: f64) -> Result<PathBuf, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     file_id(&db, &path)?;
-    samplr::region_file(&path, start, end).map_err(|e| e.to_string())
+    samplz::region_file(&path, start, end).map_err(|e| e.to_string())
 }
 
 /// Adds tags to samples and returns, for each sample in the same order, all
@@ -980,7 +980,7 @@ fn play(
     // The file is opened here rather than in the audio thread, so that an
     // unreadable file is reported to the page.
     let error = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    let decoder = samplr::decoder(&path).map_err(|e| error(&e))?;
+    let decoder = samplz::decoder(&path).map_err(|e| error(&e))?;
     let shape = Playback::new(speed, tempo, semitones);
     send(
         &audio,
@@ -1040,7 +1040,7 @@ fn send(audio: &Audio, request: AudioRequest) -> Result<(), String> {
 }
 
 /// Runs for the whole session: keeps the audio output open and plays what it
-/// is asked to. Opening the output once avoids the problems met with `samplr
+/// is asked to. Opening the output once avoids the problems met with `samplz
 /// play`, which opens and closes it every time: an output suspended by the
 /// system swallows the start of the sound, and closing it too early cuts
 /// a short sample.
@@ -1186,7 +1186,7 @@ fn main() {
         // `receiver`.
         .setup(move |app| {
             let handle = app.handle().clone();
-            samplr::clear_region_files();
+            samplz::clear_region_files();
             thread::spawn(move || audio_thread(receiver, handle));
             library::start(app.handle().clone());
             Ok(())
@@ -1263,7 +1263,7 @@ mod tests {
 
     #[test]
     fn only_the_folders_dropped_are_kept() {
-        let dir = std::env::temp_dir().join(format!("samplr-drop-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("samplz-drop-{}", std::process::id()));
         let (folder, file) = (dir.join("Drums"), dir.join("kick.wav"));
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(&file, b"").unwrap();

@@ -8,7 +8,7 @@ const chips = (page) => page.locator("#tagbar .tag");
 const tagBox = (page) => page.locator("#tag-list li");
 const tagItem = (page, tag) => tagBox(page).filter({ hasText: tag });
 
-// Tags given from elsewhere (`samplr tag`), the page told the library
+// Tags given from elsewhere (`samplz tag`), the page told the library
 // changed. Kicks 1 to 4: 1 and 2 dry, 1 punchy too, 3 and 4 hard.
 test.beforeEach(async ({ page }) => {
   await page.evaluate(() => {

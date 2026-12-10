@@ -1,14 +1,19 @@
 # Changelog
 
-All notable changes to samplr are written here, after [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Version numbers follow [Semantic Versioning](https://semver.org).
+All notable changes to samplz are written here, after [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Version numbers follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+### Changed
+
+- samplr is now called samplz: the app, its command (`samplz`), its packages, its data folder and its source code (github.com/nd-/samplz). The library of samplr (tags, collections, favorites) is taken over at the first launch. The settings of the interface (theme, columns, volume) and the window's size start again from their defaults. The old samplr app or package is to be uninstalled.
+- The Mac package is signed with an Apple Developer ID and notarised by Apple: macOS opens it at once, without going through "Open Anyway" in System Settings.
 
 ## [1.1.0] - 2026-12-05
 
 ### Added
 
-- A Format section in the left column: the formats the library holds (WAV, MP3, AIFF, REX…), each with its count; a click shows one only. Searched with `ext:wav`, in the app and with `samplr search`.
+- A Format section in the left column: the formats the library holds (WAV, MP3, AIFF, REX…), each with its count; a click shows one only. Searched with `ext:wav`, in the app and with `samplz search`.
 - Every count of the left column follows the list: a type, a format, a tag, a view, a collection or a folder chosen, and each view, collection, folder, type, format and tag counts the samples listed that are in it. The type picker opened from the Type section counts each family and subtype the same way. What would give nothing is greyed, without a count.
 
 ### Changed
@@ -28,7 +33,7 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Library
 
 - Scan a sample folder and its subfolders (WAV, AIFF, FLAC, MP3, OGG, M4A, CAF holding PCM audio, and ReCycle's `.rex` and `.rx2`) into a SQLite database, in the system's data folder; a new scan updates without duplicates and keeps tags.
-- Follow the scanned folders live: added, renamed, moved and deleted files follow, renames keep the tags; the changes made while samplr was closed are caught up with at startup.
+- Follow the scanned folders live: added, renamed, moved and deleted files follow, renames keep the tags; the changes made while samplz was closed are caught up with at startup.
 - An unplugged disk loses nothing: its samples and their tags stay until it comes back.
 - Hidden files and folders below a scanned folder (a disk's trash, `._*` files left by macOS) are never samples.
 - Folders, in the left column: the scanned folders as a tree, each folder with its count; a folder opened lists its samples and those of the folders below, the search box, the filters and Similar working within it; used with the keys as a tree is.
@@ -60,12 +65,12 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 #### Searching
 
 - One search box: words found in the path or the tags, `#tag`, and the filters `bpm:120`, `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick`, `dup:yes`; accents and case ignored.
-- The same syntax for `samplr search` on the command line.
+- The same syntax for `samplz search` on the command line.
 
 #### Interface
 
 - A window built with Tauri: the sample list, the collections and tags on the left, an Info panel on the right with the file's own metadata, a playback bar at the bottom.
-- Preview played by samplr itself: the arrow keys browse and play, Space or the play button plays and pauses, Esc stops and selects nothing, L switches the loop without starting the sound again, the waveform cut into regions at the sound's attacks: a click plays one alone, once, a drag along the waveform several, looping with Loop, ← and → the one before or after, Enter, Space or the play button the same again, Esc forgetting them; several chosen, a click on one of them keeps them and a click on another region chooses none and stops the sound; with Autoplay off, the pointer chooses regions without playing them; once chosen they are what plays, by Space, the play button or a click on the sample's row, anything else playing being stopped; dragged out by the top or the bottom of the waveform, the regions chosen go to the DAW or the file manager as a file of their own; dragged along it, other regions are chosen.
+- Preview played by samplz itself: the arrow keys browse and play, Space or the play button plays and pauses, Esc stops and selects nothing, L switches the loop without starting the sound again, the waveform cut into regions at the sound's attacks: a click plays one alone, once, a drag along the waveform several, looping with Loop, ← and → the one before or after, Enter, Space or the play button the same again, Esc forgetting them; several chosen, a click on one of them keeps them and a click on another region chooses none and stops the sound; with Autoplay off, the pointer chooses regions without playing them; once chosen they are what plays, by Space, the play button or a click on the sample's row, anything else playing being stopped; dragged out by the top or the bottom of the waveform, the regions chosen go to the DAW or the file manager as a file of their own; dragged along it, other regions are chosen.
 - The time written above the waveform, and the playback bar made higher or lower by dragging its top edge, the waveform with it.
 - The wheel over the waveform zooms on the time under the pointer; sideways or with Shift it moves along the sound; a double-click on the ruler shows the whole sample again.
 - Pitch in semitones and cents, a target tempo and the volume, each set with a knob, changed one without the other (Signalsmith Stretch) or together as a tape.
@@ -90,13 +95,13 @@ All notable changes to samplr are written here, after [Keep a Changelog](https:/
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 - Converting: a format the ffmpeg installed cannot write (OGG Vorbis with Homebrew's, built without libvorbis) is greyed in the Convert window, the encoder it lacks said, instead of failing once asked.
 - On a Mac, the scroll bars always shown, in the theme's colours, whatever the system's "Show scroll bars" setting: the list scrolling sideways could not be seen.
-- samplr is free: a Support button at the right end of the header, and an About tab in Settings (the version, the licence, the source code), open its Ko-fi page in your browser.
+- samplz is free: a Support button at the right end of the header, and an About tab in Settings (the version, the licence, the source code), open its Ko-fi page in your browser.
 
 #### Command line
 
-- `samplr scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
-- `samplr similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
+- `samplz scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
+- `samplz similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplr/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/nd-/samplr/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/nd-/samplr/releases/tag/v1.0.0
+[Unreleased]: https://github.com/nd-/samplz/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nd-/samplz/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/nd-/samplz/releases/tag/v1.0.0

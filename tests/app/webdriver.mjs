@@ -10,8 +10,8 @@ import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 const target = process.env.CARGO_TARGET_DIR ?? join(root, "target");
-export const appBinary = join(target, "debug", "samplr-app");
-const cliBinary = join(target, "debug", "samplr");
+export const appBinary = join(target, "debug", "samplz-app");
+const cliBinary = join(target, "debug", "samplz");
 const port = 4444;
 const base = `http://127.0.0.1:${port}`;
 
@@ -44,7 +44,7 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 /// sample, Documents itself being a folder of the test (`user-dirs.dirs` in
 /// the test's `XDG_CONFIG_HOME`): what a sample app would have left there.
 export async function startApp({ documents = [] } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "samplr-app-"));
+  const dir = mkdtempSync(join(tmpdir(), "samplz-app-"));
   const samples = join(dir, "samples");
   mkdirSync(samples);
   writeWav(join(samples, "Kick 01.wav"), 0.5);
@@ -52,7 +52,7 @@ export async function startApp({ documents = [] } = {}) {
   writeWav(join(samples, "Bass Loop 120BPM Am.wav"), 2);
   const env = {
     ...process.env,
-    SAMPLR_DB: join(dir, "samplr.db"),
+    SAMPLZ_DB: join(dir, "samplz.db"),
     XDG_CONFIG_HOME: join(dir, "config"),
     XDG_DATA_HOME: join(dir, "data"),
     // The region files cut for a drag.
@@ -77,7 +77,7 @@ export async function startApp({ documents = [] } = {}) {
     dir,
     samples,
     env,
-    /// The `samplr` command line on the same database, as JSON.
+    /// The `samplz` command line on the same database, as JSON.
     cli: (...args) => JSON.parse(execFileSync(cliBinary, ["--json", ...args], { env }).toString()),
     async call(method, path, body) {
       const response = await fetch(base + path, {

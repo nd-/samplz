@@ -1,4 +1,4 @@
-// samplr's shared code: what the command line and the graphical interface
+// samplz's shared code: what the command line and the graphical interface
 // both need (database, waveforms, reading audio files).
 
 pub mod acid;
@@ -136,14 +136,14 @@ pub fn trash_sample(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> 
 }
 
 /// The folder of the regions dragged out of the app, each a file cut from
-/// its sample: in the user's own cache folder (`~/.cache/samplr/regions` on
+/// its sample: in the user's own cache folder (`~/.cache/samplz/regions` on
 /// Linux, `~/Library/Caches` on Mac), emptied at each launch
 /// (`clear_region_files`). Not the system's temporary folder, which every
 /// account of the computer shares: under a name known in advance there,
 /// another account could plant a link for ffmpeg to write through.
 fn region_folder() -> Result<PathBuf, Box<dyn Error>> {
     let cache = dirs::cache_dir().ok_or("no cache folder on this system")?;
-    Ok(cache.join("samplr").join("regions"))
+    Ok(cache.join("samplz").join("regions"))
 }
 
 /// Forgets the region files of the last session. The app receiving a drag
@@ -342,7 +342,7 @@ pub struct Scan {
     pub unreadable: usize,
 }
 
-/// Saves the folder (followed by `samplr watch`) and the samples it contains
+/// Saves the folder (followed by `samplz watch`) and the samples it contains
 /// to the database. `progress` is called after each audio file with the
 /// number gone through so far and the total, counted first.
 pub fn scan(
@@ -354,7 +354,7 @@ pub fn scan(
         return Err(format!("\"{}\" is not a folder", folder.display()).into());
     }
     // Absolute path: the database must find the files again whatever folder
-    // samplr is run from.
+    // samplz is run from.
     let folder = dunce::canonicalize(folder)?;
 
     let total = count_audio_files(&folder);
@@ -367,7 +367,7 @@ pub fn scan(
     })
 }
 
-/// A scanned folder, as `samplr folders` and the interface describe it.
+/// A scanned folder, as `samplz folders` and the interface describe it.
 #[derive(Serialize)]
 pub struct Folder {
     pub path: PathBuf,
@@ -1884,7 +1884,7 @@ mod reading_tests {
 
     #[test]
     fn a_missing_file_is_refused() {
-        let path = Path::new("/nonexistent/samplr/kick.wav");
+        let path = Path::new("/nonexistent/samplz/kick.wav");
         assert!(read_info(path).is_err());
         assert!(waveform::compute(path).is_err());
         assert_eq!(acid::read(path), None);

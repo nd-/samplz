@@ -1,4 +1,4 @@
-// samplr: scan sample folders, tag the samples, find them again and listen to them.
+// samplz: scan sample folders, tag the samples, find them again and listen to them.
 //
 // Examples:
 //   cargo run -- scan ~/Samples              → adds the folder's samples to the database
@@ -18,14 +18,14 @@ use clap::{Parser, Subcommand};
 use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::json;
-// The shared code lives in the `samplr` library (src/lib.rs), which the
+// The shared code lives in the `samplz` library (src/lib.rs), which the
 // graphical interface will use too.
-use samplr::db;
-use samplr::{SampleInfo, WaveformUpdate, is_audio, is_mac_metadata, read_info, waveform};
+use samplz::db;
+use samplz::{SampleInfo, WaveformUpdate, is_audio, is_mac_metadata, read_info, waveform};
 
 // clap reads this description to parse the command line: each variant of
-// `Command` becomes a subcommand (`Scan` → `samplr scan`), its fields become
-// the arguments, and the `///` comments become the help shown by `samplr help`.
+// `Command` becomes a subcommand (`Scan` → `samplz scan`), its fields become
+// the arguments, and the `///` comments become the help shown by `samplz help`.
 
 /// Audio sample manager: scan, tag, search, listen.
 #[derive(Parser)]
@@ -134,8 +134,8 @@ fn main() {
 
     // If a function returned an error, print it cleanly.
     if let Err(error) = result {
-        // `samplr list | head`: `head` closes the pipe as soon as it has its
-        // lines, and the next write fails ("broken pipe"). Not samplr's
+        // `samplz list | head`: `head` closes the pipe as soon as it has its
+        // lines, and the next write fails ("broken pipe"). Not samplz's
         // fault: stop silently, like `ls` or `grep`. `downcast_ref` checks
         // whether the error, of unknown type here, is an I/O error.
         if let Some(io_error) = error.downcast_ref::<io::Error>()
@@ -152,11 +152,11 @@ fn main() {
 /// them as a table.
 fn scan(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     let mut db = db::open()?;
-    let samplr::Scan {
+    let samplz::Scan {
         folder,
         samples,
         unreadable,
-    } = samplr::scan(&mut db, folder, &mut |_, _| {})?;
+    } = samplz::scan(&mut db, folder, &mut |_, _| {})?;
     if json {
         return print_json(&json!({
             "folder": folder,
@@ -165,7 +165,7 @@ fn scan(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
         }));
     }
 
-    // The output is only a report: if it is closed (`samplr scan … | head`),
+    // The output is only a report: if it is closed (`samplz scan … | head`),
     // write failures are ignored (`let _ =`).
     let mut out = io::stdout().lock();
     let _ = print_header(&mut out);
@@ -182,16 +182,16 @@ fn scan(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Catches up with the changes made while samplr was not running, then
+/// Catches up with the changes made while samplz was not running, then
 /// follows the scanned folders live until Ctrl+C.
 fn watch(json: bool) -> Result<(), Box<dyn Error>> {
     let mut db = db::open()?;
-    let roots = samplr::watch::roots(&db::folders(&db)?);
+    let roots = samplz::watch::roots(&db::folders(&db)?);
     if roots.is_empty() {
-        return Err("no folder to watch: run \"samplr scan <folder>\" first".into());
+        return Err("no folder to watch: run \"samplz scan <folder>\" first".into());
     }
 
-    let (mut watcher, receiver) = samplr::watch::new_watcher()?;
+    let (mut watcher, receiver) = samplz::watch::new_watcher()?;
     // As JSON, one object per line, so that a script reads them as they come.
     let mut print = |message: String| {
         if json {
@@ -212,16 +212,16 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
         // Watching starts before catching up: a file added meanwhile cannot
         // slip between the two. As in the app, one folder failing leaves the
         // others followed.
-        if let Err(error) = watcher.watch(root, samplr::watch::RecursiveMode::Recursive) {
+        if let Err(error) = watcher.watch(root, samplz::watch::RecursiveMode::Recursive) {
             eprintln!(
                 "{}: changes in this folder are not followed ({error})",
                 root.display()
             );
             continue;
         }
-        if let Err(error) = samplr::watch::catch_up(&mut db, root, &mut print) {
+        if let Err(error) = samplz::watch::catch_up(&mut db, root, &mut print) {
             eprintln!(
-                "{}: changes made while samplr was not running are not caught up with ({error})",
+                "{}: changes made while samplz was not running are not caught up with ({error})",
                 root.display()
             );
         }
@@ -243,7 +243,7 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
                 let folders = db::folders(&db).unwrap_or_default();
                 for event in &events {
                     if let Err(error) =
-                        samplr::watch::handle_event(&db, &folders, event, &mut print)
+                        samplz::watch::handle_event(&db, &folders, event, &mut print)
                     {
                         eprintln!("Error: {error}");
                     }
@@ -260,7 +260,7 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
 }
 
 fn list_folders(json: bool) -> Result<(), Box<dyn Error>> {
-    let folders = samplr::folders(&db::open()?)?;
+    let folders = samplz::folders(&db::open()?)?;
     if json {
         return print_json(&folders);
     }
@@ -281,7 +281,7 @@ fn list_folders(json: bool) -> Result<(), Box<dyn Error>> {
 
 fn remove_folder(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     let mut db = db::open()?;
-    let hidden = samplr::remove_folder(&mut db, folder)?;
+    let hidden = samplz::remove_folder(&mut db, folder)?;
     if json {
         return print_json(&json!({ "folder": folder, "hidden": hidden }));
     }
@@ -290,10 +290,10 @@ fn remove_folder(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
 }
 
 /// Shows the samples matching `words`, read as the interface's search box
-/// reads them (see `samplr::query`); with no word, every sample.
+/// reads them (see `samplz::query`); with no word, every sample.
 fn search(words: &[String], favorites_only: bool, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
-    let samples = samplr::query::search(&db, &words.join(" "), favorites_only, None)?;
+    let samples = samplz::query::search(&db, &words.join(" "), favorites_only, None)?;
     if json {
         return print_json(&samples);
     }
@@ -311,12 +311,12 @@ fn search(words: &[String], favorites_only: bool, json: bool) -> Result<(), Box<
 fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let file = dunce::canonicalize(file)?;
-    let found = samplr::query::similar(
+    let found = samplz::query::similar(
         &db,
         std::slice::from_ref(&file),
-        samplr::query::Filters::default(),
+        samplz::query::Filters::default(),
         count,
-        samplr::timbre::Weights::default(),
+        samplz::timbre::Weights::default(),
     )?;
     // The reference itself comes first.
     let nearest: Vec<(f32, SampleInfo)> = found
@@ -409,7 +409,7 @@ fn ensure_saved(db: &Connection, file: &Path) -> Result<(PathBuf, i64), Box<dyn 
 fn wave(file: &Path, width: usize, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let (file, file_id) = ensure_saved(&db, file)?;
-    let peaks = samplr::peaks(&db, file_id, &file)?;
+    let peaks = samplz::peaks(&db, file_id, &file)?;
     if json {
         // The cached peaks, lowest and highest value (-1 to 1) of each slice
         // of the file; `--width` only concerns the drawing.
@@ -431,7 +431,7 @@ fn compute_waveforms(json: bool) -> Result<(), Box<dyn Error>> {
     // writing, and each waveform saved right away is kept even if the
     // command is stopped halfway with Ctrl+C.
     for (file_id, path) in db::all_files(&db)? {
-        match samplr::update_waveform(&db, file_id, &path)? {
+        match samplz::update_waveform(&db, file_id, &path)? {
             WaveformUpdate::Computed => {
                 computed += 1;
                 if !json {
@@ -500,7 +500,7 @@ fn list_tags(json: bool) -> Result<(), Box<dyn Error>> {
 }
 
 /// Prints a value as JSON on its own line. Written through `writeln!` like
-/// the tables, so that a closed pipe (`samplr list --json | head`) is an
+/// the tables, so that a closed pipe (`samplz list --json | head`) is an
 /// I/O error, which `main` ignores.
 fn print_json(value: &impl Serialize) -> Result<(), Box<dyn Error>> {
     let text = serde_json::to_string_pretty(value)?;
@@ -561,7 +561,7 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     // `.m4r` ringtones). This is checked on a throwaway decoder: reading the
     // first sample on the one that plays would consume it, and would swap
     // the left and right channels of a stereo file.
-    let mut probe = samplr::decoder(path)?;
+    let mut probe = samplz::decoder(path)?;
     if probe.next().is_none() {
         return Err("no sound decoded (format recognised, but content unreadable)".into());
     }
@@ -571,7 +571,7 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     sink.log_on_drop(false); // avoids a stray message on close
 
     let player = rodio::Player::connect_new(sink.mixer());
-    player.append(samplr::decoder(path)?);
+    player.append(samplz::decoder(path)?);
 
     if !json {
         println!("▶ Playing {}", path.display());

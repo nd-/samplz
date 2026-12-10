@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn tags_of_a_wav_written_by_ffmpeg() {
-        // ffmpeg writes them in a LIST/INFO chunk, read by samplr itself.
+        // ffmpeg writes them in a LIST/INFO chunk, read by samplz itself.
         let Some(tags) = tags_of("a.wav", &["-c:a", "pcm_s16le"]) else {
             return;
         };

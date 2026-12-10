@@ -1,6 +1,6 @@
 // Converting a sample to another format, next to the original, which is
 // kept. The encoding is done by ffmpeg, run as a separate program: every
-// format, and no sound held in samplr's memory, however long the file.
+// format, and no sound held in samplz's memory, however long the file.
 
 use std::error::Error;
 use std::fs;
@@ -26,11 +26,11 @@ pub struct Options {
     pub mono: bool,
 }
 
-/// The ffmpeg program: `SAMPLR_FFMPEG` if set, otherwise the one bundled
+/// The ffmpeg program: `SAMPLZ_FFMPEG` if set, otherwise the one bundled
 /// with the app, then the first `ffmpeg` found in the `PATH`, then in the
 /// usual install folders. `None` when there is none.
 pub fn ffmpeg() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("SAMPLR_FFMPEG") {
+    if let Some(path) = std::env::var_os("SAMPLZ_FFMPEG") {
         return Some(PathBuf::from(path));
     }
     if let Some(bundled) = bundled_ffmpeg() {
@@ -51,13 +51,13 @@ pub fn ffmpeg() -> Option<PathBuf> {
 /// The ffmpeg bundled with the app (`packaging/build-ffmpeg.sh`), which Tauri
 /// puts next to the app's own program: `Contents/MacOS` on a Mac, `/usr/bin`
 /// for a `.deb` or an `.rpm`, the AppImage's `usr/bin`. Named
-/// `samplr-ffmpeg`, so that a package never clashes with the system's
+/// `samplz-ffmpeg`, so that a package never clashes with the system's
 /// `ffmpeg`.
 fn bundled_ffmpeg() -> Option<PathBuf> {
     let name = if cfg!(windows) {
-        "samplr-ffmpeg.exe"
+        "samplz-ffmpeg.exe"
     } else {
-        "samplr-ffmpeg"
+        "samplz-ffmpeg"
     };
     let program = std::env::current_exe().ok()?;
     let path = program.parent()?.join(name);
@@ -197,7 +197,7 @@ pub fn cut(
 }
 
 /// Gives ffmpeg its input: the file itself, or for a ReCycle loop its sound
-/// as samplr reads it (see `rex`), returned to be written to ffmpeg's
+/// as samplz reads it (see `rex`), returned to be written to ffmpeg's
 /// standard input: ffmpeg would keep the silence between a ".rex"'s slices,
 /// and does not read a ".rx2".
 fn input(command: &mut Command, source: &Path) -> Result<Option<Vec<u8>>, Box<dyn Error>> {
@@ -300,7 +300,7 @@ fn codec(
             let quality = options.ogg_quality.to_string();
             (args(&["-c:a", "libvorbis", "-q:a", &quality]), "ogg")
         }
-        other => return Err(format!("“{other}” is not a format samplr converts to").into()),
+        other => return Err(format!("“{other}” is not a format samplz converts to").into()),
     })
 }
 

@@ -1,15 +1,15 @@
-# samplr - sample manager
+# samplz - sample manager
 
-What samplr does, feature by feature, written for users. This is the source for the website and
+What samplz does, feature by feature, written for users. This is the source for the website and
 the user documentation: each section can become a page or a block. The app is still a work in
 progress, so a feature that is not finished or not tried everywhere says so.
 
-samplr is a desktop sample manager for Linux and macOS. It finds a sound again, plays it at
+samplz is a desktop sample manager for Linux and macOS. It finds a sound again, plays it at
 once and drags it into your DAW, without ever moving your files unless you ask.
 
 ## At a glance
 
-- **Your folders, as they are.** samplr indexes your sample folders and follows them live.
+- **Your folders, as they are.** samplz indexes your sample folders and follows them live.
   Files stay where they are, so your DAW projects keep finding them.
 - **Worked out from your samples.** Tempo, key, loop or one-shot, the kind of sound, the length
   in bars and the loudness are read from names, file headers and the sound itself.
@@ -19,16 +19,16 @@ once and drags it into your DAW, without ever moving your files unless you ask.
   separately, so you hear a loop in your track's key and tempo.
 - **One sound leads to another.** Similar lists the samples that sound most like the one you
   are listening to.
-- **Sorted your way.** Tags, favorites, collections and colours, kept in samplr's database and
+- **Sorted your way.** Tags, favorites, collections and colours, kept in samplz's database and
   never written into your audio files.
 - **Made for your DAW.** Drag samples or parts of them into it, and rename, move, convert,
-  export or trash files from samplr.
-- **A command line too.** Scanning, searching, tagging and Similar are also `samplr` commands,
+  export or trash files from samplz.
+- **A command line too.** Scanning, searching, tagging and Similar are also `samplz` commands,
   with JSON output for scripts.
 
 ## The window, part by part
 
-![The samplr window, each part numbered from 1 to 17](images/interface.png)
+![The samplz window, each part numbered from 1 to 17](images/interface.png)
 
 1. **Search box:** words, `#tags` and filters such as `bpm:120`. See *Searching*.
 2. **Library:** All samples, Favorites, Untagged and Duplicates, each with its count.
@@ -51,7 +51,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 14. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
     **Tempo** (BPM). See *Pitch and tempo*.
 15. **Volume** knob.
-16. **Folders…**, **Settings…** and **Support**, which opens samplr's Ko-fi page in your
+16. **Folders…**, **Settings…** and **Support**, which opens samplz's Ko-fi page in your
     browser.
 17. **Status line:** how many samples are listed, the sound playing, and the progress of the
     background measurements.
@@ -78,7 +78,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - A progress bar shows how far the scan has gone. Meanwhile the list is dimmed under a spinning
   wheel, with the folder's name and how many files are done; it stays usable. Files added or
   renamed during a long scan are not missed.
-- **Sample folders of other apps.** At first launch, samplr offers the folders where these apps
+- **Sample folders of other apps.** At first launch, samplz offers the folders where these apps
   keep their sounds, when it finds them on your computer, each with a box to tick:
     - Splice;
     - Ableton Live (its User Library, packs and browser folders, wherever they were moved);
@@ -92,15 +92,15 @@ once and drags it into your DAW, without ever moving your files unless you ask.
   offers them all again later. These locations come from each vendor's documentation and have
   not all been checked on a real installation yet.
 - **Not covered:** Splice keeps the tempo, key and tags of its samples inside its own app, so
-  samplr cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.
+  samplz cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.
 
 ### Following your folders live
 
-- While samplr is open, the scanned folders are followed: samples added, deleted, renamed or
+- While samplz is open, the scanned folders are followed: samples added, deleted, renamed or
   moved show up at once.
 - **A rename or a move keeps the sample's tags, collections and favorite**, for a file or a
   whole folder.
-- **Changes made while samplr was closed** are caught up with at the next launch.
+- **Changes made while samplz was closed** are caught up with at the next launch.
 - **An unplugged disk loses nothing.** When a scanned folder disappears, its samples and their
   tags stay in the library until it comes back.
 - **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's
@@ -117,7 +117,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 
 ### Measured in the background
 
-samplr measures every sample once, in the background, and keeps the result. The status line
+samplz measures every sample once, in the background, and keeps the result. The status line
 shows the progress ("Measuring the sounds"). Changing a file measures it again. The
 measurements are:
 
@@ -131,7 +131,7 @@ measurements are:
 
 On a release build, this takes about 5 ms per sample.
 
-## What samplr works out
+## What samplz works out
 
 Each value below is worked out automatically, and each can be set by hand. A value set by hand
 always wins; a value that was guessed is shown greyed or with "≈". Nothing is written into your
@@ -139,7 +139,7 @@ audio files.
 
 ### Tempo
 
-samplr takes the tempo from the first of these sources that gives one:
+samplz takes the tempo from the first of these sources that gives one:
 
 1. **The file name**, in the conventions sample packs use: "Djembe 100BPM D#m",
    "YCE_120_Gm_Horns".
@@ -210,7 +210,7 @@ pack's name), the artist, the genre, the comment, the copyright and the software
 
 ### Duplicates
 
-- samplr finds the samples that are **the same sound** under another name or in another folder:
+- samplz finds the samples that are **the same sound** under another name or in another folder:
   a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under
   two names.
 - **Duplicates**, in the left column, lists them with their count. The samples of one sound are
@@ -218,7 +218,7 @@ pack's name), the artist, the genre, the comment, the copyright and the software
 - Sounds are compared on their waveform and their length, not on the file's bytes, so two files
   that differ only by their metadata are still found. A copy converted to a lossy format (MP3,
   OGG) is another sound.
-- samplr only shows them. Nothing is deleted for you: trash the copies you do not want from the
+- samplz only shows them. Nothing is deleted for you: trash the copies you do not want from the
   row menu.
 - A sample counts once it has been measured by the background pass.
 
@@ -273,7 +273,7 @@ active](images/search-tags.png)
 
 ## Listening
 
-samplr plays the sound itself rather than through the web view, so every format it reads plays,
+samplz plays the sound itself rather than through the web view, so every format it reads plays,
 and short sounds are never cut.
 
 ### Browsing
@@ -308,7 +308,7 @@ and short sounds are never cut.
 ![The playback bar: two regions chosen on the waveform, lit, the part already played in the
 accent colour](images/regions.png)
 
-samplr cuts each sound into **regions** at its attacks: each drum hit of a loop, each stab of a
+samplz cuts each sound into **regions** at its attacks: each drum hit of a loop, each stab of a
 phrase. A dashed line marks the start of each region.
 
 - **Click a region** to play it alone, once.
@@ -335,15 +335,15 @@ into a file needs ffmpeg, bundled with the packages.
 
 ### ReCycle loops
 
-A ReCycle file is a loop already cut into slices by its author. samplr reads both of its
+A ReCycle file is a loop already cut into slices by its author. samplz reads both of its
 formats: `.rex` (ReCycle 1) and `.rx2` (REX2).
 
-- **Its regions are its slices**, where ReCycle cut them, rather than the attacks samplr finds.
+- **Its regions are its slices**, where ReCycle cut them, rather than the attacks samplz finds.
 - **It is a loop**, at the tempo the file says when that tempo gives its length a whole number of
   beats; otherwise the tempo is worked out as for any other loop.
 - **A `.rex` plays as the loop it was:** the file keeps a short silence after each slice, which
-  samplr leaves out, when playing, measuring, converting and dragging regions out alike.
-- **A `.rx2`'s sound is compressed** without loss; samplr decompresses it. Its codec shows as
+  samplz leaves out, when playing, measuring, converting and dragging regions out alike.
+- **A `.rx2`'s sound is compressed** without loss; samplz decompresses it. Its codec shows as
   "dwop".
 - Dragged whole into a DAW, it is the ReCycle file itself that is handed over. Converted, it
   becomes an ordinary sound file, without its slices.
@@ -454,7 +454,7 @@ shown dashed](images/inspector.png)
 
 ## Working with files
 
-samplr never moves, renames or deletes a file unless you ask for it.
+samplz never moves, renames or deletes a file unless you ask for it.
 
 - **Drag into your DAW** or a file manager: the selection is offered as copies, never moved.
   Dragging a single row that is not selected drags that row alone.
@@ -477,7 +477,7 @@ samplr never moves, renames or deletes a file unless you ask for it.
     - the copy keeps the original's tags and collections.
 
   The packages bundle their own ffmpeg, which writes every format. Built from the code,
-  samplr needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the
+  samplz needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the
   encoder it lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).
 
 ## The interface
@@ -527,14 +527,14 @@ samplr never moves, renames or deletes a file unless you ask for it.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
   Its text can be copied.
 - **About** (Settings): the version, the licence, a link to the source code, and a button to
-  support samplr on Ko-fi.
+  support samplz on Ko-fi.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
   Similar compares by, volume, Loop, Autoplay and Tape.
 
 ## Accessibility
 
-samplr aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the
+samplz aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the
 keyboard. This is a rule of the project: every new part of the interface is built and tested
 for it.
 
@@ -593,40 +593,40 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 
 ## Command line
 
-`samplr` works on the same library as the app, in the same database. It is useful for scripts,
+`samplz` works on the same library as the app, in the same database. It is useful for scripts,
 or to scan a large disk from a terminal.
 
 | Command                             | What it does                                        |
 |-------------------------------------|-----------------------------------------------------|
-| `samplr scan <folder>`              | Add a folder's samples to the library               |
-| `samplr list`                       | List the samples, with their tags                   |
-| `samplr search <words> [--fav]`     | Search, with the same words and filters as the app  |
-| `samplr tag <file> <tag>…`, `untag` | Add or remove tags                                  |
-| `samplr tags`                       | The tags and how many samples carry each            |
-| `samplr fav <file>…`, `unfav`       | Mark favorites                                      |
-| `samplr folders`                    | The scanned folders and their sample counts         |
-| `samplr remove-folder <folder>`     | Stop following a folder, its samples hidden         |
-| `samplr watch`                      | Catch up, then follow the folders live until Ctrl+C |
-| `samplr waveforms`                  | Measure every sample not yet measured               |
-| `samplr similar <file> [-n 20]`     | The samples that sound most like a file             |
-| `samplr play <file>`                | Play a file                                         |
-| `samplr wave <file>`                | Draw its waveform in the terminal                   |
+| `samplz scan <folder>`              | Add a folder's samples to the library               |
+| `samplz list`                       | List the samples, with their tags                   |
+| `samplz search <words> [--fav]`     | Search, with the same words and filters as the app  |
+| `samplz tag <file> <tag>…`, `untag` | Add or remove tags                                  |
+| `samplz tags`                       | The tags and how many samples carry each            |
+| `samplz fav <file>…`, `unfav`       | Mark favorites                                      |
+| `samplz folders`                    | The scanned folders and their sample counts         |
+| `samplz remove-folder <folder>`     | Stop following a folder, its samples hidden         |
+| `samplz watch`                      | Catch up, then follow the folders live until Ctrl+C |
+| `samplz waveforms`                  | Measure every sample not yet measured               |
+| `samplz similar <file> [-n 20]`     | The samples that sound most like a file             |
+| `samplz play <file>`                | Play a file                                         |
+| `samplz wave <file>`                | Draw its waveform in the terminal                   |
 
 - **`--json`** on any command gives one JSON document for scripts. `watch` writes one object
   per change, as it happens.
 - **Errors** go to stderr, with exit code 1.
 - **Piping** into `head` ends quietly.
-- **`SAMPLR_DB`** points samplr at another database, for experiments.
+- **`SAMPLZ_DB`** points samplz at another database, for experiments.
 
 ## Privacy and data
 
 - **Everything stays on your computer.** There is no account, no network access and no
   telemetry. The Support button and the links of Settings › About open their page in your
-  browser, only when you press them; samplr itself sends nothing.
+  browser, only when you press them; samplz itself sends nothing.
 - **Tags, collections, favorites and the values set by hand** live in a SQLite database:
-  `~/.local/share/samplr/samplr.db` on Linux, `~/Library/Application Support/samplr/samplr.db`
+  `~/.local/share/samplz/samplz.db` on Linux, `~/Library/Application Support/samplz/samplz.db`
   on Mac. They are never written into your audio files.
-- **Licence:** samplr is free software, under the GNU General Public License, version 3 or any
+- **Licence:** samplz is free software, under the GNU General Public License, version 3 or any
   later version.
 
 ## Known limitations
@@ -638,6 +638,6 @@ or to scan a large disk from a terminal.
   that only changes upper or lower case may not be followed.
 - **Accented file names on Mac:** some file names on Mac may not be found by an accented
   search.
-- **Unchecked on Mac:** the folders of other apps that samplr detects have not been checked on
+- **Unchecked on Mac:** the folders of other apps that samplz detects have not been checked on
   real installations, and live folder following has been tested on Linux only.
 - **Tempo from the sound** is an estimate: it often lands on half or double the tempo.

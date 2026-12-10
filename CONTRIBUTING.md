@@ -1,12 +1,12 @@
-# Contributing to samplr
+# Contributing to samplz
 
 Install what the [README](README.md#installation) lists for your system, then work from the project folder. Before handing a change back: `cargo build`, `cargo clippy` and `cargo fmt` without warnings, and every test passing (see [Tests](#tests)).
 
 ## Proposing a change
 
-- **A bug or an idea: open an issue first.** For a bug, say what you did, what you expected and what happened, on which system (Linux distribution or macOS version), with what samplr printed if anything.
+- **A bug or an idea: open an issue first.** For a bug, say what you did, what you expected and what happened, on which system (Linux distribution or macOS version), with what samplz printed if anything.
 - **Then a pull request**, from a branch of your own, about one thing only. A small change that builds and runs is easier to review than a big one; split a big one into steps that each build and run.
-- **Keep samplr's promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), tags stay in samplr's database, never written into the files, and the interface stays usable by everyone (see [Code](#code)).
+- **Keep samplz's promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), tags stay in samplz's database, never written into the files, and the interface stays usable by everyone (see [Code](#code)).
 
 ## Code
 
@@ -14,7 +14,7 @@ Install what the [README](README.md#installation) lists for your system, then wo
 - **Simple and readable** rather than clever: no abstraction before it is needed. A comment says why, when the code cannot; the code says what.
 - **Linux and macOS for every choice**, and Windows in mind: paths through `dunce::canonicalize`, never a `/` written in a path, code for one system under `#[cfg(target_os = "…")]`.
 - **The interface** (`ui/`) is plain HTML, CSS and JavaScript, with no build tool: its scripts are classic ones, loaded in order by `index.html`.
-- **Accessible, as a rule of the project**: samplr aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Whatever you add to the interface must be usable with the keyboard alone, show where the focus is, and say what it is to a screen reader: a native element (`<button>`, `<input>`, `<dialog>`) when one fits, else the matching [WAI-ARIA pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) with its roles, states and keys. A state is never told by colour alone, and a pointer target is 24 px at least. Test it by its role and its keys (`getByRole`, `page.keyboard`), as `tests/ui/tree.spec.js` does; `tests/ui/accessibility.spec.js` checks the whole page (names, focus, windows, target sizes, contrast, then [axe-core](https://github.com/dequelabs/axe-core)'s audit of each window and menu). A change to the interface that cannot be used with the keys is not ready to merge.
+- **Accessible, as a rule of the project**: samplz aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Whatever you add to the interface must be usable with the keyboard alone, show where the focus is, and say what it is to a screen reader: a native element (`<button>`, `<input>`, `<dialog>`) when one fits, else the matching [WAI-ARIA pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) with its roles, states and keys. A state is never told by colour alone, and a pointer target is 24 px at least. Test it by its role and its keys (`getByRole`, `page.keyboard`), as `tests/ui/tree.spec.js` does; `tests/ui/accessibility.spec.js` checks the whole page (names, focus, windows, target sizes, contrast, then [axe-core](https://github.com/dequelabs/axe-core)'s audit of each window and menu). A change to the interface that cannot be used with the keys is not ready to merge.
 
 ## Useful cargo commands
 
@@ -54,16 +54,16 @@ The tests never touch your library: they work on WAV files they generate in a te
 
 | What                       | Where                | Run alone                              |
 |----------------------------|----------------------|----------------------------------------|
-| The library, unit tests    | `src/*.rs`           | `cargo test -p samplr --lib`           |
-| The interface's commands   | `src-tauri/src/*.rs` | `cargo test -p samplr-app`             |
-| The command line           | `tests/cli.rs`       | `cargo test -p samplr --test cli`      |
+| The library, unit tests    | `src/*.rs`           | `cargo test -p samplz --lib`           |
+| The interface's commands   | `src-tauri/src/*.rs` | `cargo test -p samplz-app`             |
+| The command line           | `tests/cli.rs`       | `cargo test -p samplz --test cli`      |
 | The interface, in Chromium | `tests/ui/*.spec.js` | `cd tests/ui && npx playwright test`   |
-| The README's Credits       | `tests/credits.rs`   | `cargo test -p samplr --test credits`  |
+| The README's Credits       | `tests/credits.rs`   | `cargo test -p samplz --test credits`  |
 | The real app, in WebKitGTK | `tests/app/*.mjs`    | `node --test tests/app/app.test.mjs`   |
 
-The interface is tested in a plain browser: `tests/ui/fake-tauri.js` stands in for the Rust side, with a library of 50 samples. To run a single test: `cargo test -p samplr --lib watch::`, or `npx playwright test -g "the arrow keys"` in `tests/ui`.
+The interface is tested in a plain browser: `tests/ui/fake-tauri.js` stands in for the Rust side, with a library of 50 samples. To run a single test: `cargo test -p samplz --lib watch::`, or `npx playwright test -g "the arrow keys"` in `tests/ui`.
 
-To try the app as on a fresh install, its database, window state, settings and caches are moved to the trash by `packaging/reset-app.sh --apply` (without `--apply`, it only lists them; macOS and Linux; close samplr first). Your audio files are never touched.
+To try the app as on a fresh install, its database, window state, settings and caches are moved to the trash by `packaging/reset-app.sh --apply` (without `--apply`, it only lists them; macOS and Linux; close samplz first). Your audio files are never touched.
 
 A dependency added (a crate, or a package of `tests/ui/package.json`) goes into the README's Credits, and into the `CREDITED` table of `tests/credits.rs`, or its `UNCREDITED` list for a small helper: the test fails until it does.
 
@@ -73,7 +73,7 @@ A dependency added (a crate, or a package of `tests/ui/package.json`) goes into 
 
 ## License of contributions
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in samplr by you shall be licensed under the GNU General Public License, version 3 or (at your option) any later version, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in samplz by you shall be licensed under the GNU General Public License, version 3 or (at your option) any later version, without any additional terms or conditions.
 
 ## Building the packages
 
@@ -89,4 +89,4 @@ cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --b
 cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
 ```
 
-`tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplr-app` and the tests do without.
+`tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplz-app` and the tests do without.

@@ -336,7 +336,7 @@ test("the regions chosen, dragged out of the waveform, go to another app as a fi
     end: 1.5,
   });
   const drag = await page.evaluate(() => window.__drags[0]);
-  expect(drag.item).toEqual(["/home/me/.cache/samplr/regions/Bass 1 120BPM Am 0.500-1.500.wav"]);
+  expect(drag.item).toEqual(["/home/me/.cache/samplz/regions/Bass 1 120BPM Am 0.500-1.500.wav"]);
   expect(drag.mode).toBe("copy");
   // Dragged, not played, and still chosen.
   expect(await calls(page, "play")).toHaveLength(played);

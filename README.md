@@ -1,42 +1,42 @@
-[![Tests](https://github.com/nd-/samplr/actions/workflows/tests.yml/badge.svg)](https://github.com/nd-/samplr/actions/workflows/tests.yml)
+[![Tests](https://github.com/nd-/samplz/actions/workflows/tests.yml/badge.svg)](https://github.com/nd-/samplz/actions/workflows/tests.yml)
 
-# samplr (WIP)
+# samplz (WIP)
 
 Audio sample manager for Linux and macOS (and Windows, maybe, someday).  
 Scan sample folders, tag them, find them again and listen to them.
 
 ## What it does
 
-samplr is for musicians whose sample packs pile up on their disks: it finds a sound again, lets you hear it at once, and drags it into your DAW.
+samplz is for musicians whose sample packs pile up on their disks: it finds a sound again, lets you hear it at once, and drags it into your DAW.
 
-- **Your folders, as they are.** Point samplr at your sample folders: it indexes them and follows them live. Your files never move unless you ask, so your DAW projects keep finding them, and an unplugged disk loses nothing.
+- **Your folders, as they are.** Point samplz at your sample folders: it indexes them and follows them live. Your files never move unless you ask, so your DAW projects keep finding them, and an unplugged disk loses nothing.
 - **Worked out from your samples.** Tempo and key from the file names and the WAV files' ACID chunk, loop or one-shot, the kind of sound (Drums › Kick, Bass, Keys…), the length in bars, the loudness and how dense or sparse the sound is.
 - **Found in one search box.** Words in the names or the tags, and filters such as `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick` or `ext:wav`; the left column filters by type and by format too. The same sound kept under several names shows under Duplicates.
 - **Heard right away.** The arrow keys browse and play, with the pitch and the tempo changed one without the other, to hear a loop in your track's key and tempo.
 - **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, S on one of them starts again from it, and Shift+S adds it to look for the sounds like several at once; Compare by… sets how much the timbre, the brightness, the attack and the length count.
 - **Sorted your way.** Tags, favorites, collections gathered by hand, and colours.
-- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplr, and export a collection's, a tag's or a selection's samples to a folder.
+- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a tag's or a selection's samples to a folder.
 
-A graphical interface, and a command line (`samplr`) for scripts. Every feature is described in [docs/FEATURES.md](docs/FEATURES.md), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
+A graphical interface, and a command line (`samplz`) for scripts. Every feature is described in [docs/FEATURES.md](docs/FEATURES.md), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation
 
 ### Ready-made packages
 
-Each version's packages are attached to its page of [GitHub Releases](https://github.com/nd-/samplr/releases), ffmpeg included (conversion needs nothing else):
+Each version's packages are attached to its page of [GitHub Releases](https://github.com/nd-/samplz/releases), ffmpeg included (conversion needs nothing else):
 
-- **Mac**: `samplr_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplr into Applications. Until it is signed with an Apple Developer ID and notarised (soon), macOS refuses to open it the first time: in System Settings › Privacy & Security, press "Open Anyway" under the message about samplr.
-- **Linux**: the AppImage, which runs on most distributions (`chmod +x samplr_*.AppImage`, then run it), or the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager: `sudo apt install ./samplr_*.deb`, `sudo dnf install ./samplr-*.rpm`.
+- **Mac**: `samplz_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplz into Applications. It is signed with an Apple Developer ID and notarised by Apple: macOS opens it without a warning.
+- **Linux**: the AppImage, which runs on most distributions (`chmod +x samplz_*.AppImage`, then run it), or the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager: `sudo apt install ./samplz_*.deb`, `sudo dnf install ./samplz-*.rpm`.
 
 ### From the code
 
-samplr can also be built from its code: the command line, which has no package, is only had this way.
+samplz can also be built from its code: the command line, which has no package, is only had this way.
 
 #### Getting the code
 
 ```sh
-git clone https://github.com/nd-/samplr.git
-cd samplr
+git clone https://github.com/nd-/samplz.git
+cd samplz
 ```
 
 #### Install on Linux
@@ -88,12 +88,12 @@ Close and reopen the terminal. Nothing else to install: sound goes through CoreA
 From the project folder:
 
 ```sh
-cargo run -p samplr-app
+cargo run -p samplz-app
 ```
 
-The first build takes a few minutes, as every dependency is compiled once; the next ones a few seconds. At the first launch, add your sample folders with **Folders…** › **Add a folder**, or drop them on the window (samplr also offers the folders of Splice, Ableton Live, FL Studio, Logic Pro, Native Instruments, Akai MPC and other sample apps it finds, each with its box; **Folders…** › **Detect sample folders** offers them again). Then the arrow keys browse and play, a double-click on a cell sets a sample's tempo, key, loop or type, and **Settings…** lists every keyboard shortcut.
+The first build takes a few minutes, as every dependency is compiled once; the next ones a few seconds. At the first launch, add your sample folders with **Folders…** › **Add a folder**, or drop them on the window (samplz also offers the folders of Splice, Ableton Live, FL Studio, Logic Pro, Native Instruments, Akai MPC and other sample apps it finds, each with its box; **Folders…** › **Detect sample folders** offers them again). Then the arrow keys browse and play, a double-click on a cell sets a sample's tempo, key, loop or type, and **Settings…** lists every keyboard shortcut.
 
-For an optimised build, faster on a big library: `cargo build --release -p samplr-app`, then `./target/release/samplr-app`.
+For an optimised build, faster on a big library: `cargo build --release -p samplz-app`, then `./target/release/samplz-app`.
 
 ### The command line
 
@@ -114,15 +114,15 @@ cargo run -- similar ~/Samples/kick.wav      # the samples that sound most like 
 cargo run -- help                            # every command
 ```
 
-The `--` separates cargo's options from the program's. For an optimised build: `cargo build --release`, then `./target/release/samplr scan ~/Samples`.
+The `--` separates cargo's options from the program's. For an optimised build: `cargo build --release`, then `./target/release/samplz scan ~/Samples`.
 
 ### The library
 
-The app and the command line share their database, created on first launch, in `~/.local/share/samplr/samplr.db` on Linux and `~/Library/Application Support/samplr/samplr.db` on Mac. To experiment on a separate database: `SAMPLR_DB=/tmp/test.db cargo run -- scan ~/Samples`.
+The app and the command line share their database, created on first launch, in `~/.local/share/samplz/samplz.db` on Linux and `~/Library/Application Support/samplz/samplz.db` on Mac. To experiment on a separate database: `SAMPLZ_DB=/tmp/test.db cargo run -- scan ~/Samples`.
 
-## Support samplr
+## Support samplz
 
-samplr is free and will stay so. If it is of use to you, you can support its making on [Ko-fi](https://ko-fi.com/nicod_), also reached from the app: the Support button at the right of the header, or Settings › About.
+samplz is free and will stay so. If it is of use to you, you can support its making on [Ko-fi](https://ko-fi.com/nicod_), also reached from the app: the Support button at the right of the header, or Settings › About.
 
 ## Contributing
 
@@ -134,7 +134,7 @@ WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they ho
 
 ## Credits
 
-samplr stands on the work of others:
+samplz stands on the work of others:
 
 - [Tauri](https://github.com/tauri-apps/tauri) for the window around the interface, with its [dialog and window-state plugins](https://github.com/tauri-apps/plugins-workspace), and CrabNebula's [drag](https://github.com/crabnebula-dev/drag-rs) to drag samples into a DAW.
 - [Symphonia](https://github.com/pdeljanov/Symphonia) reads and decodes the audio files, [rodio](https://github.com/RustAudio/rodio) plays them.
@@ -143,12 +143,12 @@ samplr stands on the work of others:
 - [RustFFT](https://github.com/ejmahler/RustFFT), through [realfft](https://github.com/HEnquist/realfft), computes the spectra that sound alike samples are compared on.
 - [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite), keeps the library.
 - [notify](https://github.com/notify-rs/notify) follows the folders, [walkdir](https://github.com/BurntSushi/walkdir) walks them, [trash](https://github.com/ArturKovacs/trash) sends files to the system's trash, and [clap](https://github.com/clap-rs/clap) reads the command line.
-- [FFmpeg](https://ffmpeg.org), run as a separate program, converts samples and cuts the regions dragged out; the packages bundle one built for samplr, audio only, under the LGPL, with [LAME](https://lame.sourceforge.io) for MP3 and [libvorbis and libogg](https://xiph.org) for OGG (`packaging/build-ffmpeg.sh`; their licences in the package's `licenses` folder).
+- [FFmpeg](https://ffmpeg.org), run as a separate program, converts samples and cuts the regions dragged out; the packages bundle one built for samplz, audio only, under the LGPL, with [LAME](https://lame.sourceforge.io) for MP3 and [libvorbis and libogg](https://xiph.org) for OGG (`packaging/build-ffmpeg.sh`; their licences in the package's `licenses` folder).
 - [Geist and Geist Mono](https://github.com/vercel/geist-font), the interface's fonts, under the [SIL Open Font License](ui/fonts/OFL-Geist.txt).
 - [Playwright](https://playwright.dev) drives the interface's tests, [axe-core](https://github.com/dequelabs/axe-core) audits its accessibility in them, and [tauri-driver](https://github.com/tauri-apps/tauri) drives the real app's.
 
 ## License
 
-Copyright (c) 2026 The samplr contributors.
+Copyright (c) 2026 The samplz contributors.
 
-samplr is free software: you can redistribute it and/or modify it under the terms of [the GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose.
+samplz is free software: you can redistribute it and/or modify it under the terms of [the GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose.

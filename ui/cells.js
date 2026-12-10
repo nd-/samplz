@@ -89,7 +89,7 @@ function loopCell(sample) {
 }
 
 // A double-click on Loop switches it, for the whole selection when the row
-// is in it. A value that is the one samplr works out by itself is not kept
+// is in it. A value that is the one samplz works out by itself is not kept
 // as set by hand: switching twice goes back to automatic.
 async function switchLoop(index) {
   const sample = samples[index];

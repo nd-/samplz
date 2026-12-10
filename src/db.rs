@@ -1,4 +1,4 @@
-// samplr's SQLite database: the known samples and their tags.
+// samplz's SQLite database: the known samples and their tags.
 // Tags live here, never inside the audio files.
 
 use std::env;
@@ -16,18 +16,38 @@ use crate::waveform::{self, Peak};
 use crate::{SampleInfo, acid, analysis, sound_type};
 
 /// Location of the database file: the system's data folder
-/// (`~/.local/share/samplr` on Linux, `~/Library/Application Support/samplr`
-/// on Mac). The `SAMPLR_DB` environment variable points to another file, to
+/// (`~/.local/share/samplz` on Linux, `~/Library/Application Support/samplz`
+/// on Mac). The `SAMPLZ_DB` environment variable points to another file, to
 /// experiment without touching the real one.
 fn db_path() -> Result<PathBuf, Box<dyn Error>> {
-    if let Some(path) = env::var_os("SAMPLR_DB") {
+    if let Some(path) = env::var_os("SAMPLZ_DB") {
         return Ok(PathBuf::from(path));
     }
-    let folder = dirs::data_dir()
-        .ok_or("system data folder not found")?
-        .join("samplr");
+    let data = dirs::data_dir().ok_or("system data folder not found")?;
+    take_over_old_name(&data)?;
+    let folder = data.join("samplz");
     fs::create_dir_all(&folder)?;
-    Ok(folder.join("samplr.db"))
+    Ok(folder.join("samplz.db"))
+}
+
+/// samplz was called samplr until version 1.1: its folder and database,
+/// found in the system's data folder with none of the new name, are renamed,
+/// so that tags, collections and favorites are kept. The database's `-wal`
+/// and `-shm` files go with it, or the changes they hold would be lost.
+fn take_over_old_name(data: &Path) -> Result<(), Box<dyn Error>> {
+    let old = data.join("samplr");
+    let new = data.join("samplz");
+    if new.exists() || !old.is_dir() {
+        return Ok(());
+    }
+    fs::rename(&old, &new)?;
+    for suffix in ["", "-wal", "-shm"] {
+        let file = new.join(format!("samplr.db{suffix}"));
+        if file.exists() {
+            fs::rename(&file, new.join(format!("samplz.db{suffix}")))?;
+        }
+    }
+    Ok(())
 }
 
 /// Opens the database (creating it on first launch) and makes sure the tables exist.
@@ -102,7 +122,7 @@ const SCHEMA_VERSION: i64 = 19;
 /// shown meanwhile.
 const MEASURED: i64 = 6;
 
-/// Brings a database created by an older samplr up to date. Its version is
+/// Brings a database created by an older samplz up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
 /// A new database goes through every step too: the tables above are those of
 /// version 0.
@@ -115,7 +135,7 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     // `IMMEDIATE` takes the write lock before reading the version again: the
-    // app and a `samplr` command opening the database together cannot both
+    // app and a `samplz` command opening the database together cannot both
     // run the same step.
     db.execute_batch("BEGIN IMMEDIATE")?;
     let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -335,7 +355,7 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Remembers a scanned folder, so that `samplr watch` follows it.
+/// Remembers a scanned folder, so that `samplz watch` follows it.
 pub fn add_folder(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> {
     db.execute(
         "INSERT INTO folders (path) VALUES (?1) ON CONFLICT (path) DO NOTHING",
@@ -2090,7 +2110,7 @@ mod tests {
         let a = add(&db, "/lib/a.wav");
         let b = add(&db, "/lib/b.wav");
         let color = colors(&db).unwrap()[0].id;
-        // Two collections a samplr before version 13 kept apart.
+        // Two collections a samplz before version 13 kept apart.
         db.execute_batch(&format!(
             "INSERT INTO collections (id, name, color_id) VALUES (1, 'Drums', {color}), (2, 'drums', NULL);
              INSERT INTO collection_files VALUES (1, {a}), (2, {a}), (2, {b});
@@ -2478,9 +2498,49 @@ mod edge_case_tests {
     }
 
     #[test]
+    fn the_data_of_samplr_is_taken_over_under_the_new_name() {
+        let dir = TempDir::new();
+        let old = dir.path().join("samplr");
+        fs::create_dir(&old).unwrap();
+        for file in ["samplr.db", "samplr.db-wal", "other.txt"] {
+            fs::write(old.join(file), file).unwrap();
+        }
+
+        take_over_old_name(dir.path()).unwrap();
+
+        let new = dir.path().join("samplz");
+        assert!(!old.exists());
+        assert_eq!(
+            fs::read_to_string(new.join("samplz.db")).unwrap(),
+            "samplr.db"
+        );
+        assert_eq!(
+            fs::read_to_string(new.join("samplz.db-wal")).unwrap(),
+            "samplr.db-wal"
+        );
+        assert!(new.join("other.txt").exists());
+        assert!(!new.join("samplz.db-shm").exists());
+    }
+
+    #[test]
+    fn the_new_name_s_data_is_never_replaced_by_the_old() {
+        let dir = TempDir::new();
+        for folder in ["samplr", "samplz"] {
+            fs::create_dir(dir.path().join(folder)).unwrap();
+            fs::write(dir.path().join(folder).join(format!("{folder}.db")), folder).unwrap();
+        }
+
+        take_over_old_name(dir.path()).unwrap();
+
+        assert!(dir.path().join("samplr").exists());
+        let kept = fs::read_to_string(dir.path().join("samplz").join("samplz.db")).unwrap();
+        assert_eq!(kept, "samplz");
+    }
+
+    #[test]
     fn opening_an_up_to_date_database_needs_no_write_lock() {
         let dir = TempDir::new();
-        let path = dir.path().join("samplr.db");
+        let path = dir.path().join("samplz.db");
         let writer = Connection::open(&path).unwrap();
         set_up(&writer).unwrap();
         save_sample(&writer, "/lib/kick.wav");
@@ -2499,7 +2559,7 @@ mod edge_case_tests {
     #[test]
     fn two_connections_migrating_a_new_database_together() {
         let dir = TempDir::new();
-        let path = dir.path().join("samplr.db");
+        let path = dir.path().join("samplz.db");
         let openers: Vec<_> = (0..4)
             .map(|_| {
                 let path = path.clone();

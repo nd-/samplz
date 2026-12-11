@@ -78,6 +78,7 @@ The first version published, under the name samplz: it was called samplr before,
 - The window's size, the theme, the columns and the playback settings remembered between launches.
 - Converting: a format the ffmpeg installed cannot write (OGG Vorbis with Homebrew's, built without libvorbis) is greyed in the Convert window, the encoder it lacks said, instead of failing once asked.
 - On a Mac, the scroll bars always shown, in the theme's colours, whatever the system's "Show scroll bars" setting: the list scrolling sideways could not be seen.
+- Updates: at each launch samplz asks GitHub whether a newer version is out, and offers it in the header; Install and restart downloads it, checks its signature, installs it and starts samplz again, for the Mac's package, the AppImage, the `.deb` and the `.rpm`. Switched off in Settings › Options; Settings › About › Check for updates looks when asked.
 - samplz is free: a Support button at the right end of the header, and an About tab in Settings (the version, the licence, the source code), open its Ko-fi page in your browser.
 
 #### Command line

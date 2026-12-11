@@ -28,6 +28,8 @@ Each version's packages are attached to its page of [GitHub Releases](https://gi
 - **Mac**: `samplz_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplz into Applications. It is signed with an Apple Developer ID and notarised by Apple: macOS opens it without a warning.
 - **Linux**: the AppImage, which runs on most distributions (`chmod +x samplz_*.AppImage`, then run it), or the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager: `sudo apt install ./samplz_*.deb`, `sudo dnf install ./samplz-*.rpm`.
 
+Once installed, samplz tells you when a new version is out and installs it for you (Settings › Options switches the check off).
+
 ### From the code
 
 samplz can also be built from its code: the command line, which has no package, is only had this way.
@@ -136,7 +138,7 @@ WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they ho
 
 samplz stands on the work of others:
 
-- [Tauri](https://github.com/tauri-apps/tauri) for the window around the interface, with its [dialog and window-state plugins](https://github.com/tauri-apps/plugins-workspace), and CrabNebula's [drag](https://github.com/crabnebula-dev/drag-rs) to drag samples into a DAW.
+- [Tauri](https://github.com/tauri-apps/tauri) for the window around the interface, with its [dialog, window-state, updater and process plugins](https://github.com/tauri-apps/plugins-workspace), and CrabNebula's [drag](https://github.com/crabnebula-dev/drag-rs) to drag samples into a DAW.
 - [Symphonia](https://github.com/pdeljanov/Symphonia) reads and decodes the audio files, [rodio](https://github.com/RustAudio/rodio) plays them.
 - [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) changes the tempo and the pitch one without the other, through the [ssstretch](https://github.com/bmisiak/ssstretch) binding.
 - [ebur128](https://github.com/sdroege/ebur128) measures the loudness (EBU R128).

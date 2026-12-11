@@ -1181,6 +1181,12 @@ fn main() {
         // Saves the window's size, position and maximised state when the
         // app closes, and restores them before the window shows.
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        // A newer version, found in the latest GitHub release's latest.json,
+        // downloaded, checked against the public key of tauri.conf.json and
+        // installed when the user asks (see ui/updates.js); then the app
+        // starts again.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         // The audio thread starts once the app exists, to get the handle it
         // sends events to the page with. `move` gives it ownership of
         // `receiver`.

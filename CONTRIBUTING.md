@@ -89,4 +89,4 @@ cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --b
 cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
 ```
 
-`tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplz-app` and the tests do without.
+`tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplz-app` and the tests do without. The release workflow also merges `tauri.updater.json`, which signs each package for the updater: it needs the updater's private key (`TAURI_SIGNING_PRIVATE_KEY`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), which only the repository's secrets hold, so a build of your own leaves it out. The workflow then writes `latest.json`, which the app reads from the latest release to offer a new version: the version's tag, its changelog section and each package with its signature.

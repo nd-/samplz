@@ -21,6 +21,8 @@ const CREDITED: &[(&str, &str)] = &[
     ("tauri-build", "tauri-apps/tauri"),
     ("tauri-plugin-dialog", "tauri-apps/plugins-workspace"),
     ("tauri-plugin-window-state", "tauri-apps/plugins-workspace"),
+    ("tauri-plugin-updater", "tauri-apps/plugins-workspace"),
+    ("tauri-plugin-process", "tauri-apps/plugins-workspace"),
     ("tauri-plugin-drag", "crabnebula-dev/drag-rs"),
     ("ssstretch", "ssstretch"),
     ("@playwright/test", "Playwright"),

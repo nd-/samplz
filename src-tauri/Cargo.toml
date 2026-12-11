@@ -33,4 +33,12 @@ tauri-plugin-dialog = "2"
 # The window's size, position and maximised state, saved on closing and
 # brought back at the next launch
 tauri-plugin-window-state = "2"
+# Finds a newer version among the GitHub releases, downloads it, checks its
+# signature and installs it, when the user asks
+tauri-plugin-updater = "2"
+# Starts the app again once a new version is installed
+tauri-plugin-process = "2"
+# Named by the code tauri::generate_context! writes for the plugins' settings
+# of tauri.conf.json (already compiled for Tauri)
+serde_json = "1"
 ssstretch = "0.1.0"

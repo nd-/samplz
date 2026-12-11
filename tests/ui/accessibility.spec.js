@@ -23,6 +23,15 @@ async function expectNamed(page, where) {
   }
 }
 
+// A new version found, as at launch: the header's button, and its window.
+async function foundUpdate(page) {
+  await page.evaluate(() => {
+    window.__update = { version: "1.1.0", body: "### Added\n\n- Something new." };
+    return lookForUpdate({ asked: false });
+  });
+  await expect(page.locator("#update")).toBeVisible();
+}
+
 test("the page says its language and its title, and has its landmarks", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page).toHaveTitle(/\S/);
@@ -58,6 +67,11 @@ test("every control of the windows and the menus has a name", async ({ page }) =
   await expectNamed(page.getByRole("dialog"), "the Folders window");
   await page.keyboard.press("Escape");
 
+  await foundUpdate(page);
+  await page.locator("#update").click();
+  await expectNamed(page.getByRole("dialog"), "the update window");
+  await page.keyboard.press("Escape");
+
   await name(page, 0).click({ button: "right" });
   await expect(page.locator("#context-menu")).toBeVisible();
   await expectNamed(page.locator("#context-menu"), "a row's menu");
@@ -80,10 +94,11 @@ test("every control of the windows and the menus has a name", async ({ page }) =
 });
 
 test("every window has a name, takes the focus, keeps it, and gives it back to what opened it", async ({ page }) => {
+  await foundUpdate(page);
   await name(page, 0).click();
   await page.locator("#list").focus();
   await page.keyboard.press("s");
-  for (const opener of ["#show-folders", "#show-settings", "#show-weights"]) {
+  for (const opener of ["#show-folders", "#show-settings", "#show-weights", "#update"]) {
     await page.locator(opener).focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
@@ -267,6 +282,11 @@ for (const theme of ["dark", "light"]) {
     await page.keyboard.press("Escape");
     await page.locator("#show-settings").click();
     expect.soft(await page.evaluate(lowContrasts), "Settings").toEqual([]);
+    await page.keyboard.press("Escape");
+    await foundUpdate(page);
+    expect.soft(await page.evaluate(lowContrasts), "the header, a new version found").toEqual([]);
+    await page.locator("#update").click();
+    expect.soft(await page.evaluate(lowContrasts), "the update window").toEqual([]);
   });
 }
 
@@ -334,6 +354,10 @@ for (const theme of ["dark", "light"]) {
     await page.locator("#type-filter").click();
     await expect(page.locator("#type-picker")).toBeVisible();
     found.push(...(await axeViolations(page, "the type picker")));
+    await page.keyboard.press("Escape");
+    await foundUpdate(page);
+    await page.locator("#update").click();
+    found.push(...(await axeViolations(page, "a new version found, its window")));
 
     expect([...new Set(found)]).toEqual([]);
   });

@@ -18,5 +18,11 @@
   },
   "bundle": {
     "icon": ["icons/icon.png"]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "UPDATER_PUBLIC_KEY",
+      "endpoints": ["https://github.com/nd-/samplz/releases/latest/download/latest.json"]
+    }
   }
 }

@@ -8,10 +8,15 @@
 # imports APPLE_CERTIFICATE into a keychain of its own), the .app notarised and
 # stapled by Tauri, the .dmg around it by notarytool here.
 #
+# The updater (tauri-plugin-updater): each package is also signed with the
+# updater's own key (TAURI_SIGNING_PRIVATE_KEY and its password, the
+# repository's secrets; tauri.updater.json asks for it), its .sig attached
+# with it, and latest.json, written from them, names the version, its notes
+# and each system's package. The app reads it at
+# releases/latest/download/latest.json: a draft is not seen until published.
+#
 # Run by hand (Actions › Release › Run workflow), it builds the same packages
 # without a release: they are kept as the run's artifacts, to try the signing.
-#
-# Not yet: the updater's signature and latest.json.
 name: Release
 
 on:
@@ -71,17 +76,27 @@ jobs:
 
       - name: The packages
         working-directory: src-tauri
-        run: cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --config tauri.bundle.json --config tauri.updater.json --bundles appimage,deb,rpm
+
+      # Each package with the updater's signature, when there is one: the
+      # AppImage's is required, the .deb's and the .rpm's taken if made.
+      - name: The files to attach
+        run: |
+          ls target/release/bundle/appimage/*.AppImage.sig
+          shopt -s nullglob
+          printf '%s\n' target/release/bundle/appimage/*.AppImage* \
+            target/release/bundle/deb/*.deb* target/release/bundle/rpm/*.rpm* > files.txt
+          cat files.txt
 
       - name: Attached to the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${{ github.ref_name }}" --clobber \
-            target/release/bundle/appimage/*.AppImage \
-            target/release/bundle/deb/*.deb \
-            target/release/bundle/rpm/*.rpm
+          xargs -d '\n' gh release upload "${{ github.ref_name }}" --clobber < files.txt
 
       - name: Kept with the run (run by hand)
         if: github.ref_type != 'tag'
@@ -89,9 +104,9 @@ jobs:
         with:
           name: linux
           path: |
-            target/release/bundle/appimage/*.AppImage
-            target/release/bundle/deb/*.deb
-            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage*
+            target/release/bundle/deb/*.deb*
+            target/release/bundle/rpm/*.rpm*
 
   macos:
     needs: draft
@@ -133,7 +148,20 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-        run: cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --bundles app,dmg
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --config tauri.updater.json --bundles app,dmg
+
+      # The updater's package: the .app, notarised and stapled, in a .tar.gz,
+      # with its signature; named after the version, for the release.
+      - name: The updater's package
+        run: |
+          bundle=target/universal-apple-darwin/release/bundle/macos
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          mkdir -p updater
+          cp "$bundle/samplz.app.tar.gz" "updater/samplz_${version}_universal.app.tar.gz"
+          cp "$bundle/samplz.app.tar.gz.sig" "updater/samplz_${version}_universal.app.tar.gz.sig"
+          ls updater
 
       # Tauri notarises the .app only: the .dmg holding it is sent on its own.
       - name: The .dmg notarised and stapled
@@ -159,11 +187,72 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "${{ github.ref_name }}" --clobber \
-            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg updater/*
 
       - name: Kept with the run (run by hand)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: |
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            updater/*
+
+  # latest.json, from the signatures attached: the version, the changelog's
+  # section as its notes, and each system's package. The universal .app
+  # serves both Mac processors; the AppImage is Linux's by default, a .deb
+  # or an .rpm installed taking its own when signed (the updater looks for
+  # linux-x86_64-deb, then linux-x86_64).
+  manifest:
+    needs: [linux, macos]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          version=${TAG#v}
+          awk -v head="## [$version]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          gh release download "$TAG" --pattern '*.sig' --dir sigs
+          python3 - <<'PY'
+          import datetime, glob, json, os, sys
+          tag = os.environ["TAG"]
+          base = f"https://github.com/{os.environ['REPOSITORY']}/releases/download/{tag}/"
+          def package(pattern):
+              found = glob.glob(f"sigs/{pattern}.sig")
+              if not found:
+                  return None
+              name = os.path.basename(found[0])[: -len(".sig")]
+              return {"signature": open(found[0]).read().strip(), "url": base + name}
+          mac, appimage = package("*.app.tar.gz"), package("*.AppImage")
+          if not mac or not appimage:
+              sys.exit("the Mac's or the AppImage's signature is missing")
+          platforms = {
+              "darwin-aarch64": mac,
+              "darwin-x86_64": mac,
+              "linux-x86_64": appimage,
+              "linux-x86_64-appimage": appimage,
+          }
+          for kind in ("deb", "rpm"):
+              signed = package(f"*.{kind}")
+              if signed:
+                  platforms[f"linux-x86_64-{kind}"] = signed
+          manifest = {
+              "version": tag[1:],
+              "notes": open("notes.md").read().strip(),
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          json.dump(manifest, open("latest.json", "w"), indent=2)
+          print(json.dumps({**manifest, "notes": "…"}, indent=2))
+          PY
+          gh release upload "$TAG" --clobber latest.json

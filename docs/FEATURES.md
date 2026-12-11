@@ -526,8 +526,16 @@ samplz never moves, renames or deletes a file unless you ask for it.
   Elsewhere, the system's own.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
   Its text can be copied.
-- **About** (Settings): the version, the licence, a link to the source code, and a button to
-  support samplz on Ko-fi.
+- **About** (Settings): the version, the licence, a link to the source code, a button to
+  support samplz on Ko-fi, and **Check for updates**.
+- **Updates:** at each launch samplz asks GitHub whether a newer version is out. When one is,
+  an **Update to 1.1.0** button appears in the header; it opens a window saying what changes,
+  where **Install and restart** downloads the new version, checks its signature, installs it
+  in place of this one and starts samplz again. Your library, tags and settings stay as they
+  are. It works with every package: the Mac's `.dmg`, the AppImage, and the `.deb` and `.rpm`,
+  which ask for your password to install. Settings › Options switches the check at launch
+  off; Settings › About › Check for updates still looks when asked. Not tried yet on a real
+  installation: the first version it can find is the one after 1.0.0.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
   Similar compares by, volume, Loop, Autoplay and Tape.
@@ -620,9 +628,12 @@ or to scan a large disk from a terminal.
 
 ## Privacy and data
 
-- **Everything stays on your computer.** There is no account, no network access and no
-  telemetry. The Support button and the links of Settings › About open their page in your
-  browser, only when you press them; samplz itself sends nothing.
+- **Everything stays on your computer.** There is no account and no telemetry. samplz reaches
+  the network for one thing only: at launch, it asks GitHub for the latest version's
+  description (`latest.json` of its releases), and downloads the new version when you ask it
+  to install it. The request carries nothing about you or your library; it can be switched off
+  in Settings › Options. The Support button and the links of Settings › About open their page
+  in your browser, only when you press them.
 - **Tags, collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplz/samplz.db` on Linux, `~/Library/Application Support/samplz/samplz.db`
   on Mac. They are never written into your audio files.

@@ -251,9 +251,9 @@ function isTextEntry(element) {
 // The keys work wherever the focus is, search box included, so that one
 // can type a search and browse the results without touching the mouse.
 document.addEventListener("keydown", (event) => {
-  // The folders window has its own keys (Esc closes it, Tab moves between
-  // its buttons): the list behind must not react.
-  if (foldersDialog.open || foundDialog.open || settingsDialog.open || convertDialog.open || weightsDialog.open || picker) return;
+  // A window open has its own keys (Esc closes it, Tab moves between its
+  // controls): the list behind must not react.
+  if (document.querySelector("dialog[open]") || picker) return;
   // Typing a collection name: Enter creates it (the form's own behaviour),
   // and the list's keys must not react.
   if (event.target === collectionName) return;

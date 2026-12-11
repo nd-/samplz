@@ -331,7 +331,7 @@ header {
 	stroke-linejoin: round;
 }
 
-#show-folders, #show-settings, .support {
+#update, #show-folders, #show-settings, .support {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-3);
@@ -573,11 +573,11 @@ td.distance.reference {
 	inline-size: min(46rem, 90vw);
 }
 
-#convert, #found-folders {
+#convert, #found-folders, #update-window {
 	inline-size: min(40rem, 90vw);
 }
 
-#folders, #settings, #convert, #found-folders, #weights {
+#folders, #settings, #convert, #found-folders, #weights, #update-window {
 	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
 	border-radius: 6px;
 	background: var(--surface);
@@ -588,7 +588,7 @@ dialog::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 
-#folders h2, #found-folders h2, #weights h2 {
+#folders h2, #found-folders h2, #weights h2, #update-window h2 {
 	margin-block-start: 0;
 	font-size: 1.1rem;
 }
@@ -659,7 +659,7 @@ dialog::backdrop {
 	color: var(--muted);
 }
 
-#found-add, #add-folder {
+#found-add, #add-folder, #update-install, #update {
 	font-weight: 600;
 	box-shadow: inset 0 0 0 1px var(--wave);
 }
@@ -2901,4 +2901,49 @@ kbd {
 
 #search, #new-tags {
 	border-color: color-mix(in srgb, var(--fg) 55%, var(--bg));
+}
+
+#update[hidden] {
+	display: none;
+}
+
+#update .icon {
+	stroke: var(--wave);
+}
+
+#update-notes {
+	max-block-size: 16rem;
+	overflow: auto;
+	padding-block: var(--space-4);
+	padding-inline: var(--space-6);
+	border-radius: 4px;
+	background: var(--field);
+	h3 {
+		margin-block: 0 var(--space-3);
+		font-size: 0.9rem;
+	}
+}
+
+#update-notes-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+#update-window .hint {
+	font-size: 0.9em;
+	color: var(--muted);
+}
+
+#update-progress {
+	inline-size: 100%;
+}
+
+#update-status:empty {
+	display: none;
+}
+
+#about-updates {
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
 }

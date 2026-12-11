@@ -11,6 +11,7 @@
 // folders of sample apps found (`{ source, path }`), `window.__ffmpeg` whether ffmpeg is installed,
 // `window.__convertFormats` the formats it can write,
 // `window.__unreadable` the paths whose file cannot be read.
+// `window.__update` the new version the updater finds (see `updater`).
 // `window.__drags` keeps each drag started towards another app, and
 // `window.__dragDrop(payload)` plays a drag over the window as Tauri
 // reports it (enter, over, drop, leave; position in physical pixels).
@@ -667,6 +668,35 @@
     },
     app: {
       getVersion: async () => "1.0.0",
+    },
+    // The updater plugin: `check` answers `window.__update` (`{ version,
+    // body }`, null: none), or fails with `window.__updateError`. Each check,
+    // download and restart is recorded in `__calls`, as a command.
+    updater: {
+      check: async () => {
+        window.__calls.push({ command: "plugin:updater|check", args: {} });
+        if (window.__updateError) throw window.__updateError;
+        if (!window.__update) return null;
+        return {
+          currentVersion: "1.0.0",
+          version: window.__update.version,
+          body: window.__update.body ?? null,
+          date: null,
+          downloadAndInstall: async (onEvent) => {
+            window.__calls.push({ command: "plugin:updater|download_and_install", args: {} });
+            onEvent({ event: "Started", data: { contentLength: 1000 } });
+            onEvent({ event: "Progress", data: { chunkLength: 400 } });
+            onEvent({ event: "Progress", data: { chunkLength: 600 } });
+            onEvent({ event: "Finished" });
+            if (window.__installError) throw window.__installError;
+          },
+        };
+      },
+    },
+    process: {
+      relaunch: async () => {
+        window.__calls.push({ command: "plugin:process|restart", args: {} });
+      },
     },
     webview: {
       getCurrentWebview: () => ({

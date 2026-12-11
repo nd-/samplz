@@ -45,6 +45,7 @@ withApp("the page loads every script and lists the library", async (app) => {
     "similar.js",
     "cells.js",
     "settings.js",
+    "updates.js",
     "main.js",
   ]);
   // The last file's functions are there: every file ran.

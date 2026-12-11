@@ -4,6 +4,8 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
 The first version published, under the name samplz: it was called samplr before, and never published under that name. A samplr library (tags, collections, favorites) is taken over at the first launch; the settings of its interface and its window's size start again from their defaults, and the samplr app, if installed, is to be uninstalled.
 
 ### Added
@@ -86,4 +88,5 @@ The first version published, under the name samplz: it was called samplr before,
 - `samplz scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
 - `samplz similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplz/commits/main
+[Unreleased]: https://github.com/nd-/samplz/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nd-/samplz/releases/tag/v1.0.0

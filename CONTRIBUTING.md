@@ -46,7 +46,15 @@ Every test, from the project folder:
 ./tests/run.sh
 ```
 
-It runs the Rust tests first, then the interface's, then the real app's, and stops at the first suite that fails. The interface's need Node (any install: nvm, Homebrew, the system's packages); on the first run the script installs their tools and the browser they drive (`tests/ui/node_modules`, and Playwright's Chromium in its own cache).
+It runs the Rust tests first, then the interface's, then the real app's, and stops at the first suite that fails. To have it run before each push, once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The push is then cancelled when a test fails, or when changes are not committed (the tests would run on them instead of on what is pushed); `git push --no-verify` skips the tests.
+
+ The interface's need Node (any install: nvm, Homebrew, the system's packages); on the first run the script installs their tools and the browser they drive (`tests/ui/node_modules`, and Playwright's Chromium in its own cache).
 
 The real app's run on Linux only, with `tauri-driver` (`cargo install tauri-driver`) and WebKitGTK's `WebKitWebDriver`, and a display: a virtual one when `xvfb-run` is installed (package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora), so that no window opens over your desktop, otherwise your screen; elsewhere the script says they were skipped. Each opens the app's window for a few seconds, on a library of its own: your samples, database and settings are left alone, and nothing is heard (the volume is set to zero).
 

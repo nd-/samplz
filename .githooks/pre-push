@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs every test before a push; the push is cancelled if one fails.
+# Enabled once per clone: git config core.hooksPath .githooks
+# Skipped with: git push --no-verify
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# The tests run on the working tree, not on the commits pushed: changes not
+# committed would be tested in their place.
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "pre-push: changes not committed; commit or stash them, so that the tests run on what is pushed." >&2
+  exit 1
+fi
+
+./tests/run.sh

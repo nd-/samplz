@@ -65,6 +65,9 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
       canvas colours, what is remembered at the next launch (`restart()`).
     - Out of WebDriver's reach: native drag and drop, the system's dialogs, and the window size
       `tauri-plugin-window-state` keeps. Playwright's own WebKit does not run on Fedora.
+- Before each push: `.githooks/pre-push` runs `./tests/run.sh`, once
+  `git config core.hooksPath .githooks` is set in the clone. It refuses a push while tracked
+  files have changes not committed, the tests running on the working tree.
 - Continuous integration: `.github/workflows/tests.yml` runs `./tests/run.sh` at each push to
   `main` and each pull request.
   - On Ubuntu 24.04: every suite; the real app's under `xvfb-run`, `webkit2gtk-driver` for

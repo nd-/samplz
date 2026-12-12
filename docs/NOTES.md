@@ -58,6 +58,10 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
     - Each test starts an app of its own (`tests/app/webdriver.mjs`): a throwaway library and
       `SAMPLZ_DB`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` in a temporary
       folder, so that the user's own are never touched; the volume set to zero before playing.
+    - Four apps at once (`SAMPLZ_APP_TESTS` to change it), each with its own tauri-driver and
+      WebKitWebDriver on ports the system gives: the suite takes about 23 s instead of 56 s
+      one by one. Not alongside the interface's tests, which keep the processor busy: the
+      apps then hang ("page crash or hang").
     - The folder is removed until it stays gone: the app, closing, writes its web storage
       again.
     - For what Chromium cannot show: the page's way to Rust and back, the audio thread, the

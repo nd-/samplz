@@ -4,14 +4,20 @@
 // tauri-driver and WebKitWebDriver are installed, with a display.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test as nodeTest } from "node:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { startApp, writeWav } from "./webdriver.mjs";
 
 const ENTER = "";
-const row = (index) => `#samples tr[data-index="${index}"]`;
+// node:test runs a file's top-level tests one after another: they are
+// gathered here and run at the end of the file in a suite starting
+// SAMPLZ_APP_TESTS apps at once (4 by default).
+const tests = [];
+const test = (...args) => tests.push(args);
+
+const row = (index) =>`#samples tr[data-index="${index}"]`;
 const statusText = 'return document.getElementById("status").textContent';
 
 // Each test gets a fresh app, stopped and deleted afterwards. `options`:
@@ -499,4 +505,8 @@ withApp("a folder removed or switched off while the background pass runs leaves 
   const measured = app.cli("list").filter((sample) => sample.lufs !== null).length;
   assert.equal(app.cli("list").length, 503);
   assert.equal(measured, 503);
+});
+
+describe("the real app", { concurrency: Number(process.env.SAMPLZ_APP_TESTS ?? 4) }, () => {
+  for (const args of tests) nodeTest(...args);
 });

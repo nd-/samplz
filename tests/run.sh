@@ -29,6 +29,8 @@ echo "== The real app (tauri-driver, WebKitGTK)"
 # its web view), and the app needs a display to open its window. With
 # xvfb-run, a virtual one: the windows do not open over the desktop, and the
 # tests run without a screen. To watch them, run the last line without it.
+# The interface's tests keep the processor busy: the real app's run after
+# them, several apps at once (SAMPLZ_APP_TESTS), and would hang alongside.
 if [ "$(uname)" != "Linux" ]; then
   echo "Skipped: the real app is driven on Linux only."
 elif ! command -v tauri-driver >/dev/null || ! command -v WebKitWebDriver >/dev/null; then

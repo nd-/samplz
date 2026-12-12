@@ -5,6 +5,7 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -12,8 +13,6 @@ const root = resolve(import.meta.dirname, "../..");
 const target = process.env.CARGO_TARGET_DIR ?? join(root, "target");
 export const appBinary = join(target, "debug", "samplz-app");
 const cliBinary = join(target, "debug", "samplz");
-const port = 4444;
-const base = `http://127.0.0.1:${port}`;
 
 /// Writes a 16-bit mono WAV of `seconds` of a quiet tone at `path`.
 export function writeWav(path, seconds) {
@@ -37,6 +36,19 @@ export function writeWav(path, seconds) {
 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/// A port free at the time of asking, from the system: several apps run at
+/// once, each with its own tauri-driver and WebKitWebDriver.
+function freePort() {
+  return new Promise((done, fail) => {
+    const server = createServer();
+    server.on("error", fail);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => done(port));
+    });
+  });
+}
 
 /// An app of its own: three samples scanned into a throwaway database, the
 /// app started through tauri-driver. `close()` stops everything and deletes
@@ -71,7 +83,13 @@ export async function startApp({ documents = [] } = {}) {
     }
   }
 
-  const driver = spawn("tauri-driver", ["--port", String(port)], { env, stdio: "ignore" });
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  const driver = spawn(
+    "tauri-driver",
+    ["--port", String(port), "--native-port", String(await freePort())],
+    { env, stdio: "ignore" },
+  );
   let session = null;
   const app = {
     dir,

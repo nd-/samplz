@@ -248,6 +248,13 @@ fn create_collection(name: String) -> Result<i64, String> {
     db::create_collection(&db, &name).map_err(|e| e.to_string())
 }
 
+/// Renames a collection and returns its new name, lowercase.
+#[tauri::command(async)]
+fn rename_collection(collection: i64, name: String) -> Result<String, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    db::rename_collection(&db, collection, &name).map_err(|e| e.to_string())
+}
+
 /// Deletes a collection. The samples are not touched.
 #[tauri::command(async)]
 fn delete_collection(collection: i64) -> Result<(), String> {
@@ -1245,6 +1252,7 @@ fn main() {
             set_collection_color,
             collections,
             create_collection,
+            rename_collection,
             delete_collection,
             add_to_collection,
             collections_holding,

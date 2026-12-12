@@ -415,7 +415,7 @@ function renderCollections() {
       collection.id,
       colorHex(collection.color_id) ?? "",
     );
-    item.title = "Right-click to give it a colour or export its samples";
+    item.title = "Right-click to rename it, give it a colour or export its samples; F2 to rename it";
     item.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       openColorMenu(
@@ -426,8 +426,23 @@ function renderCollections() {
           await invoke("set_collection_color", { collection: collection.id, color });
           await loadCollections();
         },
-        [menuButton("Export to…", () => exportSamples(collection.name, { collection: collection.id }))],
+        [
+          menuButton("Export to…", () => exportSamples(collection.name, { collection: collection.id })),
+          collectionRenameButton(collection),
+        ],
       );
+    });
+    // F2 renames, as for a file in a file manager: the menu opens on its
+    // name's box. Stopped here, or the list would edit its row's tempo.
+    item.addEventListener("keydown", (event) => {
+      if (event.target !== item || event.key !== "F2") return;
+      event.preventDefault();
+      event.stopPropagation();
+      const box = item.getBoundingClientRect();
+      item.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: box.left + 16, clientY: box.bottom }),
+      );
+      contextMenu.querySelector(".rename-collection")?.click();
     });
     const remove = document.createElement("button");
     remove.textContent = "×";
@@ -439,6 +454,47 @@ function renderCollections() {
   collectionList.replaceChildren(...items);
   // The open collection's chip follows its name and its colour.
   renderContextBar();
+}
+
+// "Rename…" in a collection's menu: the button turns into a box holding its
+// name. Enter renames, Esc closes the menu; a name refused keeps the box.
+function collectionRenameButton(collection) {
+  const button = document.createElement("button");
+  button.className = "rename-collection";
+  button.textContent = "Rename…";
+  button.addEventListener("click", () => {
+    const input = document.createElement("input");
+    input.spellcheck = false;
+    input.value = collection.name;
+    input.setAttribute("aria-label", `New name of the collection ${collection.name}`);
+    input.addEventListener("keydown", async (event) => {
+      // The keys typed here are for the name only (see the collection box).
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        closeContextMenu();
+        collectionItem(collection.id)?.focus();
+      }
+      if (event.key !== "Enter" || input.value.trim() === "") return;
+      try {
+        await invoke("rename_collection", { collection: collection.id, name: input.value });
+      } catch (error) {
+        showError(error);
+        input.select();
+        return;
+      }
+      closeContextMenu();
+      await loadCollections();
+      collectionItem(collection.id)?.focus();
+    });
+    button.replaceWith(input);
+    input.focus();
+    input.select();
+  });
+  return button;
+}
+
+function collectionItem(id) {
+  return collectionList.querySelector(`li[data-id="${id}"]`);
 }
 
 function openCollection(id) {

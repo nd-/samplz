@@ -559,6 +559,15 @@
       collections.push({ id, name, color_id: null });
       return id;
     },
+    rename_collection: ({ collection, name: typed }) => {
+      const name = typed.trim().toLowerCase();
+      if (!name) throw "a collection needs a name";
+      if (collections.some((c) => c.name === name && c.id !== collection)) {
+        throw `a collection named "${name}" already exists`;
+      }
+      collections.find((c) => c.id === collection).name = name;
+      return name;
+    },
     delete_collection: ({ collection }) => {
       collections.splice(collections.findIndex((c) => c.id === collection), 1);
       for (const sample of samples) {

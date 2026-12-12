@@ -1089,6 +1089,39 @@ pub fn create_collection(db: &Connection, name: &str) -> Result<i64, Box<dyn Err
     id.ok_or_else(|| format!("a collection named \"{name}\" already exists").into())
 }
 
+/// Renames a collection, its new name lowercase as at its creation, and
+/// returns that name. Its samples and its colour stay.
+pub fn rename_collection(
+    db: &Connection,
+    collection_id: i64,
+    name: &str,
+) -> Result<String, Box<dyn Error>> {
+    let name = name.trim().to_lowercase();
+    if name.is_empty() {
+        return Err("a collection needs a name".into());
+    }
+    let taken: Option<i64> = db
+        .query_row(
+            "SELECT id FROM collections WHERE name = ?1",
+            [&name],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match taken {
+        Some(id) if id == collection_id => return Ok(name),
+        Some(_) => return Err(format!("a collection named \"{name}\" already exists").into()),
+        None => {}
+    }
+    let changed = db.execute(
+        "UPDATE collections SET name = ?1 WHERE id = ?2",
+        params![name, collection_id],
+    )?;
+    if changed == 0 {
+        return Err("this collection no longer exists".into());
+    }
+    Ok(name)
+}
+
 /// Deletes a collection. The samples are not touched.
 pub fn delete_collection(db: &Connection, collection_id: i64) -> Result<(), Box<dyn Error>> {
     db.execute("DELETE FROM collections WHERE id = ?1", [collection_id])?;
@@ -2054,6 +2087,40 @@ mod tests {
             .map(|c| c.name)
             .collect();
         assert_eq!(names, ["drums", "été ambient"]);
+    }
+
+    #[test]
+    fn renaming_a_collection_keeps_its_samples_and_colour() {
+        let db = new_db();
+        let kick = add(&db, "/lib/kick.wav");
+        let drums = create_collection(&db, "drums").unwrap();
+        create_collection(&db, "keepers").unwrap();
+        add_to_collection(&db, drums, &[kick]).unwrap();
+        let color = colors(&db).unwrap()[0].id;
+        set_collection_color(&db, drums, Some(color)).unwrap();
+
+        assert_eq!(
+            rename_collection(&db, drums, " Été Drums ").unwrap(),
+            "été drums"
+        );
+        let renamed = collections(&db)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == drums)
+            .unwrap();
+        assert_eq!(renamed.name, "été drums");
+        assert_eq!(renamed.samples, 1);
+        assert_eq!(renamed.color_id, Some(color));
+
+        // Another collection's name, whatever the case, is refused; its own,
+        // in another case, is no change.
+        assert!(rename_collection(&db, drums, "Keepers").is_err());
+        assert_eq!(
+            rename_collection(&db, drums, "ÉTÉ DRUMS").unwrap(),
+            "été drums"
+        );
+        assert!(rename_collection(&db, drums, "  ").is_err());
+        assert!(rename_collection(&db, 999, "gone").is_err());
     }
 
     #[test]

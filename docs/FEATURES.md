@@ -442,6 +442,8 @@ shown dashed](images/inspector.png)
   A toast confirms "Added 3 samples to keepers".
 - **Take samples out** with the row's ×, Del, or the inspector's box. The samples stay in the
   library.
+- **Rename a collection** with "Rename…" in its right-click menu, or F2 on it: type the new
+  name, Enter. Its samples and its colour stay; a name another collection has is refused.
 - **Open a collection:** the search box then searches inside it.
 - The **Collections column** of the list shows each sample's collections.
 
@@ -559,7 +561,7 @@ for it.
 - **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or
   of the header, folder, collection or tag the keyboard is on; Enter on a column's header sorts
   by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo,
-  Shift+F2 its key.
+  Shift+F2 its key, and renames the collection the keyboard is on.
 - **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they
   get in the way of a screen reader or of dictation.
 - **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open:
@@ -587,7 +589,7 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Ctrl+A                             | Select the whole list                                                         |
 | Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range                                          |
 | Shift+F10                          | The menu of the current row, or of what the keyboard is on                    |
-| F2, Shift+F2                       | Edit the current row's tempo, its key                                         |
+| F2, Shift+F2                       | Edit the current row's tempo, its key; on a collection, rename it             |
 | Ctrl+T                             | Go to the tag box                                                             |
 | Tab                                | Complete the tag being typed, in the tag box or after `#` in the search box   |
 | ← →, Enter, Esc                    | In the tags listed under the search box: choose one, write it, close the list |

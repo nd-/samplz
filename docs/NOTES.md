@@ -1167,6 +1167,12 @@ The two formats:
       refused is not asked again on leaving).
     - The new collection is not opened, so that samples of the list can be dragged onto it at
       once; its × shows under the pointer.
+    - Renaming: "Rename…" in its right-click menu, under "Export to…", turns into a box holding
+      its name (`collectionRenameButton` in `collections.js`); Enter renames
+      (`rename_collection` → `db::rename_collection`: lowercase as at its creation, a name
+      another collection has refused, the box then kept; samples and colour stay), Esc closes
+      the menu. F2 on a collection opens the menu on that box, stopped there so that the list's
+      F2 does not edit its row's tempo; the focus comes back to the collection after.
   - Type (`renderTypes`): the families the library holds, each with its count and a dot of its
     colour (`familyColor`: a hue per family, `oklch`, deeper on the light theme).
     - A click puts `type:family` in the search box in place of any other `type:` word

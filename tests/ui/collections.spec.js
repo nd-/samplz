@@ -157,6 +157,57 @@ test("collection names are lowercase, as tags, listed by name", async ({ page })
   ]);
 });
 
+test("a collection renamed from its menu keeps its samples and colour", async ({ page }) => {
+  await create(page, "Set");
+  await create(page, "Keepers");
+  await select(page, 0, 1);
+  await name(page, 0).click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Set" }).click();
+  await page.keyboard.press("Escape");
+  await item(page, "Set").click({ button: "right" });
+  await menu(page).locator("button", { hasText: "Blue" }).click();
+
+  await item(page, "Set").click({ button: "right" });
+  await menu(page).getByRole("button", { name: "Rename…" }).click();
+  const box = menu(page).getByRole("textbox", { name: "New name of the collection set" });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("set");
+  // Another collection's name, whatever its case: refused, the box kept.
+  await box.fill("KEEPERS");
+  await box.press("Enter");
+  await expect(page.locator("#error-text")).toContainText("already exists");
+  await expect(box).toBeVisible();
+
+  await box.fill("  Live Set ");
+  await box.press("Enter");
+  await expect(menu(page)).toBeHidden();
+  await expect(item(page, "live set").locator(".name")).toHaveText("live set");
+  await expect(item(page, "live set").locator(".count")).toHaveText("2");
+  await expect(item(page, "live set").locator(".name .dot")).toHaveCSS("background-color", "rgb(0, 144, 255)");
+  await expect(row(page, 0).locator("td.collections")).toHaveText("live set");
+  expect((await calls(page, "rename_collection")).at(-1)).toEqual({ collection: 1, name: "  Live Set " });
+  await page.locator("#error-close").click();
+});
+
+test("F2 on a collection renames it, Esc gives up", async ({ page }) => {
+  await create(page, "Set");
+  await item(page, "Set").focus();
+  await page.keyboard.press("F2");
+  const box = menu(page).getByRole("textbox", { name: "New name of the collection set" });
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toBeHidden();
+  await expect(item(page, "Set")).toBeFocused();
+  expect(await calls(page, "rename_collection")).toHaveLength(0);
+
+  await page.keyboard.press("F2");
+  await page.keyboard.type("drums");
+  await page.keyboard.press("Enter");
+  await expect(item(page, "drums")).toBeFocused();
+  // Not the list's F2, which edits the current row's tempo.
+  await expect(page.locator("td.bpm input")).toHaveCount(0);
+});
+
 test("Export to… copies a collection's samples, whatever the list shows", async ({ page }) => {
   await create(page, "Set");
   await select(page, 0, 2);

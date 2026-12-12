@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Rename a collection: "Rename…" in its right-click menu, or F2 on it; its samples and its colour stay.
+
 ## [1.0.0] - 2026-12-11
 
 The first version published, under the name samplz: it was called samplr before, and never published under that name. A samplr library (tags, collections, favorites) is taken over at the first launch; the settings of its interface and its window's size start again from their defaults, and the samplr app, if installed, is to be uninstalled.

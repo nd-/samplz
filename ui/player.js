@@ -105,6 +105,8 @@ function drawWaveform() {
   drawRuler();
   drawRegions();
   placePlayhead();
+  // Gone with the sample it was for (another one selected, or none).
+  renderWaveProgress();
   // The canvas is drawn at the screen's real resolution (twice the CSS size
   // on a Retina or HiDPI screen), otherwise the drawing looks blurry.
   const scale = window.devicePixelRatio;

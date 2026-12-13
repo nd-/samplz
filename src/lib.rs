@@ -811,7 +811,7 @@ pub fn update_waveform(
     if db::has_waveform(db, file_id, stamp)? {
         return Ok(WaveformUpdate::UpToDate);
     }
-    match measure_and_save(db, file_id, stamp, path) {
+    match measure_and_save(db, file_id, stamp, path, &mut |_| {}) {
         Ok(_) => Ok(WaveformUpdate::Computed),
         Err(error) => Ok(WaveformUpdate::Unreadable(error.to_string())),
     }
@@ -1169,18 +1169,22 @@ pub fn detect_tempo(
         _ => return Err(format!("unknown method “{method}”").into()),
     }
     let stamp = db::FileStamp::read(path)?;
-    Ok(measure_and_save(db, file_id, stamp, path)?.measures.tempo)
+    Ok(measure_and_save(db, file_id, stamp, path, &mut |_| {})?
+        .measures
+        .tempo)
 }
 
 /// Decodes a sample and caches everything measured on the way: waveform,
-/// loudness, tempo, timbre, attacks, finer peaks.
+/// loudness, tempo, timbre, attacks, finer peaks. `progress`: see
+/// `waveform::measure_telling`.
 fn measure_and_save(
     db: &Connection,
     file_id: i64,
     stamp: db::FileStamp,
     path: &Path,
+    progress: &mut dyn FnMut(Option<f64>),
 ) -> Result<waveform::Measured, Box<dyn Error>> {
-    let measured = waveform::measure(path)?;
+    let measured = waveform::measure_telling(path, progress)?;
     db::save_waveform(db, file_id, stamp, &measured.peaks, measured.measures)?;
     db::save_attacks(db, file_id, &measured.attacks)?;
     db::save_detail(db, file_id, measured.detail.as_deref())?;
@@ -1195,7 +1199,7 @@ pub fn attacks(db: &Connection, file_id: i64, path: &Path) -> Result<Vec<f32>, B
     if let Some(attacks) = db::attacks(db, file_id, stamp)? {
         return Ok(attacks);
     }
-    Ok(measure_and_save(db, file_id, stamp, path)?.attacks)
+    Ok(measure_and_save(db, file_id, stamp, path, &mut |_| {})?.attacks)
 }
 
 /// The waveform of a sample of the database: the cached one if the file has
@@ -1209,17 +1213,19 @@ pub fn peaks(
     if let Some(peaks) = db::waveform(db, file_id, stamp)? {
         return Ok(peaks);
     }
-    Ok(measure_and_save(db, file_id, stamp, path)?.peaks)
+    Ok(measure_and_save(db, file_id, stamp, path, &mut |_| {})?.peaks)
 }
 
 /// The finest waveform of a sample of the database, the one the interface
 /// draws: its finer peaks when it has some (see `waveform::DETAIL_SECONDS`),
 /// else its peaks; the cached ones if the file has not changed since,
-/// otherwise computed now and cached.
+/// otherwise computed now and cached, `progress` told how far the decoding
+/// is (see `waveform::measure_telling`).
 pub fn detailed_peaks(
     db: &Connection,
     file_id: i64,
     path: &Path,
+    progress: &mut dyn FnMut(Option<f64>),
 ) -> Result<Vec<waveform::Peak>, Box<dyn Error>> {
     let stamp = db::FileStamp::read(path)?;
     if let Some(detail) = db::detail(db, file_id, stamp)? {
@@ -1230,7 +1236,7 @@ pub fn detailed_peaks(
             return Ok(peaks);
         }
     }
-    let measured = measure_and_save(db, file_id, stamp, path)?;
+    let measured = measure_and_save(db, file_id, stamp, path, progress)?;
     Ok(measured.detail.unwrap_or(measured.peaks))
 }
 

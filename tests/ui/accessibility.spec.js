@@ -42,6 +42,18 @@ test("the page says its language and its title, and has its landmarks", async ({
   await expect(page.locator("#toast")).toHaveAttribute("role", "status");
 });
 
+// A sample being decoded while the background pass runs: the box over
+// its waveform.
+async function decodingSample(page) {
+  await page.evaluate(() => {
+    window.__delay = (command) => (command === "waveform" ? 10_000 : 0);
+    window.__emit("measure-progress", { done: 120, total: 2507 });
+  });
+  await name(page, 2).click();
+  await page.evaluate(() => window.__emit("waveform-progress", { path: samples[selected].path, fraction: 0.42 }));
+  await expect(page.locator("#wave-progress")).toBeVisible();
+}
+
 test("every control of the page has a name: the list, a sample selected, Similar", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await expectNamed(page, "at launch");
@@ -287,6 +299,9 @@ for (const theme of ["dark", "light"]) {
     expect.soft(await page.evaluate(lowContrasts), "the header, a new version found").toEqual([]);
     await page.locator("#update").click();
     expect.soft(await page.evaluate(lowContrasts), "the update window").toEqual([]);
+    await page.keyboard.press("Escape");
+    await decodingSample(page);
+    expect.soft(await page.evaluate(lowContrasts), "a sample being decoded").toEqual([]);
   });
 }
 
@@ -362,6 +377,9 @@ for (const theme of ["dark", "light"]) {
     await foundUpdate(page);
     await page.locator("#update").click();
     found.push(...(await axeViolations(page, "a new version found, its window")));
+    await page.keyboard.press("Escape");
+    await decodingSample(page);
+    found.push(...(await axeViolations(page, "a sample being decoded")));
 
     expect([...new Set(found)]).toEqual([]);
   });

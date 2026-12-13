@@ -730,6 +730,18 @@ The two formats:
     under the ruler in `#wave-box` (in the flow, each draw grew it).
   - `samplz::peaks` (`src/lib.rs`, shared with `samplz wave`) returns the cached peaks or
     computes and caches them. A late answer for a sample no longer selected is ignored.
+  - A sample decoded for its waveform (not measured yet, or stale): `waveform::measure_telling`
+    tells how far it is every 16 384 frames, as a share of the length rodio's decoder gives
+    (`None` without one); the `waveform` command sends it as `waveform-progress` (`path`,
+    `fraction`) once the decoding has lasted 200 ms, then every 100 ms at most.
+  - The page shows it in a box in the middle of the waveform (`#wave-progress`,
+    `renderWaveProgress` in `details.js`): "Analysing <name>", a `<progress>` (without a value
+    when the length is unknown) and the percentage; under it, while the background pass runs,
+    "Samples to analyse" and its count (`measureProgress`, kept by `library.js` from
+    `measure-progress`). The bars named by their text (`aria-labelledby`), the box not a live
+    region (the status line tells the pass already); gone with the waveform's answer or another
+    sample selected (`drawWaveform` calls `renderWaveProgress`), an event for another path
+    ignored.
   - Canvas colours go through `cssColor` (a probe element resolves the variable): a canvas
     cannot read `light-dark(…)`.
 - Ruler (`#wave-ruler`, `drawRuler` in `player.js`):

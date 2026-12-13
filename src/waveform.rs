@@ -89,7 +89,25 @@ pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
 /// `pulse::Onsets::attacks`), or for a ReCycle loop where its slices start:
 /// what cuts the waveform into regions.
 pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
+    measure_telling(path, &mut |_| {})
+}
+
+/// How often `measure_telling` tells how far it is, in frames.
+const PROGRESS_FRAMES: usize = 16_384;
+
+/// As `measure`, calling `progress` on the way with the share of the sound
+/// decoded, from 0 to 1, or `None` when its length is not known beforehand
+/// (some MP3s).
+pub fn measure_telling(
+    path: &Path,
+    progress: &mut dyn FnMut(Option<f64>),
+) -> Result<Measured, Box<dyn Error>> {
     let decoder = crate::decoder(path)?;
+    let expected_frames = decoder
+        .total_duration()
+        .map(|length| length.as_secs_f64() * f64::from(decoder.sample_rate().get()))
+        .filter(|frames| *frames > 0.0);
+    let mut frames = 0usize;
     // `get()` turns the `NonZero<u16>` returned by rodio into a plain number.
     let channels = decoder.channels().get() as usize;
     let mut meter = ebur128::EbuR128::new(
@@ -147,6 +165,10 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
         }
         // End of a frame: count it, and close the bucket once it is full.
         if index % channels == channels - 1 {
+            frames += 1;
+            if frames.is_multiple_of(PROGRESS_FRAMES) {
+                progress(expected_frames.map(|expected| (frames as f64 / expected).min(1.0)));
+            }
             onsets.push(frame_sum / channels as f32);
             timbre.push(frame_sum / channels as f32);
             frame_sum = 0.0;
@@ -410,6 +432,19 @@ mod tests {
         let short = dir.path().join("short.wav");
         write_sound(&short, 1, &swing(5 * 44_100));
         assert!(measure(&short).unwrap().detail.is_none());
+    }
+
+    #[test]
+    fn the_decoding_tells_how_far_it_is() {
+        let dir = TempDir::new();
+        let path = dir.path().join("swing.wav");
+        write_sound(&path, 2, &swing(2 * 44_100));
+        let mut told = Vec::new();
+        measure_telling(&path, &mut |fraction| told.push(fraction)).unwrap();
+        // One second of stereo: 44 100 frames, told every 16 384.
+        assert_eq!(told.len(), 2);
+        assert!((told[0].unwrap() - 16_384.0 / 44_100.0).abs() < 0.001);
+        assert!((told[1].unwrap() - 32_768.0 / 44_100.0).abs() < 0.001);
     }
 
     #[test]

@@ -159,12 +159,18 @@ const measuring = document.getElementById("measuring");
 const measureBar = document.getElementById("measure-bar");
 const measureCount = document.getElementById("measure-count");
 
+// The pass's last news: also told over the waveform of a sample being
+// decoded (`renderWaveProgress`).
+let measureProgress = { done: 0, total: 0 };
+
 window.__TAURI__.event.listen("measure-progress", (event) => {
   const { done, total } = event.payload;
+  measureProgress = { done, total };
   measuring.hidden = done >= total;
   measureBar.max = total;
   measureBar.value = done;
   measureCount.textContent = `${done} / ${total}`;
+  renderWaveProgress();
 });
 
 // Folders dropped on the window (not on a collection) are added like those

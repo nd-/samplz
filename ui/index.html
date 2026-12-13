@@ -146,6 +146,14 @@
         <canvas id="wave-played" aria-hidden="true"></canvas>
         <div id="wave-marks" aria-hidden="true"></div>
         <div id="playhead" hidden></div>
+        <div id="wave-progress" hidden>
+          <span id="sample-progress-label">Analysing this sample</span>
+          <progress id="sample-progress" max="1" aria-labelledby="sample-progress-label"></progress>
+          <span id="sample-progress-value"></span>
+          <span id="library-progress-label" class="library-progress">Samples to analyse</span>
+          <progress id="library-progress" class="library-progress" aria-labelledby="library-progress-label"></progress>
+          <span id="library-progress-value" class="library-progress"></span>
+        </div>
       </div>
       <div id="wave-times"><span id="time-played">0:00.00</span><span id="time-total"></span></div>
     </div>

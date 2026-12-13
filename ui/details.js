@@ -469,10 +469,52 @@ async function removeTag(tag) {
   }
 }
 
+// While the selected sample is decoded for its waveform, once it lasts
+// (`waveform-progress`): how far it is over the waveform, and how far the
+// background pass is through the library while it runs.
+const waveProgress = document.getElementById("wave-progress");
+let decoding = { path: null, fraction: null };
+
+window.__TAURI__.event.listen("waveform-progress", (event) => {
+  const { path, fraction } = event.payload;
+  // Late, or for a sample no longer selected.
+  if (path !== samples[selected]?.path || peaks.length > 0) return;
+  decoding = { path, fraction };
+  renderWaveProgress();
+});
+
+function renderWaveProgress() {
+  waveProgress.hidden = decoding.path === null || decoding.path !== samples[selected]?.path;
+  if (waveProgress.hidden) return;
+  document.getElementById("sample-progress-label").textContent = `Analysing ${splitPath(decoding.path).name}`;
+  const bar = document.getElementById("sample-progress");
+  const value = document.getElementById("sample-progress-value");
+  // A length not known beforehand: a bar going without end.
+  if (decoding.fraction === null) {
+    bar.removeAttribute("value");
+    value.textContent = "";
+  } else {
+    bar.value = decoding.fraction;
+    value.textContent = `${Math.floor(decoding.fraction * 100)} %`;
+  }
+  const { done, total } = measureProgress;
+  for (const part of waveProgress.querySelectorAll(".library-progress")) part.hidden = done >= total;
+  const libraryBar = document.getElementById("library-progress");
+  libraryBar.max = Math.max(total, 1);
+  libraryBar.value = done;
+  document.getElementById("library-progress-value").textContent = `${done} / ${total}`;
+}
+
+function stopWaveProgress() {
+  decoding = { path: null, fraction: null };
+  renderWaveProgress();
+}
+
 async function loadWaveform() {
   const path = samples[selected]?.path;
   if (path === undefined) return;
   peaks = [];
+  stopWaveProgress();
   drawWaveform();
   try {
     const result = await invoke("waveform", { path });
@@ -484,6 +526,7 @@ async function loadWaveform() {
     if (samples[selected]?.path !== path) return;
     showError(error);
   }
+  stopWaveProgress();
   drawWaveform();
   // Measured with the waveform: asked once it is there.
   loadAttacks(path);

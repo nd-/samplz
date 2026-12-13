@@ -858,15 +858,41 @@ fn add_folder(folder: PathBuf, library: State<Library>, app: AppHandle) -> Resul
     })
 }
 
+/// The `waveform-progress` event: how far the decoding of the sample at
+/// `path` is, from 0 to 1, `None` when its length is not known beforehand.
+#[derive(Serialize, Clone)]
+struct WaveformProgress<'a> {
+    path: &'a Path,
+    fraction: Option<f64>,
+}
+
 /// The waveform of a sample of the database, its finer peaks for a long
 /// sound (see `samplz::detailed_peaks`), computed and cached first if needed
-/// (a long file can take a moment). Each peak reaches the page as a
-/// `[low, high]` pair.
+/// (a long file can take a moment: once it has lasted 200 ms, how far it is
+/// goes to the page every 100 ms, `waveform-progress`). Each peak reaches the
+/// page as a `[low, high]` pair.
 #[tauri::command(async)]
-fn waveform(path: PathBuf) -> Result<Vec<Peak>, String> {
+fn waveform(app: AppHandle, path: PathBuf) -> Result<Vec<Peak>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let file_id = file_id(&db, &path)?;
-    samplz::detailed_peaks(&db, file_id, &path).map_err(|e| e.to_string())
+    let started = Instant::now();
+    let mut told: Option<Instant> = None;
+    let mut progress = |fraction: Option<f64>| {
+        if started.elapsed() < Duration::from_millis(200)
+            || told.is_some_and(|at| at.elapsed() < Duration::from_millis(100))
+        {
+            return;
+        }
+        told = Some(Instant::now());
+        let _ = app.emit(
+            "waveform-progress",
+            WaveformProgress {
+                path: &path,
+                fraction,
+            },
+        );
+    };
+    samplz::detailed_peaks(&db, file_id, &path, &mut progress).map_err(|e| e.to_string())
 }
 
 /// The small waveforms of the list's rows: for each path, in order, its

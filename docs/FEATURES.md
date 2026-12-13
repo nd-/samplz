@@ -302,6 +302,9 @@ and short sounds are never cut.
 - **Its waveform**, in grey, with the part already played lit in the accent colour, and a
   playhead.
 - **The time played** and the total length under the waveform, and a **time ruler** above it.
+- **While a sample is analysed** (its waveform, loudness, tempo and attacks, measured the first
+  time it is shown, or when the background pass has not reached it yet), a box in the middle of
+  the waveform shows how far it is, and how many samples the background pass has left.
 - **Make the bar taller** by dragging its top edge: the waveform grows with it. A double-click
   on that edge gives the bar its own height back.
 - **Zoom:** the mouse wheel over the waveform zooms on the time under the pointer. Sideways

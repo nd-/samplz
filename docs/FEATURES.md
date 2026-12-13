@@ -433,9 +433,9 @@ only shown dashed](images/inspector.png)
 - **Collections** are samples gathered by hand: what a sound is (`dark`, `vinyl`), where it
   goes (a track, a live set), anything. A sample can be in any number of them. They are not
   saved searches.
-- **One inside another, as folders:** "Textures › Dark", "Track 12 › Drops". Opening a
-  collection lists its samples and those of the collections inside it, and each counts them
-  all, once.
+- **One inside another, as folders, one level deep:** "Textures › Dark", "Track 12 › Drops".
+  A collection inside another holds none. Opening a collection lists its samples and those of
+  the collections inside it, and each counts them all, once.
 - **Names** are lowercase, a space becoming a dash: "Track 12" is `track-12`. Two collections
   side by side cannot share a name; in different places they can.
 - **Create one** with the "+" of the Collections section, with "New collection inside…" in a
@@ -458,15 +458,15 @@ only shown dashed](images/inspector.png)
 - **Right-click a collection** (or Shift+F10 on it) for its menu:
     - **Export to…**;
     - **Rename…** (or F2 on it): its samples, its colour and the collections inside it stay;
-    - **New collection inside…**;
-    - **Move to…**: the top, or any collection but itself and those inside it;
+    - **New collection inside…**, for a collection at the top;
+    - **Move to…**, for a collection holding none: the top, or another collection at the top;
     - **Add to the search**: `#name` in the search box, to combine it with others;
     - its colour.
-- **Move a collection** by dragging it onto another, or onto the section's title to bring it
-  back to the top. With the keys: "Move to…" in its menu.
+- **Move a collection** by dragging it onto another at the top, or onto the section's title
+  to bring it back to the top. With the keys: "Move to…" in its menu.
 - **Fold and unfold** a collection with its arrow, or ← and → on it. Remembered.
-- **Delete a collection** with its ×, confirmed: those inside it go with it, the samples stay in
-  the library.
+- **Delete a collection** with its × or "Delete…" in its menu, confirmed: those inside it go
+  with it, the samples stay in the library.
 - The **Collections column** of the list shows each sample's collections, their paths in the
   tooltip.
 

@@ -146,8 +146,15 @@
     return name;
   };
   const sibling = (parent, name) => collections.find((c) => c.parent_id === parent && c.name === name);
+  // One level only under a collection at the top, as `db::Tree::can_hold`.
+  const canHold = (parent) => {
+    const place = collections.find((c) => c.id === parent);
+    if (!place) throw "this collection no longer exists";
+    if ((place.parent_id ?? null) !== null) throw "a collection inside another cannot hold any";
+  };
   function createCollection(typed, parent) {
     const name = checkName(typed);
+    if (parent !== null) canHold(parent);
     if (sibling(parent, name)) throw `a collection named "${name}" is already there`;
     const id = Math.max(0, ...collections.map((c) => c.id)) + 1;
     collections.push({ id, name, parent_id: parent, color_id: null });
@@ -155,6 +162,7 @@
   }
   function collectionByName(typed) {
     const text = typed.trim().replace(/^#+/, "");
+    if (text.split("/").filter((p) => p.trim() !== "").length > 2) throw `one level only inside a collection: "${text}"`;
     const found = named(text);
     if (found.length === 1) return found[0];
     if (found.length > 1) throw `several collections are named "${text}": write one of ${found.map((id) => pathOf(id).join("/")).join(", ")}`;
@@ -603,8 +611,10 @@
     },
     move_collection: ({ collection, parent }) => {
       const self = collections.find((c) => c.id === collection);
-      if (parent !== null && withInside([collection]).includes(parent)) {
-        throw "a collection cannot go inside itself nor one of its own";
+      if (parent !== null) {
+        if (parent === collection) throw "a collection cannot go inside itself";
+        canHold(parent);
+        if (collections.some((c) => c.parent_id === collection)) throw "a collection holding others cannot go inside one";
       }
       const other = sibling(parent, self.name);
       if (other && other.id !== collection) throw `a collection named "${self.name}" is already there`;

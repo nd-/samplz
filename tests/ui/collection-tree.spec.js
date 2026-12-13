@@ -49,7 +49,7 @@ test("a collection made inside another from its menu", async ({ page }) => {
   await expect(item(page, "drums")).toHaveAttribute("aria-expanded", "true");
   await expect(item(page, "drums").locator(".fold")).toHaveAttribute("title", "Fold drums");
 
-  // The same name beside it is refused, inside another one not.
+  // The same name beside it is refused, at the top not.
   await item(page, "drums").click({ button: "right" });
   await menu(page).getByRole("button", { name: "New collection inside…" }).click();
   await box.fill("big kicks");
@@ -58,12 +58,15 @@ test("a collection made inside another from its menu", async ({ page }) => {
   await expect(box).toBeVisible();
   await page.locator("#error-close").click();
   await page.keyboard.press("Escape");
-  await item(page, "big-kicks").click({ button: "right" });
-  await menu(page).getByRole("button", { name: "New collection inside…" }).click();
-  const inner = menu(page).getByRole("textbox", { name: "Name of the new collection inside big-kicks" });
-  await inner.fill("big kicks");
-  await inner.press("Enter");
-  await expect(names(page)).toHaveText(["drums", "big-kicks", "big-kicks"]);
+  await page.locator("#add-collection").click();
+  await page.locator("#collection-name").fill("big kicks");
+  await page.locator("#collection-name").press("Enter");
+  await expect(names(page)).toHaveText(["big-kicks", "drums", "big-kicks"]);
+
+  // One level only: a collection inside another offers none inside it.
+  await list(page).locator("li[data-id]").nth(2).click({ button: "right" });
+  await expect(menu(page).getByRole("button", { name: "Move to…" })).toBeVisible();
+  await expect(menu(page).getByRole("button", { name: "New collection inside…" })).toHaveCount(0);
 });
 
 test("counts take in those inside, and opening a collection lists theirs too", async ({ page }) => {
@@ -112,17 +115,17 @@ test("folded and unfolded with its button and with ← →, remembered", async (
   expect(await calls(page, "play")).toHaveLength(0);
 });
 
-test("Move to… puts a collection inside another, never inside itself nor its own", async ({ page }) => {
+test("Move to… puts a collection inside one at the top, one level only", async ({ page }) => {
   await nest(page);
   await item(page, "kicks").click({ button: "right" });
   await menu(page).getByRole("button", { name: "Move to…" }).click();
   await expect(menu(page).locator(".label")).toHaveText("Move kicks to");
   const places = menu(page).locator("button");
-  await expect(places).toHaveText(["The top", "drums", "snares", "loops"]);
+  // Only those at the top: one inside another holds none.
+  await expect(places).toHaveText(["The top", "drums", "loops"]);
   // Where it is already: not offered as a move.
   await expect(menu(page).getByRole("button", { name: "drums" })).toBeDisabled();
   await expect(menu(page).getByRole("button", { name: "The top" })).toBeEnabled();
-  await expect(menu(page).getByRole("button", { name: "snares" })).toHaveClass(/nested/);
   await menu(page).getByRole("button", { name: "loops" }).click();
   expect((await calls(page, "move_collection")).at(-1)).toEqual({ collection: 2, parent: 4 });
   await expect(names(page)).toHaveText(["drums", "snares", "loops", "kicks"]);
@@ -130,11 +133,10 @@ test("Move to… puts a collection inside another, never inside itself nor its o
   await expect(item(page, "loops").locator(".count")).toHaveText("2");
   await expect(item(page, "drums").locator(".count")).toHaveText("2");
 
-  // drums: itself and snares, inside it, are not offered; it is at the top.
+  // drums holds snares: it goes inside none, so no Move to….
   await item(page, "drums").click({ button: "right" });
-  await menu(page).getByRole("button", { name: "Move to…" }).click();
-  await expect(places).toHaveText(["The top", "loops", "kicks"]);
-  await expect(menu(page).getByRole("button", { name: "The top" })).toBeDisabled();
+  await expect(menu(page).getByRole("button", { name: "Export to…" })).toBeVisible();
+  await expect(menu(page).getByRole("button", { name: "Move to…" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   // From the keys: Shift+F10 on kicks, back to the top.
@@ -160,18 +162,20 @@ async function drag(page, from, to) {
 
 test("a collection dragged onto another goes inside it, onto the title back to the top", async ({ page }) => {
   await nest(page);
+  // Onto one inside another: refused, nothing sent, no outline left.
   await drag(page, item(page, "loops").locator(".name"), item(page, "snares"));
-  expect((await calls(page, "move_collection")).at(-1)).toEqual({ collection: 4, parent: 3 });
-  await expect(names(page)).toHaveText(["drums", "kicks", "snares", "loops"]);
-  await expect(item(page, "loops")).toHaveCSS("--depth", "2");
+  // Holding others, drums goes inside none.
+  await drag(page, item(page, "drums").locator(".name"), item(page, "loops"));
+  expect(await calls(page, "move_collection")).toHaveLength(0);
+  await expect(list(page).locator(".drop-target")).toHaveCount(0);
+
+  await drag(page, item(page, "loops").locator(".name"), item(page, "drums"));
+  expect((await calls(page, "move_collection")).at(-1)).toEqual({ collection: 4, parent: 1 });
+  await expect(names(page)).toHaveText(["drums", "kicks", "loops", "snares"]);
+  await expect(item(page, "loops")).toHaveCSS("--depth", "1");
   // The release did not open it.
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(item(page, "loops")).not.toHaveClass(/active/);
-
-  // Onto one of its own: refused, nothing sent, no outline left.
-  await drag(page, item(page, "drums").locator(".name"), item(page, "loops"));
-  expect(await calls(page, "move_collection")).toHaveLength(1);
-  await expect(list(page).locator(".drop-target")).toHaveCount(0);
 
   await drag(page, item(page, "loops").locator(".name"), page.locator("#collections-title"));
   expect((await calls(page, "move_collection")).at(-1)).toEqual({ collection: 4, parent: null });

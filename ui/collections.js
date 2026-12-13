@@ -514,8 +514,20 @@ function collectionItemFor(collection, depth, now, searched) {
   return item;
 }
 
+// One level only under a collection at the top (see `db::Tree::can_hold`):
+// `place` holds `collection` if it is at the top and `collection` holds none.
+function canGoInside(collection, place) {
+  return (
+    place.id !== collection.id &&
+    (place.parent_id ?? null) === null &&
+    childrenOf(collection.id).length === 0
+  );
+}
+
 // A collection's right-click menu (Shift+F10 too).
 function openCollectionMenu(collection, x, y) {
+  const atTop = (collection.parent_id ?? null) === null;
+  const holdsSome = childrenOf(collection.id).length > 0;
   const searched = searchedCollections().includes(searchName(collection.id));
   openColorMenu(
     x,
@@ -528,8 +540,8 @@ function openCollectionMenu(collection, x, y) {
     [
       menuButton("Export to…", () => exportCollection(collection)),
       collectionRenameButton(collection),
-      newInsideButton(collection),
-      menuButton("Move to…", () => openMoveMenu(collection, x, y)),
+      ...(atTop ? [newInsideButton(collection)] : []),
+      ...(holdsSome ? [] : [menuButton("Move to…", () => openMoveMenu(collection, x, y))]),
       menuButton(searched ? "Take out of the search" : "Add to the search", () =>
         toggleSearchedCollection(collection.id),
       ),
@@ -538,17 +550,16 @@ function openCollectionMenu(collection, x, y) {
   );
 }
 
-// "Move to…": the places a collection can go, the top or any collection but
-// itself and those inside it, each indented under the one holding it.
+// "Move to…": the places a collection can go, the top or a collection at the
+// top other than itself.
 function openMoveMenu(collection, x, y) {
   menuOpening += 1;
-  const mine = new Set(collectionAndInside(collection.id));
   const items = [menuLabel(`Move ${collection.name} to`)];
   const top = menuButton("The top", () => moveCollection(collection, null));
   if ((collection.parent_id ?? null) === null) top.disabled = true;
   items.push(top);
   for (const place of collectionsInOrder()) {
-    if (mine.has(place.id)) continue;
+    if (!canGoInside(collection, place)) continue;
     const button = menuButton(place.name, () => moveCollection(collection, place.id), false, colorHex(place.color_id) ?? "");
     button.style.setProperty("--depth", collectionPath(place.id).length);
     button.classList.add("nested");
@@ -588,7 +599,8 @@ function dragToNest(item, collection) {
       const onItem = under?.closest("#collection-list li[data-id]");
       const onTitle = under?.closest("#collections-title");
       const id = onItem ? Number(onItem.dataset.id) : null;
-      const allowed = onItem ? !collectionAndInside(collection.id).includes(id) : Boolean(onTitle);
+      const place = collections.find((c) => c.id === id);
+      const allowed = onItem ? place !== undefined && canGoInside(collection, place) : Boolean(onTitle);
       target = allowed ? { element: onItem ?? onTitle, parent: id } : null;
       setDropTarget(target?.element ?? null);
     };

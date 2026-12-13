@@ -546,7 +546,8 @@ The two formats:
      multiple selection and dragging rows onto a collection.
    - Tags merged into collections, which nest (December 2026, a decision taken): users could not
      tell tags from collections, both gathering samples by hand; one concept, a collection, can
-     describe a sound (`dark`) or file it for a use (`track-12`), and holds others as folders.
+     describe a sound (`dark`) or file it for a use (`track-12`), and holds others as folders,
+     one level deep (a decision taken: a collection inside another holds none).
    - Tempo and key: from the file name and the length, or set by hand.
 10. ✅ Settings panel ("Settings…" button).
     - Five tabs down its left side (`#settings-tabs`, `showSettingsTab` in `settings.js`:
@@ -1254,15 +1255,17 @@ The two formats:
       stays a button of the `group`, Tab going through them.
     - One whose `#name` is in the search box is underlined (`.searched`).
     - Its menu (right-click, Shift+F10, `openCollectionMenu`): Export to…, Rename…, New
-      collection inside… (`newInsideButton`, a box as Rename's), Move to… (`openMoveMenu`: the
-      top and every collection but itself and those inside it, indented, its place now greyed;
-      `move_collection` → `db::move_collection`, which refuses the same anyway), Add to the
+      collection inside… (`newInsideButton`, a box as Rename's; at the top only), Move to…
+      (`openMoveMenu`, for a collection holding none: the top and the other collections at the
+      top, its place now greyed; `canGoInside`, as `db::Tree::can_hold`, which
+      `create_collection`, `move_collection` and `collection_by_name` go through), Add to the
       search (`toggleSearchedCollection`: `#searchName` in the box, so that collections
       combine), then the colours.
     - Dragged with the pointer (`dragToNest`: pointer capture, 5 px before it counts, the click
       after the release swallowed) onto another collection, it goes inside; onto the section's
-      title (`#collections-title`), back to the top. Within the page: rows dragged to the DAW
-      go through the system (`startDrag`), which a collection does not.
+      title (`#collections-title`), back to the top; the same rule as Move to…. Within the
+      page: rows dragged to the DAW go through the system (`startDrag`), which a collection
+      does not.
     - Deleting one asks first, saying how many go with it (`db::delete_collection` returns it).
     - The section's "+" opens a box to name a new one (`#new-collection`, hidden otherwise):
       Enter creates it, Esc gives up, leaving the box creates it if a name was typed (a name

@@ -1174,6 +1174,16 @@ impl Tree {
         ids
     }
 
+    /// Whether `parent` can take a collection: one level only under a
+    /// collection at the top, so a collection inside another holds none.
+    fn can_hold(&self, parent: i64) -> Result<(), Box<dyn Error>> {
+        match self.parents.get(&parent) {
+            None => Err("this collection no longer exists".into()),
+            Some(Some(_)) => Err("a collection inside another cannot hold any".into()),
+            Some(None) => Ok(()),
+        }
+    }
+
     /// The sibling of `parent` named `name`, if there is one.
     fn child(&self, parent: Option<i64>, name: &str) -> Option<i64> {
         self.names
@@ -1214,10 +1224,8 @@ pub fn create_collection(
 ) -> Result<i64, Box<dyn Error>> {
     let name = normalize_name(name)?;
     let tree = Tree::read(db)?;
-    if let Some(parent) = parent
-        && !tree.names.contains_key(&parent)
-    {
-        return Err("this collection no longer exists".into());
+    if let Some(parent) = parent {
+        tree.can_hold(parent)?;
     }
     if tree.child(parent, &name).is_some() {
         return Err(format!("a collection named \"{name}\" is already there").into());
@@ -1236,6 +1244,14 @@ pub fn create_collection(
 /// named so is an error asking for the path.
 pub fn collection_by_name(db: &Connection, text: &str) -> Result<i64, Box<dyn Error>> {
     let text = text.trim().trim_start_matches('#');
+    if text
+        .split('/')
+        .filter(|part| !part.trim().is_empty())
+        .count()
+        > 2
+    {
+        return Err(format!("one level only inside a collection: \"{text}\"").into());
+    }
     let tree = Tree::read(db)?;
     let found = tree.named(text);
     match found.as_slice() {
@@ -1334,7 +1350,8 @@ pub fn rename_collection(
 }
 
 /// Puts a collection inside another, or at the top (`None`), with the
-/// collections inside it. Never inside itself nor one of its own.
+/// collections inside it. Only a collection holding none goes inside one at
+/// the top.
 pub fn move_collection(
     db: &Connection,
     collection_id: i64,
@@ -1345,11 +1362,12 @@ pub fn move_collection(
         return Err("this collection no longer exists".into());
     };
     if let Some(parent) = parent {
-        if !tree.names.contains_key(&parent) {
-            return Err("this collection no longer exists".into());
+        if parent == collection_id {
+            return Err("a collection cannot go inside itself".into());
         }
-        if tree.with_descendants(&[collection_id]).contains(&parent) {
-            return Err("a collection cannot go inside itself nor one of its own".into());
+        tree.can_hold(parent)?;
+        if tree.parents.values().any(|&its| its == Some(collection_id)) {
+            return Err("a collection holding others cannot go inside one".into());
         }
     }
     match tree.child(parent, name) {
@@ -1837,14 +1855,17 @@ mod tests {
     }
 
     #[test]
-    fn a_collection_moves_but_never_inside_its_own() {
+    fn collections_go_one_level_deep_only() {
         let db = new_db();
         let drums = create_collection(&db, "drums", None).unwrap();
         let kicks = create_collection(&db, "kicks", Some(drums)).unwrap();
-        let deep = create_collection(&db, "deep", Some(kicks)).unwrap();
+        assert!(create_collection(&db, "deep", Some(kicks)).is_err());
+        assert!(collection_by_name(&db, "drums/kicks/deep").is_err());
+        assert_eq!(collections(&db).unwrap().len(), 2);
+        let deep = create_collection(&db, "deep", None).unwrap();
+        assert!(move_collection(&db, deep, Some(kicks)).is_err());
         assert!(move_collection(&db, drums, Some(deep)).is_err());
         assert!(move_collection(&db, drums, Some(drums)).is_err());
-        move_collection(&db, deep, None).unwrap();
         assert_eq!(collection_paths(&db).unwrap()[&deep], "deep");
         // Not beside one of the same name.
         let other = create_collection(&db, "kicks", None).unwrap();

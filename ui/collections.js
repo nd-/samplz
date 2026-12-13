@@ -541,7 +541,7 @@ function openCollectionMenu(collection, x, y) {
       menuButton("Export to…", () => exportCollection(collection)),
       collectionRenameButton(collection),
       ...(atTop ? [newInsideButton(collection)] : []),
-      ...(holdsSome ? [] : [menuButton("Move to…", () => openMoveMenu(collection, x, y))]),
+      ...(holdsSome ? [] : [moveToButton(collection, x, y)]),
       menuButton(searched ? "Take out of the search" : "Add to the search", () =>
         toggleSearchedCollection(collection.id),
       ),
@@ -552,6 +552,18 @@ function openCollectionMenu(collection, x, y) {
 
 // "Move to…": the places a collection can go, the top or a collection at the
 // top other than itself.
+// Not a `menuButton`: closing the menu first would give the focus back to
+// the list, and the places offered would open with the focus nowhere.
+function moveToButton(collection, x, y) {
+  const button = document.createElement("button");
+  button.textContent = "Move to…";
+  button.addEventListener("click", () => {
+    menuFromKeys = contextMenu.contains(document.activeElement);
+    openMoveMenu(collection, x, y);
+  });
+  return button;
+}
+
 function openMoveMenu(collection, x, y) {
   menuOpening += 1;
   const items = [menuLabel(`Move ${collection.name} to`)];

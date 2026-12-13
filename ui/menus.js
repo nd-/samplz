@@ -74,6 +74,7 @@ async function openContextMenu(x, y) {
       );
       remove.className = "remove-from";
       remove.title = `Remove from ${collectionLabel(collection.id)}`;
+      remove.setAttribute("aria-label", remove.title);
       const line = document.createElement("div");
       line.className = "held nested";
       line.style.setProperty("--depth", depth);

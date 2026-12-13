@@ -127,7 +127,7 @@ test("the Collections section: a chip per collection, dashed for some of the sel
   await expect(chip).toHaveText("set×");
   await expect(chip).not.toHaveClass(/partial/);
   // All: × takes them all out.
-  await chip.getByRole("button", { name: "×" }).click();
+  await chip.getByRole("button", { name: "Take the 2 samples out of set" }).click();
   await expect(chip).toHaveCount(0);
   expect((await calls(page, "remove_from_collection")).at(-1).paths).toHaveLength(2);
 });

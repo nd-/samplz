@@ -948,6 +948,7 @@ function renderCollectionBar() {
       remove.textContent = "×";
       remove.title =
         chosen.length > 1 ? `Take the ${chosen.length} samples out of ${label}` : `Take out of ${label}`;
+      remove.setAttribute("aria-label", remove.title);
       remove.addEventListener("click", () =>
         removeFromCollection(
           chosen.map((sample) => sample.path),

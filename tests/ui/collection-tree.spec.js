@@ -143,8 +143,11 @@ test("Move to… puts a collection inside one at the top, one level only", async
   await item(page, "kicks").focus();
   await page.keyboard.press("Shift+F10");
   await expect(menu(page)).toBeVisible();
-  await menu(page).getByRole("button", { name: "Move to…" }).click();
-  await menu(page).getByRole("button", { name: "The top" }).click();
+  await menu(page).getByRole("button", { name: "Move to…" }).focus();
+  await page.keyboard.press("Enter");
+  // The focus goes on into the places, not back to the list.
+  await expect(menu(page).getByRole("button", { name: "The top" })).toBeFocused();
+  await page.keyboard.press("Enter");
   expect((await calls(page, "move_collection")).at(-1)).toEqual({ collection: 2, parent: null });
   await expect(names(page)).toHaveText(["drums", "snares", "kicks", "loops"]);
   await expect(item(page, "kicks")).toBeFocused();

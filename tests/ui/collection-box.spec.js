@@ -70,7 +70,7 @@ test("suggestions: the collections the selection is not in, filtered by the text
 
 test("a chip's × takes the selection out of the collection, which stays", async ({ page }) => {
   await select(page, 0, 1);
-  await chips(page).filter({ hasText: "dry" }).getByRole("button", { name: "×" }).click();
+  await chips(page).filter({ hasText: "dry" }).getByRole("button", { name: "Take the 2 samples out of dry" }).click();
   await expect(chips(page)).toHaveText(["punchy 1/2×"]);
   expect((await calls(page, "remove_from_collection")).at(-1)).toEqual({
     collection: 1,

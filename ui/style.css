@@ -1232,7 +1232,8 @@ dialog::backdrop {
 
 #collection-list .fold {
 	flex: none;
-	inline-size: 1.2rem;
+	inline-size: 24px;
+	line-height: 28px;
 	color: var(--muted);
 	text-align: center;
 }

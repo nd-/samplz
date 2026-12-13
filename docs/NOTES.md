@@ -686,10 +686,11 @@ The two formats:
       the icon for what lights up; the Geist fonts copied into `site/fonts`.
     - Images: WebP copies of `docs/images` (the two tall ones cropped), and the hero, the real
       app on a demo library in the dark theme at 2x (`hero.webp`, `hero-1440.webp`).
-    - `download.js`: on a Mac or Linux, the visitor's box is marked and the hero's button
-      downloads the `.dmg`, or on Linux the `.deb` or `.rpm` when the browser names the
-      distribution (Firefox on Ubuntu, Debian, Mint or Fedora); otherwise, or without the
-      script, it leads to the Download section.
+    - `download.js`: on a Mac or Linux, the visitor's box is lit and says "Your system" (in
+      words too, not by colour alone), and the hero's button downloads the `.dmg`, or on
+      Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,
+      Debian, Mint or Fedora); otherwise ("Choose your Linux package" on Linux), or without
+      the script, it leads to the Download section.
     - Linux offers the `.deb` and the `.rpm` first, which use the system's WebKitGTK, and the
       AppImage after, which carries Ubuntu 22.04's (it may draw nothing on a much newer
       system), with `chmod +x` since a browser saves it without the right to run. The minimum,

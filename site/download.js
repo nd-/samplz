@@ -13,6 +13,11 @@
 
   const box = document.querySelector(`.platform[data-platform="${system}"]`);
   box.classList.add("yours");
+  // In words too: the lit outline alone would tell it by colour only.
+  const mark = document.createElement("p");
+  mark.className = "led";
+  mark.textContent = "Your system";
+  box.querySelector("h3").after(mark);
   const button = document.getElementById("hero-download");
   const hint = document.getElementById("hero-hint");
   if (mac) {
@@ -23,7 +28,11 @@
   }
   // Firefox names some distributions in its user agent; others say nothing.
   const linuxPackage = /ubuntu|debian|mint/.test(agent) ? "deb" : /fedora/.test(agent) ? "rpm" : null;
-  button.textContent = "Download for Linux";
   hint.textContent = "x86_64: .deb, .rpm or AppImage";
-  if (linuxPackage) button.href = box.querySelector(`[data-package="${linuxPackage}"]`).href;
+  if (!linuxPackage) {
+    button.textContent = "Choose your Linux package";
+    return;
+  }
+  button.textContent = "Download for Linux";
+  button.href = box.querySelector(`[data-package="${linuxPackage}"]`).href;
 })();

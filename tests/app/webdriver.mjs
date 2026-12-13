@@ -207,6 +207,11 @@ export async function startApp({ documents = [] } = {}) {
       'return /^\\d+ sample\\(s\\)$/.test(document.getElementById("status").textContent)',
       true,
     );
+    // Under Xvfb, with no window manager, the window loses the focus now and
+    // then for no reason of the test's, and the page closes its open menu
+    // then (as on a desktop when another window is chosen): a test would
+    // find the box it typed in gone.
+    await app.run('window.removeEventListener("blur", closeContextMenu)');
     await app.settled();
   }
 

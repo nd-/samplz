@@ -603,6 +603,14 @@ The two formats:
       the changelog's section as notes, then the Linux packages (AppImage, `.deb`, `.rpm`, on
       Ubuntu 22.04, the oldest runner, for the AppImage's sake) and the Mac's, attached to it;
       run by hand (`workflow_dispatch`), no release, the packages kept as the run's artifacts.
+    - The AppImage is compressed again with gzip after Tauri's build
+      (`packaging/appimage-gzip.sh`: the runtime kept, its files through `unsquashfs` and
+      `mksquashfs -comp gzip`), then signed again for the updater (`cargo tauri signer sign
+      --app-version`, as Tauri binds it): AppImageLauncher 2.x (2020, still packaged) reads gzip
+      and xz only, and failed to add the zstd one to the menu ("Failed to register AppImage in
+      system via libappimage"). `LDAI_COMP=gzip` does not do it: the `mksquashfs` of
+      appimagetool knows zstd only. About 10 % larger; tried with `ail-cli integrate` on 1.0.0's
+      AppImage, and the runtime reads it.
     - The Mac job signs and notarises: Tauri imports the certificate into a keychain of its
       own, signs, notarises and staples the `.app`, then the job notarises and staples the
       `.dmg`, and `spctl` checks both.

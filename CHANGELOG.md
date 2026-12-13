@@ -25,6 +25,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ### Fixed
 
+- The AppImage can be added to the system's menu by AppImageLauncher 2, which refused it ("Failed to register AppImage in system via libappimage").
 - A file name holding "DM" or "CM" (often a pack's initials, as "DM_Booms_&_Impacts") no longer gives the sample a minor key.
 - A sound over 64 seconds is cut into regions to its end, not only in its first minute, and regions too close to tell apart on screen are joined until you zoom in.
 - The waveform of a sound over 10 seconds zooms in down to a few seconds, where it stopped at about a third of the sound. The sounds concerned are measured again once, in the background.

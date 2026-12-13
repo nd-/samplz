@@ -677,8 +677,8 @@ The two formats:
       (`gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/samplz-updater.key`). Its password
       is kept by the user alone; the key is never in the repository nor pasted anywhere, and
       copies are kept: losing it means the installed versions can no longer be updated.
-    - Remaining: an update tried for real from 1.0.0 to the next version, on the Mac and on
-      Linux with each package.
+    - Tried for real on the Mac: 1.0.0, installed from its `.dmg`, offered 1.1.0 and installed
+      it (13 December 2026). Remaining: on Linux, with each package.
 13. ⏳ The presentation site, `site/`, for `https://samplz.app`.
     - One page in English and its legal notice, plain HTML and CSS without a build. The look
       of a hardware panel in the app's colours: dark only, as the app is by default, the

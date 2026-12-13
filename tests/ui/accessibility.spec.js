@@ -293,11 +293,15 @@ for (const theme of ["dark", "light"]) {
 // axe-core's own audit, the WCAG A and AA rules of 2.0, 2.1 and 2.2: what
 // the checks above do not look at (ARIA roles and attributes that go
 // together, lists and tables, labels, landmarks…). Each violation is told
-// with its rule and the elements at fault.
+// with its rule and the elements at fault. In legacy mode, axe runs in the
+// page alone: otherwise it opens a blank page at each audit to gather the
+// iframes' results, the page having none, which more than doubled the audit's
+// time.
 async function axeViolations(page, where) {
   const { default: AxeBuilder } = require("@axe-core/playwright");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .setLegacyMode(true)
     .analyze();
   return results.violations.map(
     (violation) =>

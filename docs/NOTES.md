@@ -191,6 +191,10 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
   Recycle Bin on Windows).
 - `ebur128` 0.1: a sample's loudness (LUFS, peak), measured with its waveform.
 - `realfft` 3.5 (over RustFFT): the spectra of a sample's timbre (`src/timbre.rs`).
+- `bpm-key` 0.1 (MIT or Apache-2.0, without its `decode` feature, so that it adds no crate):
+  the tempo of a sound over 64 s, through its `advanced` module (`pulse::block_tempo`); a
+  version of it that changes its results means a new `MEASURED` (it says so with its
+  `ALGORITHM_VERSION`).
 - rusqlite's `functions` feature: `unicode_lower`, the search's case folding (see
   `samplz search`).
 - Interface (`src-tauri/Cargo.toml`):
@@ -355,7 +359,7 @@ Tables:
 
 Schema changes:
 
-- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 19 so
+- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 20 so
   far), each step runs once, under `BEGIN IMMEDIATE` so that the app and a command opening the
   database together do not both run it.
 - A new database goes through every step too (the `CREATE TABLE`s are version 0): add a column
@@ -378,9 +382,9 @@ Waveforms:
     `SampleInfo::crest_db`, shown in the RMS and Crest columns and the inspector's Details;
   - the tempo detected from the sound (`detected_bpm`, see `pulse` below);
   - the timbre (`timbre`, see `src/timbre.rs` below);
-  - `measured` = 6 (`MEASURED` in `db.rs`).
-- A row with `measured` below `MEASURED` is stale: the background thread measures the whole
-  library again once, telling the page every 5 s so that the columns fill in; the older
+  - `measured` = 7 (`MEASURED` in `db.rs`).
+- A row with `measured` below `MEASURED` is stale: the background thread measures it again
+  once, telling the page every 5 s so that the columns fill in; the older
   loudness is shown meanwhile.
 - Peaks are built on the fly by merging buckets two by two, so memory use does not depend on
   the file length, which is not always known in advance (some MP3s).
@@ -1575,14 +1579,21 @@ The two formats:
   - Fed during the waveform's decoding (`Onsets`), stored in `waveforms.detected_bpm`.
   - A sound over 64 s (`pulse::MAX_SECONDS`) is no loop but a piece of music, whose length says
     nothing of its tempo: it is found from its pulse alone (`Onsets::steady_tempo`):
-    - In three parts of 30 s, a quarter, a half and three quarters through the sound, the
-      attacks are laid over one another every beat and every four beats (`piled`), for each
-      tempo from 60 to 200 by tenths of a BPM, and the tempo where they pile up most wins, the
-      usual ones preferred between octaves but less than for a loop (a width of 0.7 octave, 0.4
-      for a loop).
-    - The envelope is kept for 20 minutes of sound (1 MB), the regions still those of the first
-      64 s; `db::search` shows it for a sound over 64 s as it does for a loop, without making
-      it a loop (`measured` = 6).
+    - Each block of 30 s, its channels mixed, goes through bpm-key's estimator (`block_tempo`:
+      resampled to 22 050 Hz, its onset envelope, `estimate_tempo` with bpm-key's own
+      preference between octaves, around 140 and 1.3 octave wide) as it is decoded, so that the
+      sound is never kept whole; the first 20 minutes only.
+    - The blocks vote (`vote`): each counts for bpm-key's confidence, the tempos within 2 % of
+      one another together; an introduction or a break without a beat is outvoted.
+    - A sound with fewer than 24 attacks (a drone, silence) gets none.
+    - Measured within 4 % on GiantSteps Tempo (664 two-minute pieces of electronic music) and
+      on 198 pieces rendered from MIDI files of the Lakh MIDI Dataset at a steady tempo:
+      right 78.5 % and 80.8 %, right or at another octave 93.2 % and 98.0 % (see
+      `docs/HISTORY.md`).
+    - The regions stay those of the first 64 s; `db::search` shows the tempo of a sound over
+      64 s as it does a loop's, without making it a loop.
+    - Migration 20 left the waveforms of the sounds of 64 s or less at `measured` = 7: only the
+      longer ones are measured again for it.
   - The octave is the hard part, decided by the likelihood.
   - Shown "≈ 100" like any estimate; the inspector's Details and the cell's tooltip say how it
     was found ("detected from the sound: 8 beats in 4.00 s", `tempoOrigin`).

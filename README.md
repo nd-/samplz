@@ -142,6 +142,7 @@ samplz stands on the work of others:
 - [Symphonia](https://github.com/pdeljanov/Symphonia) reads and decodes the audio files, [rodio](https://github.com/RustAudio/rodio) plays them.
 - [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) changes the tempo and the pitch one without the other, through the [ssstretch](https://github.com/bmisiak/ssstretch) binding.
 - [ebur128](https://github.com/sdroege/ebur128) measures the loudness (EBU R128).
+- [bpm-key](https://github.com/RootInit/bpm-key) finds the tempo of a piece of music.
 - [RustFFT](https://github.com/ejmahler/RustFFT), through [realfft](https://github.com/HEnquist/realfft), computes the spectra that sound alike samples are compared on.
 - [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite), keeps the library.
 - [notify](https://github.com/notify-rs/notify) follows the folders, [walkdir](https://github.com/BurntSushi/walkdir) walks them, [trash](https://github.com/ArturKovacs/trash) sends files to the system's trash, and [clap](https://github.com/clap-rs/clap) reads the command line.

@@ -8,6 +8,9 @@ repository = "https://github.com/nd-/samplz"
 readme = "README.md"
 
 [dependencies]
+# The tempo of a piece of music from its sound (its tempo estimator only:
+# without its `decode` feature it adds no crate samplz lacks)
+bpm-key = { version = "0.1", default-features = false }
 # Command-line argument parsing, described by a `struct`
 clap = { version = "4.6", features = ["derive"] }
 # The system's standard data folder (~/.local/share, ~/Library/Application Support)

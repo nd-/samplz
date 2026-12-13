@@ -113,14 +113,14 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 19;
+const SCHEMA_VERSION: i64 = 20;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
-/// too, 6 the tempo of the sounds too long to be loops. A row of an older
-/// version is stale: computed again, once, in the background, its loudness
-/// shown meanwhile.
-const MEASURED: i64 = 6;
+/// too, 6 the tempo of the sounds too long to be loops, 7 that tempo found
+/// through bpm-key. A row of an older version is stale: computed again,
+/// once, in the background, its loudness shown meanwhile.
+const MEASURED: i64 = 7;
 
 /// Brings a database created by an older samplz up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
@@ -349,6 +349,18 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         db.execute_batch(
             "ALTER TABLE files ADD COLUMN added INTEGER;
              PRAGMA user_version = 19;",
+        )?;
+    }
+    if version < 20 {
+        // `MEASURED` 7 changes the tempo of the sounds too long to be loops
+        // only: the others are up to date as they are, so that only those
+        // are decoded again, not the whole library. A length unknown is
+        // measured again.
+        db.execute_batch(
+            "UPDATE waveforms SET measured = 7
+             WHERE measured = 6
+               AND file_id IN (SELECT id FROM files WHERE duration_secs <= 64);
+             PRAGMA user_version = 20;",
         )?;
     }
     db.execute_batch("COMMIT")?;
@@ -1838,6 +1850,37 @@ mod tests {
         .unwrap();
         set_up(&db).unwrap();
         assert_eq!(duplicates(&db), ["/lib/kick.wav", "/packs/Kick copy.wav"]);
+    }
+
+    #[test]
+    fn only_long_sounds_are_measured_again_for_their_tempo() {
+        let db = new_db();
+        let stamp = FileStamp {
+            size: 100,
+            modified: 1_000,
+        };
+        let short = add(&db, "/lib/loop.wav");
+        let long = add(&db, "/lib/piece.wav");
+        db.execute("UPDATE files SET duration_secs = 200 WHERE id = ?1", [long])
+            .unwrap();
+        for id in [short, long] {
+            save_waveform(
+                &db,
+                id,
+                stamp,
+                &[(-0.5, 0.5); 4],
+                waveform::Measures::default(),
+            )
+            .unwrap();
+        }
+        db.execute_batch(
+            "UPDATE waveforms SET measured = 6;
+             PRAGMA user_version = 19;",
+        )
+        .unwrap();
+        set_up(&db).unwrap();
+        assert!(has_waveform(&db, short, stamp).unwrap());
+        assert!(!has_waveform(&db, long, stamp).unwrap());
     }
 
     #[test]

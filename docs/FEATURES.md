@@ -149,9 +149,9 @@ samplz takes the tempo from the first of these sources that gives one:
 4. **The sound itself**, as a last resort, for loops and for long sounds. On a test library of
    1,672 loops whose name gave the tempo, this was right about 6 times in 10. Most of the misses
    were half or double the tempo. A sound over 64 seconds, a piece of music rather than a loop,
-   has its tempo found from its pulse alone: on 126 loops of known tempo repeated to 100
-   seconds, right about 3 times in 4, the misses being half, double, or a dotted rhythm taken
-   for the beat (3:2, 4:3). It was not tried on pieces of music of known tempo.
+   has its tempo found from its pulse alone, each half minute of it voting: on 664 pieces of
+   electronic music and 198 pieces of pop and rock of known tempo, right about 4 times in 5,
+   and right or at half or double the tempo more than 9 times in 10.
 
 Other ways to set it:
 

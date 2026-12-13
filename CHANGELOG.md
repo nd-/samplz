@@ -8,6 +8,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - Rename a collection: "Rename…" in its right-click menu, or F2 on it; its samples and its colour stay.
 
+### Changed
+
+- The tempo of a sound over 64 seconds, a piece of music, is found far more often: right about 4 times in 5 on pieces of known tempo, against 1 in 2 to 3 in 4 before. Those sounds are measured again once, in the background.
+
 ### Fixed
 
 - A file name holding "DM" or "CM" (often a pack's initials, as "DM_Booms_&_Impacts") no longer gives the sample a minor key.

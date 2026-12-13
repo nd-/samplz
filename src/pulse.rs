@@ -5,10 +5,13 @@
 // attacks wins. Fed during the waveform's decoding, nothing more is read.
 //
 // A sound longer than a loop can be (a piece of music) has its tempo found
-// from its pulse alone (`Onsets::steady_tempo`). Tried on 126 loops of
-// known tempo each repeated to 100 s: right 74 % of the time, twice or half
-// the tempo 10 %, and 3:2, 4:3 or their inverses 11 %, the dotted rhythms
-// of percussion and trap; the rest are parts without drums.
+// from its pulse alone (`Onsets::steady_tempo`): each block of 30 s goes
+// through bpm-key's estimator and the blocks vote. Measured within 4 %: right
+// 78.5 % of the time on the 664 two-minute pieces of GiantSteps Tempo
+// (electronic music) and 80.3 % on 198 pieces rendered from MIDI files of
+// steady tempo (pop and rock), right or at another octave 93.2 % and 97.5 %;
+// the pulse of samplz alone gave 50.6 % and 76.8 %, often taking a 128 for
+// an 85 (2:3).
 //
 // Measured on the 1670 loops of the Linux library whose name gives the tempo
 // (see docs/NOTES.md): right 62.9 % of the time, half or double 15.1 %; the
@@ -32,8 +35,8 @@ pub const MAX_SECONDS: f64 = 64.0;
 /// fill memory): 20 minutes, under a megabyte.
 const MAX_ENVELOPE_SECONDS: f64 = 1200.0;
 
-/// The length of each part of a long sound its tempo is looked for in:
-/// short enough for a tempo a twentieth of a BPM off to stay on the beat.
+/// The length of each block of a long sound its tempo is looked for in:
+/// that of the clips bpm-key is tuned on.
 const PULSE_SECONDS: f64 = 30.0;
 
 /// The attack envelope of a sound, built frame by frame: the rises of
@@ -52,6 +55,11 @@ pub struct Onsets {
     /// The level of each step (the logarithm of its energy, every band
     /// together): an attack is one only well above the sound's floor.
     levels: Vec<f32>,
+    /// The frames of the block of `PULSE_SECONDS` being filled, given to
+    /// bpm-key once full: a sound is never kept whole.
+    block: Vec<f32>,
+    /// The tempo bpm-key found in each full block, with its confidence.
+    block_tempos: Vec<(f64, f32)>,
 }
 
 /// The smallest rise of the envelope shown as an attack on the waveform (in
@@ -92,6 +100,8 @@ impl Onsets {
             frames: 0,
             envelope: Vec::new(),
             levels: Vec::new(),
+            block: Vec::new(),
+            block_tempos: Vec::new(),
         }
     }
 
@@ -100,6 +110,13 @@ impl Onsets {
         self.frames += 1;
         if self.frames as f64 > MAX_ENVELOPE_SECONDS * self.sample_rate {
             return;
+        }
+        self.block.push(sample);
+        if self.block.len() as f64 >= PULSE_SECONDS * self.sample_rate {
+            if let Some(tempo) = block_tempo(&self.block, self.sample_rate as u32) {
+                self.block_tempos.push(tempo);
+            }
+            self.block.clear();
         }
         self.low += self.low_coefficient * (sample - self.low);
         self.mid += self.mid_coefficient * (sample - self.mid);
@@ -214,68 +231,59 @@ impl Onsets {
         best.map(|(_, tempo)| tempo.round() as u32)
     }
 
-    /// The tempo of a sound too long to be a loop, a piece of music. For
-    /// each tempo, the attacks are laid over one another beat after beat:
-    /// at the sound's tempo those on the beat pile up at one place, at any
-    /// other they spread. Looked for in three parts of the sound, a quarter,
-    /// a half and three quarters through, so that an introduction or a
-    /// break without a beat does not decide; by tenths of a BPM from 60 to
-    /// 200, the usual tempos preferred between octaves, less than for a
-    /// loop: what piles up says more here than the few tempos a length
-    /// allows.
+    /// The tempo of a sound too long to be a loop, a piece of music: the
+    /// one most of its blocks of `PULSE_SECONDS` give (`vote`). A sound
+    /// without attacks (a drone, silence) has none, whatever period bpm-key
+    /// finds in its noise.
     fn steady_tempo(&self) -> Option<u32> {
-        let steps_per_second = self.sample_rate / HOP as f64;
-        let length = (PULSE_SECONDS * steps_per_second) as usize;
-        if self.envelope.len() < 2 * length {
+        let attacks = self.envelope.iter().filter(|&&rise| rise > MIN_ATTACK);
+        if attacks.count() < 24 {
             return None;
         }
-        let tempos: Vec<f64> = (600..=2000).map(|tenth| f64::from(tenth) / 10.0).collect();
-        let mut scores = vec![0.0f32; tempos.len()];
-        let mut parts = 0;
-        for quarter in 1..=3 {
-            let from = (self.envelope.len() - length) * quarter / 4;
-            let part = &self.envelope[from..from + length];
-            if part.iter().filter(|&&rise| rise > MIN_ATTACK).count() < 8 {
-                continue;
-            }
-            parts += 1;
-            let mean = part.iter().sum::<f32>() / part.len() as f32;
-            let attacks: Vec<f32> = part.iter().map(|v| (v - mean).max(0.0)).collect();
-            let level = attacks.iter().sum::<f32>() / attacks.len() as f32 + 1e-9;
-            for (score, tempo) in scores.iter_mut().zip(&tempos) {
-                let period = 60.0 / tempo * steps_per_second;
-                *score += (piled(&attacks, period) + piled(&attacks, 4.0 * period)) / level;
-            }
-        }
-        if parts == 0 {
-            return None;
-        }
-        let best = scores
-            .iter()
-            .zip(&tempos)
-            .map(|(score, tempo)| (score * usual(*tempo, 0.7), *tempo))
-            .max_by(|a, b| a.0.total_cmp(&b.0))?;
-        Some(best.1.round() as u32)
+        vote(&self.block_tempos).map(|tempo| tempo.round() as u32)
     }
 }
 
-/// The attacks laid over one another every `period` steps: the mean of
-/// those at the place of the beat where they pile up most, an attack
-/// counting for the step before and the one after too.
-fn piled(attacks: &[f32], period: f64) -> f32 {
-    let places = period.ceil() as usize;
-    let mut sums = vec![0.0f32; places];
-    let mut counts = vec![0u32; places];
-    for (step, attack) in attacks.iter().enumerate() {
-        let place = (step as f64 % period) as usize;
-        sums[place] += attack;
-        counts[place] += 1;
-    }
-    let mean = |place: usize| sums[place % places] / counts[place % places].max(1) as f32;
-    (0..places)
-        .map(|place| mean(place + places - 1) + mean(place) + mean(place + 1))
-        .fold(0.0, f32::max)
-        / 3.0
+/// The tempo bpm-key finds in a block of sound and how sure it is, with its
+/// own preference between octaves (around 140, 1.3 octave wide), which
+/// measured better than samplz's on pieces of music.
+fn block_tempo(block: &[f32], sample_rate: u32) -> Option<(f64, f32)> {
+    use bpm_key::advanced::{estimate_tempo, onset_envelope, resample, stft};
+    let rate = bpm_key::ANALYSIS_RATE;
+    let sound = resample(block, sample_rate, rate);
+    let spectrogram = stft(&sound, rate as f32, 1024, 256);
+    let envelope = onset_envelope(&spectrogram);
+    let prior = bpm_key::Config::default()
+        .tempo_prior()
+        .map(|(bpm, octaves)| bpm_key::advanced::Prior { bpm, octaves });
+    let tempo = estimate_tempo(&envelope, spectrogram.fps(), prior)?;
+    Some((f64::from(tempo.bpm), tempo.confidence))
+}
+
+/// The tempo most blocks agree on, each counting for its confidence, those
+/// within 2 % of one another counting together: a break or an
+/// introduction without a beat is outvoted. `None` without a block.
+fn vote(tempos: &[(f64, f32)]) -> Option<f64> {
+    let near = |a: f64, b: f64| (a - b).abs() <= 0.02 * b;
+    let weight = |tempo: f64| -> f32 {
+        tempos
+            .iter()
+            .filter(|(other, _)| near(*other, tempo))
+            .map(|(_, confidence)| confidence)
+            .sum()
+    };
+    let (winner, _) = tempos
+        .iter()
+        .map(|(tempo, _)| (*tempo, weight(*tempo)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let agreeing = tempos.iter().filter(|(tempo, _)| near(*tempo, winner));
+    let (sum, total) = agreeing.fold((0.0, 0.0), |(sum, total), (tempo, confidence)| {
+        (
+            sum + tempo * f64::from(*confidence),
+            total + f64::from(*confidence),
+        )
+    });
+    (total > 0.0).then(|| sum / total)
 }
 
 /// How usual a tempo is: around 110, within about `width` octaves.

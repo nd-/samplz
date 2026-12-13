@@ -8,6 +8,7 @@ use std::path::Path;
 /// Each dependency credited, with what the Credits must say of it: its name,
 /// or its project's when the crate is part of a bigger one.
 const CREDITED: &[(&str, &str)] = &[
+    ("bpm-key", "bpm-key"),
     ("clap", "clap"),
     ("ebur128", "ebur128"),
     ("realfft", "realfft"),

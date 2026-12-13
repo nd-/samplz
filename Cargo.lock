@@ -227,6 +227,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpm-key"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5a2c949429de5681f5ad1f41a6cd5b7315171ed2ceba0fd8d931535957fd70f"
+dependencies = [
+ "ebur128",
+ "realfft",
+]
+
+[[package]]
 name = "brotli"
 version = "9.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3553,6 +3563,7 @@ dependencies = [
 name = "samplz"
 version = "1.0.0"
 dependencies = [
+ "bpm-key",
  "clap",
  "dirs",
  "dunce",

@@ -399,8 +399,26 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     octave.
   - An autocorrelation of the envelope at one to four beats was tried first: 56 % right, the
     4:3 errors a third of the set.
-  - Not tried on pieces whose tempo is known: the five the detection was asked for have none
-    written.
+  - Not tried on pieces whose tempo is known until 13 December 2026: the five the detection
+    was asked for have none written.
+  - On 13 December 2026, `steady_tempo` (the attacks of three parts of 30 s laid over one
+    another, by tenths of a BPM from 60 to 200, the usual tempos preferred within 0.7 octave)
+    was measured on pieces of known tempo, within 4 %: GiantSteps Tempo (664 Beatport previews
+    of 2 min, electronic music, the crowd's tempos of `annotations_v2`; audio from JKU's copy)
+    right 50.6 %, right or at another octave 76.4 %, its misses mostly half (167) and 2:3 (90,
+    a 128 taken for an 85); 198 pieces of the Lakh MIDI Dataset (`clean_midi`, one per artist,
+    a single tempo, 4/4, drums, over 150 s) rendered by FluidSynth with FluidR3_GM, right
+    76.8 %, 88.4 % at another octave. bpm-key (librosa's method, its default prior) on the same:
+    79.6 % and 92.9 %, 80.3 % and 97.5 %, hence its estimator for these sounds.
+  - Its prior's centre and width were tried (100 to 140, 0.4 to 1.3 octave): its default, 140
+    and 1.3, was best taken over both sets (a centre of 120 gave 84.3 % on the MIDI pieces but
+    64.9 % on GiantSteps).
+  - Blocks of 30 s voting gave what the whole sound gave (78.5 % and 80.8 %); the first block
+    alone, their median or only the three at the quarters did no better. Refining the tempo
+    voted to a tenth of a BPM on samplz's attacks (`piled`, within 3 %) did not help: within 1
+    BPM 71.1 % against 70.0 % on GiantSteps, 78.3 % against 80.3 % on the MIDI pieces.
+  - The MIDI pieces' tempo is the one written in their file, sometimes half or double the one
+    counted; neither set is of dub or reggae, where a groove is as much 70 as 140.
   - Measured on the 1670 loops of the Linux library whose name gives the tempo (the experiment
     is not kept in the repository): right 62.9 % of the time, half or double 15.1 %, 63.7 %
     under 4 s; the tempo is among the candidates for 92.1 % of them.

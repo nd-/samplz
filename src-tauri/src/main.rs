@@ -1188,11 +1188,26 @@ fn main() {
     // GTK 3 under Wayland answers only the first request for the dragged
     // file's path: the drop reaches the receiver empty. Through XWayland the
     // drag goes through X11, which works, and is what most Linux DAWs use.
-    // A `GDK_BACKEND` set by the user still wins.
+    // A `GDK_BACKEND` set by the user still wins. Without XWayland (no
+    // `DISPLAY`), X11 would open no window at all: Wayland then, without
+    // dragging out.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("GDK_BACKEND").is_none() {
+    if std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var_os("DISPLAY").is_some()
+        && std::env::var_os("GDK_BACKEND").is_none()
+    {
         // SAFETY: no other thread is running yet to read the environment.
         unsafe { std::env::set_var("GDK_BACKEND", "x11") };
+    }
+    // WebKitGTK's DMA-BUF renderer draws a blank window with NVIDIA's own
+    // driver (the file below is its; nouveau has none). The user's setting
+    // still wins.
+    #[cfg(target_os = "linux")]
+    if std::path::Path::new("/proc/driver/nvidia/version").exists()
+        && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
+    {
+        // SAFETY: as above.
+        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
     }
 
     let (requests, receiver) = mpsc::channel();

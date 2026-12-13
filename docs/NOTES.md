@@ -533,7 +533,13 @@ The two formats:
      `Cargo.toml`: file URIs escaped, handlers kept until the receiver asks for the file;
      upstream issue crabnebula-dev/drag-rs#84).
    - Under Wayland, GTK 3 answers only the first request for the file, so the app sets
-     `GDK_BACKEND=x11` at startup (XWayland) unless the variable is already set.
+     `GDK_BACKEND=x11` at startup (XWayland) unless the variable is already set, and only when
+     `DISPLAY` says XWayland is there: without it X11 would open no window, and the app stays
+     on Wayland, without dragging out.
+   - With NVIDIA's own driver (`/proc/driver/nvidia/version`, which nouveau does not make),
+     the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless already set: WebKitGTK's DMA-BUF
+     renderer draws a blank window there (known from Tauri's issues, not seen here: no NVIDIA
+     machine).
    - The page cancels `dragstart`, otherwise WebKit starts its own drag too.
    - A drag starts after the mouse moves 5 pixels with the button held, so a click still
      selects and plays; the file is offered as a copy (`mode: "copy"`), never moved; the drag

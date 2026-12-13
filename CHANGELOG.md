@@ -27,6 +27,8 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ### Fixed
 
+- On Linux under Wayland without XWayland, the window opens (it did not open at all); dragging samples out then does not work.
+- With NVIDIA's own driver on Linux, the window is no longer blank.
 - The AppImage can be added to the system's menu by AppImageLauncher 2, which refused it ("Failed to register AppImage in system via libappimage").
 - A file name holding "DM" or "CM" (often a pack's initials, as "DM_Booms_&_Impacts") no longer gives the sample a minor key.
 - A sound over 64 seconds is cut into regions to its end, not only in its first minute, and regions too close to tell apart on screen are joined until you zoom in.

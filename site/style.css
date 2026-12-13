@@ -390,6 +390,13 @@ main,
   margin-top: 0.5rem;
 }
 
+.downloads .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
 /* The visitor's own system, as download.js finds it: lit like the badge. */
 .platform.yours {
   border-color: var(--amber);

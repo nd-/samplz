@@ -686,8 +686,15 @@ The two formats:
       the icon for what lights up; the Geist fonts copied into `site/fonts`.
     - Images: WebP copies of `docs/images` (the two tall ones cropped), and the hero, the real
       app on a demo library in the dark theme at 2x (`hero.webp`, `hero-1440.webp`).
-    - `download.js`: on a Mac or Linux, the hero's button downloads that system's package and
-      its box is marked; otherwise, or without the script, it leads to the Download section.
+    - `download.js`: on a Mac or Linux, the visitor's box is marked and the hero's button
+      downloads the `.dmg`, or on Linux the `.deb` or `.rpm` when the browser names the
+      distribution (Firefox on Ubuntu, Debian, Mint or Fedora); otherwise, or without the
+      script, it leads to the Download section.
+    - Linux offers the `.deb` and the `.rpm` first, which use the system's WebKitGTK, and the
+      AppImage after, which carries Ubuntu 22.04's (it may draw nothing on a much newer
+      system), with `chmod +x` since a browser saves it without the right to run. The minimum,
+      glibc 2.35 (`samplz-ffmpeg`; `samplz-app` 2.34), is said: Ubuntu 22.04, Debian 12,
+      Fedora 36.
     - At each release, the version in `index.html` and `download.js` is changed (the packages'
       links name it): `grep -rn 1.0.0 site` finds every place.
     - `matomo.js`: the publisher's Matomo (`matomo.dataetic.fr`, site 7), without cookies;

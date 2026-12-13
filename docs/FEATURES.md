@@ -64,8 +64,11 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
   one-second loop really lasts one second.
 - **Unreadable files** are counted and skipped, and never stop a scan.
-- **Installation:** a `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), and an
-  AppImage, a `.deb` and an `.rpm` for Linux, each with its own ffmpeg; or built from its code.
+- **Installation:** a `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), and a
+  `.deb`, an `.rpm` and an AppImage for Linux (x86_64, glibc 2.35 or later: Ubuntu 22.04,
+  Debian 12, Fedora 36 and later), each with its own ffmpeg; or built from its code. The
+  `.deb` and the `.rpm` use the system's WebKitGTK, the AppImage carries an older one of its
+  own, which a much newer system may not draw with.
   The Mac's is not signed with an Apple Developer ID yet: macOS asks to allow it, once, in
   System Settings › Privacy & Security.
 

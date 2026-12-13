@@ -26,7 +26,7 @@ A graphical interface, and a command line (`samplz`) for scripts. Every feature 
 Each version's packages are attached to its page of [GitHub Releases](https://github.com/nd-/samplz/releases), ffmpeg included (conversion needs nothing else):
 
 - **Mac**: `samplz_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplz into Applications. It is signed with an Apple Developer ID and notarised by Apple: macOS opens it without a warning.
-- **Linux**: the AppImage, which runs on most distributions (`chmod +x samplz_*.AppImage`, then run it), or the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager: `sudo apt install ./samplz_*.deb`, `sudo dnf install ./samplz-*.rpm`.
+- **Linux**, x86_64, from Ubuntu 22.04, Debian 12 or Fedora 36 on (glibc 2.35 or later): the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager, `sudo apt install ./samplz_*.deb` or `sudo dnf install ./samplz-*.rpm`; they use the system's own WebKitGTK. Elsewhere the AppImage, which carries its own: a browser saves it without the right to run, so `chmod +x samplz_*.AppImage`, then run it.
 
 Once installed, samplz tells you when a new version is out and installs it for you (Settings › Options switches the check off).
 

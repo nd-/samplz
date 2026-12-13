@@ -1475,7 +1475,9 @@ The two formats:
   - A one-shot (by hand, its chunk or its words) gets no tempo from its length; a sample
     nothing describes keeps it, and that tempo makes it a guessed loop (`db::search`).
   - A lone letter is a key only next to a tempo ("Kick_A" is not in A) or with a quality
-    ("Cmaj", "F#m"); the note's letter must be upper case. Keys in sharps ("A#m" for "Bbm").
+    ("Cmaj", "F#m"); the note's letter must be upper case, and an upper-case "M" alone is no
+    quality ("DM", a pack's initials; "CM" written for major and minor alike). Keys in sharps
+    ("A#m" for "Bbm").
   - Camelot (Settings › Display › Keys, `keyNotation` in `localStorage`):
     - Keys shown as on Camelot's wheel ("8A" for Am, "8B" for C), a conversion at display only
       (`keyText` in `base.js`: the Key cell, the note in its tooltip, the inspector, the

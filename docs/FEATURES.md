@@ -164,7 +164,8 @@ Other ways to set it:
 ### Key
 
 - From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so
-  "Kick_A" is not in A), else from the ACID chunk's root note.
+  "Kick_A" is not in A, and "DM" or "CM" give no key, being as often initials or major as
+  minor), else from the ACID chunk's root note.
 - Double-click a Key cell to set it, in any spelling: it is shown in sharps.
 - **Camelot notation** (Settings › Display › Keys): keys are shown as on the Camelot wheel DJs
   use, "8A" for A minor, "8B" for C major. Two keys mix well when their numbers are the same or

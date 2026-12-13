@@ -90,7 +90,9 @@ fn written_tempo(words: &[&str]) -> Option<u32> {
 /// Returns the key in sharps ("A#m" for "Bbm") and whether it was written
 /// with a quality ("m", "maj"…), which makes a lone letter believable.
 /// The note's letter must be upper case: "a", "am" or "em" in a name are
-/// more often words than keys.
+/// more often words than keys. A lone upper-case "M" is no quality: "DM" is
+/// more often initials (Devious Machines) than D minor, and "CM" is written
+/// for C major as well as for C minor.
 fn key_word(word: &str) -> Option<(String, bool)> {
     let mut chars = word.chars();
     let letter = chars.next()?;
@@ -104,6 +106,9 @@ fn key_word(word: &str) -> Option<(String, bool)> {
         Some('b') => (-1, &rest[1..]),
         _ => (0, &rest[..]),
     };
+    if quality == "M" {
+        return None;
+    }
     let minor = match quality.to_lowercase().as_str() {
         "" => false,
         "m" | "min" | "minor" => true,
@@ -337,6 +342,14 @@ mod tests {
         // A tempo elsewhere in the name is not enough.
         assert_eq!(key_from_name("Kit_A_Loop_120"), None);
         assert_eq!(key_from_name("Kit_A_Loop_120bpm"), None);
+    }
+
+    #[test]
+    fn no_key_from_initials() {
+        assert_eq!(key_from_name("DM_Booms_&_Impacts_31"), None);
+        assert_eq!(key_from_name("Pad 120 CM"), None);
+        assert_eq!(key_from_name("Pad 120 Cm").as_deref(), Some("Cm"));
+        assert_eq!(key_from_name("Pad CMin").as_deref(), Some("Cm"));
     }
 
     #[test]

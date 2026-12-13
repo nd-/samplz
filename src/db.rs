@@ -1,6 +1,7 @@
-// samplz's SQLite database: the known samples and their tags.
-// Tags live here, never inside the audio files.
+// samplz's SQLite database: the known samples and their collections.
+// Collections live here, never inside the audio files.
 
+use std::collections::HashMap;
 use std::env;
 use std::error::Error;
 use std::fs;
@@ -32,7 +33,7 @@ fn db_path() -> Result<PathBuf, Box<dyn Error>> {
 
 /// samplz was called samplr until version 1.1: its folder and database,
 /// found in the system's data folder with none of the new name, are renamed,
-/// so that tags, collections and favorites are kept. The database's `-wal`
+/// so that collections and favorites are kept. The database's `-wal`
 /// and `-shm` files go with it, or the changes they hold would be lost.
 fn take_over_old_name(data: &Path) -> Result<(), Box<dyn Error>> {
     let old = data.join("samplr");
@@ -75,17 +76,6 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
             bits          INTEGER
         );
 
-        CREATE TABLE IF NOT EXISTS tags (
-            id   INTEGER PRIMARY KEY,
-            name TEXT NOT NULL UNIQUE
-        );
-
-        CREATE TABLE IF NOT EXISTS file_tags (
-            file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
-            tag_id  INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
-            PRIMARY KEY (file_id, tag_id)
-        );
-
         CREATE TABLE IF NOT EXISTS folders (
             id   INTEGER PRIMARY KEY,
             path TEXT NOT NULL UNIQUE
@@ -101,7 +91,7 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 
     // SQLite's `lower` only knows ASCII: "Été" stays "Été", and a search for
     // "été" missed it. The search compares through this one, Rust's
-    // lowercase, which knows every alphabet (tags and collection names are
+    // lowercase, which knows every alphabet (collection names are
     // stored with it too). Registered before `migrate`, which uses it.
     db.create_scalar_function(
         "unicode_lower",
@@ -113,7 +103,7 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 22;
+const SCHEMA_VERSION: i64 = 23;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
@@ -142,7 +132,7 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
     let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     if version < 1 {
         // Samples of a folder removed from the library: hidden, but kept with
-        // their tags in case the folder is added again.
+        // their collections in case the folder is added again.
         db.execute_batch(
             "ALTER TABLE files ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
              PRAGMA user_version = 1;",
@@ -169,9 +159,9 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         )?;
     }
     if version < 4 {
-        // A palette to colour tags and collections, filled with a first set
-        // of colours that the settings panel lets one change. Deleting a
-        // colour leaves its tags and collections without colour.
+        // A palette to colour collections, filled with a first set of
+        // colours that the settings panel lets one change. Deleting a colour
+        // leaves its collections without colour.
         db.execute_batch(
             "CREATE TABLE colors (
                  id       INTEGER PRIMARY KEY,
@@ -184,7 +174,6 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
                  ('Green', '#30a46c', 4), ('Teal', '#12a594', 5), ('Blue', '#0090ff', 6),
                  ('Indigo', '#3e63dd', 7), ('Purple', '#8e4ec6', 8), ('Pink', '#d6409f', 9),
                  ('Grey', '#8b8d98', 10);
-             ALTER TABLE tags ADD COLUMN color_id INTEGER REFERENCES colors(id) ON DELETE SET NULL;
              ALTER TABLE collections ADD COLUMN color_id INTEGER REFERENCES colors(id) ON DELETE SET NULL;
              PRAGMA user_version = 4;",
         )?;
@@ -266,7 +255,7 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         )?;
     }
     if version < 13 {
-        // Collection names lowercase, as tags: "Drums" and "drums" are the
+        // Collection names lowercase: "Drums" and "drums" are the
         // same collection. Two that were apart are merged first, the oldest
         // kept with its colour, so that lowercasing breaks no UNIQUE.
         db.execute_batch(
@@ -384,6 +373,31 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
              WHERE measured = 8
                AND file_id IN (SELECT id FROM files WHERE duration_secs <= 10.24);
              PRAGMA user_version = 22;",
+        )?;
+    }
+    if version < 23 {
+        // Collections replace the tags, and go inside one another. Nobody
+        // had a library to keep yet: the tags and collections are dropped
+        // rather than carried over. A name is unique among its siblings,
+        // `parent_id` NULL counting as one parent.
+        db.execute_batch(
+            "DROP TABLE IF EXISTS file_tags;
+             DROP TABLE IF EXISTS tags;
+             DROP TABLE collection_files;
+             DROP TABLE collections;
+             CREATE TABLE collections (
+                 id        INTEGER PRIMARY KEY,
+                 name      TEXT NOT NULL,
+                 parent_id INTEGER REFERENCES collections(id) ON DELETE CASCADE,
+                 color_id  INTEGER REFERENCES colors(id) ON DELETE SET NULL
+             );
+             CREATE UNIQUE INDEX collections_name ON collections (COALESCE(parent_id, 0), name);
+             CREATE TABLE collection_files (
+                 collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                 file_id       INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+                 PRIMARY KEY (collection_id, file_id)
+             );
+             PRAGMA user_version = 23;",
         )?;
     }
     db.execute_batch("COMMIT")?;
@@ -509,18 +523,12 @@ pub fn forget(db: &Connection, path: &Path) -> Result<usize, Box<dyn Error>> {
         &format!("DELETE FROM files WHERE {UNDER_PATH}"),
         named_params! { ":path": path, ":prefix": folder_prefix(path) },
     )?;
-    if forgotten > 0 {
-        delete_orphan_tags(db)?;
-    }
     Ok(forgotten)
 }
 
 /// Forgets the sample recorded at exactly `path`, not those below it.
 pub fn forget_file(db: &Connection, path: &Path) -> Result<usize, Box<dyn Error>> {
     let forgotten = db.execute("DELETE FROM files WHERE path = ?1", [path_as_text(path)?])?;
-    if forgotten > 0 {
-        delete_orphan_tags(db)?;
-    }
     Ok(forgotten)
 }
 
@@ -883,56 +891,6 @@ pub fn require_file_id(db: &Connection, path: &Path) -> Result<i64, Box<dyn Erro
     file_id(db, path)?.ok_or_else(|| format!("{} is not in the database", path.display()).into())
 }
 
-/// Adds tags to a sample. Returns the number of tags actually added (a tag
-/// the sample already has does not count).
-pub fn add_tags(db: &Connection, file_id: i64, tags: &[String]) -> Result<usize, Box<dyn Error>> {
-    let mut added = 0;
-    for tag in tags {
-        let tag = normalize_tag(tag)?;
-        db.execute(
-            "INSERT INTO tags (name) VALUES (?1) ON CONFLICT (name) DO NOTHING",
-            [&tag],
-        )?;
-        // `execute` returns the number of rows affected: 0 if the link
-        // already existed (`OR IGNORE`).
-        added += db.execute(
-            "INSERT OR IGNORE INTO file_tags (file_id, tag_id)
-             SELECT ?1, id FROM tags WHERE name = ?2",
-            params![file_id, tag],
-        )?;
-    }
-    Ok(added)
-}
-
-/// Removes tags from a sample. Returns the number of tags actually removed.
-pub fn remove_tags(
-    db: &Connection,
-    file_id: i64,
-    tags: &[String],
-) -> Result<usize, Box<dyn Error>> {
-    let mut removed = 0;
-    for tag in tags {
-        let tag = normalize_tag(tag)?;
-        removed += db.execute(
-            "DELETE FROM file_tags
-             WHERE file_id = ?1
-               AND tag_id = (SELECT id FROM tags WHERE name = ?2)",
-            params![file_id, tag],
-        )?;
-    }
-    delete_orphan_tags(db)?;
-    Ok(removed)
-}
-
-/// A tag no longer used by any sample disappears from the tag list.
-fn delete_orphan_tags(db: &Connection) -> Result<(), Box<dyn Error>> {
-    db.execute(
-        "DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM file_tags)",
-        [],
-    )?;
-    Ok(())
-}
-
 /// A colour of the palette: `hex` is `#rrggbb`.
 #[derive(Serialize)]
 pub struct Color {
@@ -985,40 +943,19 @@ pub fn update_color(db: &Connection, id: i64, name: &str, hex: &str) -> Result<(
     Ok(())
 }
 
-/// How many tags and how many collections use a colour.
-pub fn color_usage(db: &Connection, id: i64) -> Result<(u32, u32), Box<dyn Error>> {
+/// How many collections use a colour.
+pub fn color_usage(db: &Connection, id: i64) -> Result<u32, Box<dyn Error>> {
     let usage = db.query_row(
-        "SELECT (SELECT COUNT(*) FROM tags WHERE color_id = ?1),
-                (SELECT COUNT(*) FROM collections WHERE color_id = ?1)",
+        "SELECT COUNT(*) FROM collections WHERE color_id = ?1",
         [id],
-        |row| Ok((row.get(0)?, row.get(1)?)),
+        |row| row.get(0),
     )?;
     Ok(usage)
 }
 
-/// Deletes a colour; its tags and collections are left without colour.
+/// Deletes a colour; its collections are left without colour.
 pub fn delete_color(db: &Connection, id: i64) -> Result<(), Box<dyn Error>> {
     db.execute("DELETE FROM colors WHERE id = ?1", [id])?;
-    Ok(())
-}
-
-/// The tags that have a colour: their name and their colour's `id`.
-pub fn tag_colors(db: &Connection) -> Result<Vec<(String, i64)>, Box<dyn Error>> {
-    let mut query = db.prepare("SELECT name, color_id FROM tags WHERE color_id IS NOT NULL")?;
-    let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
-/// Gives a tag a colour, or none (`None`).
-pub fn set_tag_color(
-    db: &Connection,
-    tag: &str,
-    color_id: Option<i64>,
-) -> Result<(), Box<dyn Error>> {
-    db.execute(
-        "UPDATE tags SET color_id = ?1 WHERE name = ?2",
-        params![color_id, normalize_tag(tag)?],
-    )?;
     Ok(())
 }
 
@@ -1104,95 +1041,345 @@ pub fn set_sound_type(
     Ok(())
 }
 
-/// A collection: samples gathered by hand. A sample can be in several.
+/// A collection: samples gathered by hand. A sample can be in several, and
+/// a collection inside another.
 #[derive(Serialize)]
 pub struct Collection {
     pub id: i64,
     pub name: String,
-    /// Samples shown (not hidden) in the collection.
+    /// The collection it is inside, `None` at the top.
+    pub parent_id: Option<i64>,
+    /// Samples shown (not hidden) in the collection or in those inside it.
     pub samples: u32,
     /// Its colour in the palette, if it has one.
     pub color_id: Option<i64>,
 }
 
-/// The collections, sorted by name (case-insensitive).
+/// The collections, sorted by name; each one's `parent_id` places it in the
+/// tree.
 pub fn collections(db: &Connection) -> Result<Vec<Collection>, Box<dyn Error>> {
     let mut query = db.prepare(&format!(
-        "SELECT c.id, c.name,
-                (SELECT COUNT(*) FROM collection_files cf JOIN files f ON f.id = cf.file_id
-                 WHERE cf.collection_id = c.id AND {}),
-                c.color_id
+        "WITH RECURSIVE under (top, id) AS (
+             SELECT id, id FROM collections
+             UNION ALL
+             SELECT under.top, c.id FROM under JOIN collections c ON c.parent_id = under.id
+         )
+         SELECT c.id, c.name, c.parent_id, c.color_id,
+                (SELECT COUNT(DISTINCT cf.file_id)
+                 FROM under
+                 JOIN collection_files cf ON cf.collection_id = under.id
+                 JOIN files f ON f.id = cf.file_id
+                 WHERE under.top = c.id AND {})
          FROM collections c
-         ORDER BY c.name COLLATE NOCASE",
+         ORDER BY c.name",
         shown("f")
     ))?;
     let rows = query.query_map([], |row| {
         Ok(Collection {
             id: row.get(0)?,
             name: row.get(1)?,
-            samples: row.get(2)?,
+            parent_id: row.get(2)?,
             color_id: row.get(3)?,
+            samples: row.get(4)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// Creates an empty collection, its name lowercase as a tag's, and returns
-/// its `id`.
-pub fn create_collection(db: &Connection, name: &str) -> Result<i64, Box<dyn Error>> {
-    let name = name.trim().to_lowercase();
+/// The tree of the collections: each one's parent and name.
+struct Tree {
+    parents: HashMap<i64, Option<i64>>,
+    names: HashMap<i64, String>,
+}
+
+impl Tree {
+    fn read(db: &Connection) -> Result<Tree, Box<dyn Error>> {
+        let mut query = db.prepare("SELECT id, parent_id, name FROM collections")?;
+        let mut tree = Tree {
+            parents: HashMap::new(),
+            names: HashMap::new(),
+        };
+        let rows = query.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, Option<i64>>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (id, parent, name) = row?;
+            tree.parents.insert(id, parent);
+            tree.names.insert(id, name);
+        }
+        Ok(tree)
+    }
+
+    /// The names from the top down to `id`.
+    fn path(&self, id: i64) -> Vec<&str> {
+        let mut path = Vec::new();
+        let mut at = Some(id);
+        // A loop in the tree cannot be made (see `move_collection`); the
+        // bound only keeps a damaged database from hanging the search.
+        while let Some(id) = at {
+            if path.len() > self.names.len() {
+                break;
+            }
+            match self.names.get(&id) {
+                Some(name) => path.push(name.as_str()),
+                None => break,
+            }
+            at = self.parents.get(&id).copied().flatten();
+        }
+        path.reverse();
+        path
+    }
+
+    /// `ids` and every collection inside them, at any depth.
+    fn with_descendants(&self, ids: &[i64]) -> Vec<i64> {
+        let mut found: Vec<i64> = ids.to_vec();
+        let mut at = 0;
+        while at < found.len() {
+            let parent = found[at];
+            for (&id, &its_parent) in &self.parents {
+                if its_parent == Some(parent) && !found.contains(&id) {
+                    found.push(id);
+                }
+            }
+            at += 1;
+        }
+        found
+    }
+
+    /// The collections a `#` of the search names: `drops` every one named
+    /// so, `track-12/drops` those whose path ends so.
+    fn named(&self, text: &str) -> Vec<i64> {
+        let wanted: Vec<String> = text
+            .split('/')
+            .filter(|part| !part.trim().is_empty())
+            .map(normalize_name_part)
+            .collect();
+        if wanted.is_empty() {
+            return Vec::new();
+        }
+        let mut ids: Vec<i64> = self
+            .names
+            .keys()
+            .copied()
+            .filter(|&id| {
+                self.path(id)
+                    .ends_with(&wanted.iter().map(String::as_str).collect::<Vec<_>>())
+            })
+            .collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// The sibling of `parent` named `name`, if there is one.
+    fn child(&self, parent: Option<i64>, name: &str) -> Option<i64> {
+        self.names
+            .iter()
+            .find(|&(id, its_name)| its_name == name && self.parents.get(id) == Some(&parent))
+            .map(|(&id, _)| id)
+    }
+}
+
+/// A collection's name: lowercase, a run of spaces made a dash ("Track 12"
+/// is `track-12`), so that `#track-12` finds it in the search and the
+/// inspector's box takes several names separated by spaces. A `/` is
+/// refused: it separates the names of a path.
+pub fn normalize_name(name: &str) -> Result<String, Box<dyn Error>> {
+    let name = normalize_name_part(name);
     if name.is_empty() {
         return Err("a collection needs a name".into());
     }
-    let id = db
-        .query_row(
-            "INSERT INTO collections (name) VALUES (?1)
-             ON CONFLICT (name) DO NOTHING
-             RETURNING id",
-            [&name],
-            |row| row.get(0),
-        )
-        .optional()?;
-    id.ok_or_else(|| format!("a collection named \"{name}\" already exists").into())
+    if name.contains('/') {
+        return Err(format!("a collection's name cannot hold \"/\": \"{name}\"").into());
+    }
+    Ok(name)
 }
 
-/// Renames a collection, its new name lowercase as at its creation, and
-/// returns that name. Its samples and its colour stay.
+fn normalize_name_part(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join("-")
+        .to_lowercase()
+}
+
+/// Creates an empty collection, inside `parent` or at the top, and returns
+/// its `id`. Two collections side by side cannot have the same name.
+pub fn create_collection(
+    db: &Connection,
+    name: &str,
+    parent: Option<i64>,
+) -> Result<i64, Box<dyn Error>> {
+    let name = normalize_name(name)?;
+    let tree = Tree::read(db)?;
+    if let Some(parent) = parent
+        && !tree.names.contains_key(&parent)
+    {
+        return Err("this collection no longer exists".into());
+    }
+    if tree.child(parent, &name).is_some() {
+        return Err(format!("a collection named \"{name}\" is already there").into());
+    }
+    let id = db.query_row(
+        "INSERT INTO collections (name, parent_id) VALUES (?1, ?2) RETURNING id",
+        params![name, parent],
+        |row| row.get(0),
+    )?;
+    Ok(id)
+}
+
+/// The collection a name typed in the inspector's box stands for: the only
+/// one named so (`drops`), or the one at that path (`track-12/drops`). None
+/// named so, it is created, the collections of its path with it. Several
+/// named so is an error asking for the path.
+pub fn collection_by_name(db: &Connection, text: &str) -> Result<i64, Box<dyn Error>> {
+    let text = text.trim().trim_start_matches('#');
+    let tree = Tree::read(db)?;
+    let found = tree.named(text);
+    match found.as_slice() {
+        [id] => Ok(*id),
+        [] => {
+            let mut parent = None;
+            for part in text.split('/').filter(|part| !part.trim().is_empty()) {
+                let name = normalize_name(part)?;
+                parent = Some(match Tree::read(db)?.child(parent, &name) {
+                    Some(id) => id,
+                    None => create_collection(db, &name, parent)?,
+                });
+            }
+            parent.ok_or_else(|| "a collection needs a name".into())
+        }
+        several => {
+            let paths: Vec<String> = several.iter().map(|&id| tree.path(id).join("/")).collect();
+            Err(format!(
+                "several collections are named \"{text}\": write one of {}",
+                paths.join(", ")
+            )
+            .into())
+        }
+    }
+}
+
+/// Each collection with itself and those it is inside, up to the top.
+pub fn collections_up(db: &Connection) -> Result<HashMap<i64, Vec<i64>>, Box<dyn Error>> {
+    let tree = Tree::read(db)?;
+    let mut up = HashMap::new();
+    for &id in tree.names.keys() {
+        let mut chain = vec![id];
+        let mut at = tree.parents.get(&id).copied().flatten();
+        while let Some(parent) = at {
+            if chain.contains(&parent) {
+                break;
+            }
+            chain.push(parent);
+            at = tree.parents.get(&parent).copied().flatten();
+        }
+        up.insert(id, chain);
+    }
+    Ok(up)
+}
+
+/// The samples shown that are in a collection itself, not in those inside
+/// it, sorted by path.
+pub fn collection_samples(
+    db: &Connection,
+    collection_id: i64,
+) -> Result<Vec<PathBuf>, Box<dyn Error>> {
+    let mut query = db.prepare(&format!(
+        "SELECT f.path FROM collection_files cf JOIN files f ON f.id = cf.file_id
+         WHERE cf.collection_id = ?1 AND {}
+         ORDER BY f.path",
+        shown("f")
+    ))?;
+    let rows = query.query_map([collection_id], |row| {
+        Ok(PathBuf::from(row.get::<_, String>(0)?))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// The path of each collection, from the top, its names joined by `/`.
+pub fn collection_paths(db: &Connection) -> Result<HashMap<i64, String>, Box<dyn Error>> {
+    let tree = Tree::read(db)?;
+    Ok(tree
+        .names
+        .keys()
+        .map(|&id| (id, tree.path(id).join("/")))
+        .collect())
+}
+
+/// Renames a collection and returns its new name. Its samples, its colour
+/// and the collections inside it stay.
 pub fn rename_collection(
     db: &Connection,
     collection_id: i64,
     name: &str,
 ) -> Result<String, Box<dyn Error>> {
-    let name = name.trim().to_lowercase();
-    if name.is_empty() {
-        return Err("a collection needs a name".into());
-    }
-    let taken: Option<i64> = db
-        .query_row(
-            "SELECT id FROM collections WHERE name = ?1",
-            [&name],
-            |row| row.get(0),
-        )
-        .optional()?;
-    match taken {
+    let name = normalize_name(name)?;
+    let tree = Tree::read(db)?;
+    let Some(&parent) = tree.parents.get(&collection_id) else {
+        return Err("this collection no longer exists".into());
+    };
+    match tree.child(parent, &name) {
         Some(id) if id == collection_id => return Ok(name),
-        Some(_) => return Err(format!("a collection named \"{name}\" already exists").into()),
+        Some(_) => return Err(format!("a collection named \"{name}\" is already there").into()),
         None => {}
     }
-    let changed = db.execute(
+    db.execute(
         "UPDATE collections SET name = ?1 WHERE id = ?2",
         params![name, collection_id],
     )?;
-    if changed == 0 {
-        return Err("this collection no longer exists".into());
-    }
     Ok(name)
 }
 
-/// Deletes a collection. The samples are not touched.
-pub fn delete_collection(db: &Connection, collection_id: i64) -> Result<(), Box<dyn Error>> {
-    db.execute("DELETE FROM collections WHERE id = ?1", [collection_id])?;
+/// Puts a collection inside another, or at the top (`None`), with the
+/// collections inside it. Never inside itself nor one of its own.
+pub fn move_collection(
+    db: &Connection,
+    collection_id: i64,
+    parent: Option<i64>,
+) -> Result<(), Box<dyn Error>> {
+    let tree = Tree::read(db)?;
+    let Some(name) = tree.names.get(&collection_id) else {
+        return Err("this collection no longer exists".into());
+    };
+    if let Some(parent) = parent {
+        if !tree.names.contains_key(&parent) {
+            return Err("this collection no longer exists".into());
+        }
+        if tree.with_descendants(&[collection_id]).contains(&parent) {
+            return Err("a collection cannot go inside itself nor one of its own".into());
+        }
+    }
+    match tree.child(parent, name) {
+        Some(id) if id == collection_id => return Ok(()),
+        Some(_) => return Err(format!("a collection named \"{name}\" is already there").into()),
+        None => {}
+    }
+    db.execute(
+        "UPDATE collections SET parent_id = ?1 WHERE id = ?2",
+        params![parent, collection_id],
+    )?;
     Ok(())
+}
+
+/// Deletes a collection and those inside it. The samples are not touched.
+/// Returns how many collections went.
+pub fn delete_collection(db: &Connection, collection_id: i64) -> Result<usize, Box<dyn Error>> {
+    let gone = Tree::read(db)?.with_descendants(&[collection_id]).len();
+    // `ON DELETE CASCADE` on `parent_id` takes those inside it.
+    db.execute("DELETE FROM collections WHERE id = ?1", [collection_id])?;
+    Ok(gone)
+}
+
+/// The `id`s of the collections inside `collection_id`, at any depth, with
+/// it first.
+pub fn collection_and_inside(
+    db: &Connection,
+    collection_id: i64,
+) -> Result<Vec<i64>, Box<dyn Error>> {
+    Ok(Tree::read(db)?.with_descendants(&[collection_id]))
 }
 
 /// Adds samples to a collection; those already in it are left as they are.
@@ -1259,41 +1446,17 @@ pub fn remove_from_collection(
     Ok(removed)
 }
 
-/// A sample's tags, in alphabetical order.
-pub fn tags_of(db: &Connection, file_id: i64) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut query = db.prepare(
-        "SELECT t.name
-         FROM tags t JOIN file_tags ft ON ft.tag_id = t.id
-         WHERE ft.file_id = ?1
-         ORDER BY t.name",
-    )?;
-    let rows = query.query_map([file_id], |row| row.get(0))?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
-/// Every tag carried by a shown sample (not hidden), with the number of such
-/// samples, in alphabetical order.
-pub fn list_tags(db: &Connection) -> Result<Vec<(String, u32)>, Box<dyn Error>> {
-    let mut query = db.prepare(&format!(
-        "SELECT t.name, COUNT(*)
-         FROM tags t JOIN file_tags ft ON ft.tag_id = t.id
-                     JOIN files f ON f.id = ft.file_id AND {}
-         GROUP BY t.id
-         ORDER BY t.name",
-        shown("f")
-    ))?;
-    let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
-/// The samples carrying **all** the given `tags`, and where each of the
-/// `words` is found in the path or in one of the tags (case-insensitive),
-/// sorted by path. With no tag and no word, every sample shown. Hidden samples (see `remove_folder`) and
-/// those of a folder switched off (see `shown`) are left out. `favorites_only`: only the favorites. `collection`: only the samples
-/// of that collection.
+/// The samples in **all** the collections `named` (see `Tree::named`: a
+/// sample in a collection inside one counts as in it), and where each of the
+/// `words` is found in the path or in the name of a collection holding it
+/// (case-insensitive), sorted by path. With no name and no word, every
+/// sample shown. Hidden samples (see `remove_folder`) and those of a folder
+/// switched off (see `shown`) are left out. `favorites_only`: only the
+/// favorites. `collection`: only the samples of that collection and of
+/// those inside it.
 pub fn search(
     db: &Connection,
-    tags: &[String],
+    named: &[String],
     words: &[&str],
     favorites_only: bool,
     collection: Option<i64>,
@@ -1302,9 +1465,7 @@ pub fn search(
     // same one (see `sound_print`).
     let mut sql = format!(
         "SELECT f.path, f.duration_secs, f.sample_rate, f.channels, f.bits,
-                (SELECT group_concat(t.name, ' ' ORDER BY t.name)
-                 FROM file_tags ft JOIN tags t ON t.id = ft.tag_id
-                 WHERE ft.file_id = f.id),
+                NULL, -- where the tags were: the columns after keep their place
                 f.favorite,
                 (SELECT group_concat(cf.collection_id) FROM collection_files cf
                  WHERE cf.file_id = f.id),
@@ -1325,38 +1486,46 @@ pub fn search(
     if favorites_only {
         sql.push_str(" AND f.favorite = 1");
     }
-    let mut values = Vec::new();
+    let tree = Tree::read(db)?;
+    // The collections are few: each condition names their `id`s in the
+    // query, worked out here from the tree, rather than walking the tree in
+    // SQL for every sample.
+    let held_in = |ids: &[i64]| {
+        let ids = tree.with_descendants(ids);
+        if ids.is_empty() {
+            return "0".to_string();
+        }
+        let list: Vec<String> = ids.iter().map(i64::to_string).collect();
+        format!(
+            "EXISTS (SELECT 1 FROM collection_files cf
+                     WHERE cf.file_id = f.id AND cf.collection_id IN ({}))",
+            list.join(", ")
+        )
+    };
     if let Some(collection) = collection {
-        // Bound as text like the other values: compared with an INTEGER
-        // column, SQLite turns it back into a number.
-        values.push(collection.to_string());
-        sql.push_str(&format!(
-            " AND EXISTS (SELECT 1 FROM collection_files cf
-                          WHERE cf.file_id = f.id AND cf.collection_id = ?{})",
-            values.len()
-        ));
+        sql.push_str(&format!(" AND {}", held_in(&[collection])));
     }
-
-    // The number of tags varies: one condition, and one `?N`, per tag.
-    for tag in tags {
-        values.push(normalize_tag(tag)?);
-        sql.push_str(&format!(
-            " AND EXISTS (SELECT 1 FROM file_tags ft JOIN tags t ON t.id = ft.tag_id
-                          WHERE ft.file_id = f.id AND t.name = ?{})",
-            values.len()
-        ));
+    for name in named {
+        sql.push_str(&format!(" AND {}", held_in(&tree.named(name))));
     }
     // `instr` looks for the word as is: with `LIKE`, a `_` (common in sample
-    // names) would act as a wildcard. Tags are stored lowercase: only the
-    // path needs `unicode_lower`; the word is lowercased here, by the same
-    // Rust `to_lowercase`, once per search rather than once per row.
+    // names) would act as a wildcard. The word is lowercased here, by the
+    // same Rust `to_lowercase` as `unicode_lower`, once per search rather
+    // than once per row.
+    let mut values = Vec::new();
     for word in words {
-        values.push(word.to_lowercase());
-        let n = values.len();
+        let word = word.to_lowercase();
+        let naming: Vec<i64> = tree
+            .names
+            .keys()
+            .copied()
+            .filter(|&id| tree.path(id).iter().any(|name| name.contains(&word)))
+            .collect();
+        values.push(word);
         sql.push_str(&format!(
-            " AND (instr(unicode_lower(f.path), ?{n}) > 0
-                   OR EXISTS (SELECT 1 FROM file_tags ft JOIN tags t ON t.id = ft.tag_id
-                              WHERE ft.file_id = f.id AND instr(t.name, ?{n}) > 0))"
+            " AND (instr(unicode_lower(f.path), ?{}) > 0 OR {})",
+            values.len(),
+            held_in(&naming)
         ));
     }
     sql.push_str(" ORDER BY f.path");
@@ -1364,7 +1533,6 @@ pub fn search(
     let mut query = db.prepare(&sql)?;
     let rows = query.query_map(params_from_iter(&values), |row| {
         let path = PathBuf::from(row.get::<_, String>(0)?);
-        let tags: Option<String> = row.get(5)?;
         let duration_secs: Option<f64> = row.get(1)?;
         // Worked out from the name, the ACID chunk and the length at each
         // search, rather than stored: a renamed file needs nothing more.
@@ -1432,9 +1600,6 @@ pub fn search(
             sample_rate: row.get(2)?,
             channels: row.get(3)?,
             bits: row.get(4)?,
-            tags: tags
-                .map(|t| t.split(' ').map(String::from).collect())
-                .unwrap_or_default(),
             favorite: row.get(6)?,
             collections: row
                 .get::<_, Option<String>>(7)?
@@ -1476,16 +1641,6 @@ pub fn search(
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// A tag is stored lowercase with no surrounding spaces: `Kick` and ` kick`
-/// are the same tag. Spaces inside are rejected, they separate tags on display.
-fn normalize_tag(tag: &str) -> Result<String, Box<dyn Error>> {
-    let tag = tag.trim().to_lowercase();
-    if tag.is_empty() || tag.contains(char::is_whitespace) {
-        return Err(format!("invalid tag: \"{tag}\" (empty or containing spaces)").into());
-    }
-    Ok(tag)
-}
-
 /// Paths are stored as text: a file name that is not valid UTF-8 (possible
 /// on Linux) could not be found again.
 fn path_as_text(path: &Path) -> Result<&str, Box<dyn Error>> {
@@ -1495,6 +1650,7 @@ fn path_as_text(path: &Path) -> Result<&str, Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{collections_of, held, put_in};
 
     /// A new database in memory, at the current schema.
     fn new_db() -> Connection {
@@ -1511,7 +1667,6 @@ mod tests {
             sample_rate: Some(44_100),
             channels: Some(2),
             bits: Some(16),
-            tags: Vec::new(),
             favorite: false,
             collections: Vec::new(),
             bpm: None,
@@ -1535,9 +1690,10 @@ mod tests {
         save(db, &info).unwrap()
     }
 
-    fn tag(db: &Connection, file_id: i64, tags: &[&str]) {
-        let tags: Vec<String> = tags.iter().map(|t| t.to_string()).collect();
-        add_tags(db, file_id, &tags).unwrap();
+    fn tag(db: &Connection, file_id: i64, names: &[&str]) {
+        for name in names {
+            put_in(db, file_id, name);
+        }
     }
 
     /// The paths a search finds, by words typed in the search box.
@@ -1568,7 +1724,7 @@ mod tests {
         let id = add(&db, "/lib/kick.wav");
         tag(&db, id, &["drums"]);
         assert_eq!(add(&db, "/lib/kick.wav"), id);
-        assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -1604,24 +1760,115 @@ mod tests {
     }
 
     #[test]
-    fn tags_are_stored_lowercase_and_trimmed() {
+    fn collection_names_are_lowercase_with_dashes() {
         let db = new_db();
         let id = add(&db, "/lib/kick.wav");
         tag(&db, id, &["Kick", " kick ", "KICK"]);
-        assert_eq!(tags_of(&db, id).unwrap(), ["kick"]);
-        let spaced = add_tags(&db, id, &["two words".to_string()]);
-        assert!(spaced.is_err());
-        assert!(add_tags(&db, id, &[" ".to_string()]).is_err());
+        assert_eq!(collections_of(&db, id), ["kick"]);
+        assert_eq!(normalize_name("  Track   12 ").unwrap(), "track-12");
+        assert!(normalize_name(" ").is_err());
+        assert!(normalize_name("a/b").is_err());
     }
 
     #[test]
-    fn a_tag_no_sample_carries_is_deleted() {
+    fn a_collection_inside_another_counts_and_is_found_with_it() {
+        let db = new_db();
+        let kick = add(&db, "/lib/kick.wav");
+        let snare = add(&db, "/lib/snare.wav");
+        let pad = add(&db, "/lib/pad.wav");
+        let drums = create_collection(&db, "drums", None).unwrap();
+        let kicks = create_collection(&db, "kicks", Some(drums)).unwrap();
+        add_to_collection(&db, drums, &[snare]).unwrap();
+        add_to_collection(&db, kicks, &[kick]).unwrap();
+        // In both: counted once in the one holding the other.
+        add_to_collection(&db, drums, &[kick]).unwrap();
+        tag(&db, pad, &["pads"]);
+
+        let counts: HashMap<String, u32> = collections(&db)
+            .unwrap()
+            .into_iter()
+            .map(|c| (c.name, c.samples))
+            .collect();
+        assert_eq!(counts["drums"], 2);
+        assert_eq!(counts["kicks"], 1);
+        let mut in_drums: Vec<PathBuf> = search(&db, &[], &[], false, Some(drums))
+            .unwrap()
+            .into_iter()
+            .map(|s| s.path)
+            .collect();
+        in_drums.sort();
+        assert_eq!(
+            in_drums,
+            [Path::new("/lib/kick.wav"), Path::new("/lib/snare.wav")]
+        );
+        // `#drums` the same; a word finds a collection's name, its parent's
+        // too.
+        assert_eq!(
+            search(&db, &["drums".into()], &[], false, None)
+                .unwrap()
+                .len(),
+            2
+        );
+        assert_eq!(found(&db, &["kicks"]), ["/lib/kick.wav"]);
+        assert_eq!(found(&db, &["drum"]).len(), 2);
+        // A name no collection has finds nothing.
+        assert!(
+            search(&db, &["nothing".into()], &[], false, None)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_name_typed_finds_its_collection_or_makes_it() {
+        let db = new_db();
+        let set = collection_by_name(&db, "Track 12/Drops").unwrap();
+        let paths = collection_paths(&db).unwrap();
+        assert_eq!(paths[&set], "track-12/drops");
+        assert_eq!(collection_by_name(&db, "#drops").unwrap(), set);
+        // Two of the same name: the path is asked for.
+        let other = collection_by_name(&db, "track-13/drops").unwrap();
+        assert!(collection_by_name(&db, "drops").is_err());
+        assert_eq!(collection_by_name(&db, "track-13/drops").unwrap(), other);
+        // Side by side, two names cannot be the same; apart, they can.
+        let track = collection_by_name(&db, "track-12").unwrap();
+        assert!(create_collection(&db, "Drops", Some(track)).is_err());
+        assert!(create_collection(&db, "drops", None).is_ok());
+    }
+
+    #[test]
+    fn a_collection_moves_but_never_inside_its_own() {
+        let db = new_db();
+        let drums = create_collection(&db, "drums", None).unwrap();
+        let kicks = create_collection(&db, "kicks", Some(drums)).unwrap();
+        let deep = create_collection(&db, "deep", Some(kicks)).unwrap();
+        assert!(move_collection(&db, drums, Some(deep)).is_err());
+        assert!(move_collection(&db, drums, Some(drums)).is_err());
+        move_collection(&db, deep, None).unwrap();
+        assert_eq!(collection_paths(&db).unwrap()[&deep], "deep");
+        // Not beside one of the same name.
+        let other = create_collection(&db, "kicks", None).unwrap();
+        assert!(move_collection(&db, other, Some(drums)).is_err());
+        move_collection(&db, deep, Some(drums)).unwrap();
+        assert_eq!(collection_paths(&db).unwrap()[&deep], "drums/deep");
+    }
+
+    #[test]
+    fn deleting_a_collection_deletes_those_inside_it() {
         let db = new_db();
         let id = add(&db, "/lib/kick.wav");
-        tag(&db, id, &["drums", "dry"]);
-        let removed = remove_tags(&db, id, &["DRUMS".to_string()]).unwrap();
-        assert_eq!(removed, 1);
-        assert_eq!(list_tags(&db).unwrap(), [("dry".to_string(), 1)]);
+        let drums = create_collection(&db, "drums", None).unwrap();
+        let kicks = create_collection(&db, "kicks", Some(drums)).unwrap();
+        create_collection(&db, "keep", None).unwrap();
+        add_to_collection(&db, kicks, &[id]).unwrap();
+        assert_eq!(delete_collection(&db, drums).unwrap(), 2);
+        let left: Vec<String> = collections(&db)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(left, ["keep"]);
+        assert_eq!(found(&db, &[]), ["/lib/kick.wav"]);
     }
 
     #[test]
@@ -1633,13 +1880,13 @@ mod tests {
 
         assert_eq!(remove_folder(&db, Path::new("/lib")).unwrap(), 1);
         assert!(found(&db, &[]).is_empty());
-        assert!(list_tags(&db).unwrap().is_empty());
+        assert!(held(&db).is_empty());
 
         // Scanned again: back, with the same id and its tags.
         add_folder(&db, Path::new("/lib")).unwrap();
         assert_eq!(add(&db, "/lib/kick.wav"), id);
         assert_eq!(found(&db, &[]), ["/lib/kick.wav"]);
-        assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -1675,7 +1922,7 @@ mod tests {
         let id = add(&db, "/lib/kick.wav");
         tag(&db, id, &["drums"]);
         assert_eq!(forget(&db, Path::new("/lib/kick.wav")).unwrap(), 1);
-        assert!(list_tags(&db).unwrap().is_empty());
+        assert!(held(&db).is_empty());
     }
 
     #[test]
@@ -1695,7 +1942,7 @@ mod tests {
             file_id(&db, Path::new("/lib/perc/deep/snare.wav")).unwrap(),
             Some(snare)
         );
-        assert_eq!(tags_of(&db, kick).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, kick), ["drums"]);
     }
 
     #[test]
@@ -1706,7 +1953,7 @@ mod tests {
         // The watcher reporting a move `move_sample` already applied.
         let renamed = rename(&db, Path::new("/lib/old.wav"), Path::new("/lib/new.wav")).unwrap();
         assert_eq!(renamed, 0);
-        assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -1759,7 +2006,6 @@ mod tests {
         let samples = search(&db, &tags, &[], false, None).unwrap();
         assert_eq!(samples.len(), 1);
         assert_eq!(samples[0].path, Path::new("/lib/a.wav"));
-        assert_eq!(samples[0].tags, ["drums", "dry"]);
     }
 
     #[test]
@@ -1768,7 +2014,7 @@ mod tests {
         let a = add(&db, "/lib/a.wav");
         let b = add(&db, "/lib/b.wav");
         set_favorite(&db, a, true).unwrap();
-        let collection = create_collection(&db, "Set").unwrap();
+        let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[b]).unwrap();
 
         let favorites = search(&db, &[], &[], true, None).unwrap();
@@ -1785,8 +2031,8 @@ mod tests {
         let db = new_db();
         let a = add(&db, "/lib/a.wav");
         let b = add(&db, "/lib/b.wav");
-        let both = create_collection(&db, "Both").unwrap();
-        let only_a = create_collection(&db, "Only a").unwrap();
+        let both = create_collection(&db, "Both", None).unwrap();
+        let only_a = create_collection(&db, "Only a", None).unwrap();
         add_to_collection(&db, both, &[a, b]).unwrap();
         add_to_collection(&db, only_a, &[a]).unwrap();
         // Adding twice adds nothing.
@@ -1802,23 +2048,10 @@ mod tests {
     fn a_forgotten_sample_leaves_its_collections() {
         let db = new_db();
         let id = add(&db, "/lib/a.wav");
-        let collection = create_collection(&db, "Set").unwrap();
+        let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[id]).unwrap();
         forget(&db, Path::new("/lib/a.wav")).unwrap();
         assert_eq!(collections(&db).unwrap()[0].samples, 0);
-    }
-
-    #[test]
-    fn deleting_a_colour_leaves_its_tags_without_colour() {
-        let db = new_db();
-        let id = add(&db, "/lib/a.wav");
-        tag(&db, id, &["drums"]);
-        let color = add_color(&db, "Lime", "#a0e040").unwrap();
-        set_tag_color(&db, "drums", Some(color)).unwrap();
-        assert_eq!(tag_colors(&db).unwrap(), [("drums".to_string(), color)]);
-        delete_color(&db, color).unwrap();
-        assert!(tag_colors(&db).unwrap().is_empty());
-        assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
     }
 
     /// The paths of the samples that are the same sound as another one.
@@ -2223,17 +2456,16 @@ mod tests {
         let db = new_db();
         let color = colors(&db).unwrap()[0].id;
         let id = add(&db, "/lib/a.wav");
-        tag(&db, id, &["drums", "dry"]);
-        set_tag_color(&db, "drums", Some(color)).unwrap();
-        set_tag_color(&db, "dry", Some(color)).unwrap();
-        let collection = create_collection(&db, "Set").unwrap();
+        tag(&db, id, &["set"]);
+        let collection = collections(&db).unwrap()[0].id;
         set_collection_color(&db, collection, Some(color)).unwrap();
         assert_eq!(collections(&db).unwrap()[0].color_id, Some(color));
-        assert_eq!(color_usage(&db, color).unwrap(), (2, 1));
+        assert_eq!(color_usage(&db, color).unwrap(), 1);
 
         delete_color(&db, color).unwrap();
         assert_eq!(collections(&db).unwrap()[0].color_id, None);
-        assert_eq!(color_usage(&db, color).unwrap(), (0, 0));
+        assert_eq!(color_usage(&db, color).unwrap(), 0);
+        assert_eq!(collections_of(&db, id), ["set"]);
         // Taken off by hand too.
         let other = colors(&db).unwrap()[0].id;
         set_collection_color(&db, collection, Some(other)).unwrap();
@@ -2244,39 +2476,39 @@ mod tests {
     #[test]
     fn collection_names() {
         let db = new_db();
-        create_collection(&db, "  drums ").unwrap();
-        create_collection(&db, "Été Ambient").unwrap();
-        assert!(create_collection(&db, "   ").is_err());
-        // Lowercase, as tags: the same collection whatever the case.
-        assert!(create_collection(&db, "Drums").is_err());
+        create_collection(&db, "  drums ", None).unwrap();
+        create_collection(&db, "Été Ambient", None).unwrap();
+        assert!(create_collection(&db, "   ", None).is_err());
+        // Lowercase: the same collection whatever the case.
+        assert!(create_collection(&db, "Drums", None).is_err());
         let names: Vec<String> = collections(&db)
             .unwrap()
             .into_iter()
             .map(|c| c.name)
             .collect();
-        assert_eq!(names, ["drums", "été ambient"]);
+        assert_eq!(names, ["drums", "été-ambient"]);
     }
 
     #[test]
     fn renaming_a_collection_keeps_its_samples_and_colour() {
         let db = new_db();
         let kick = add(&db, "/lib/kick.wav");
-        let drums = create_collection(&db, "drums").unwrap();
-        create_collection(&db, "keepers").unwrap();
+        let drums = create_collection(&db, "drums", None).unwrap();
+        create_collection(&db, "keepers", None).unwrap();
         add_to_collection(&db, drums, &[kick]).unwrap();
         let color = colors(&db).unwrap()[0].id;
         set_collection_color(&db, drums, Some(color)).unwrap();
 
         assert_eq!(
             rename_collection(&db, drums, " Été Drums ").unwrap(),
-            "été drums"
+            "été-drums"
         );
         let renamed = collections(&db)
             .unwrap()
             .into_iter()
             .find(|c| c.id == drums)
             .unwrap();
-        assert_eq!(renamed.name, "été drums");
+        assert_eq!(renamed.name, "été-drums");
         assert_eq!(renamed.samples, 1);
         assert_eq!(renamed.color_id, Some(color));
 
@@ -2285,7 +2517,7 @@ mod tests {
         assert!(rename_collection(&db, drums, "Keepers").is_err());
         assert_eq!(
             rename_collection(&db, drums, "ÉTÉ DRUMS").unwrap(),
-            "été drums"
+            "été-drums"
         );
         assert!(rename_collection(&db, drums, "  ").is_err());
         assert!(rename_collection(&db, 999, "gone").is_err());
@@ -2301,10 +2533,8 @@ mod tests {
         for folder in ["/lib", "/lib/drums"] {
             add_folder(&db, Path::new(folder)).unwrap();
         }
-        add_tags(&db, kick, &["punchy".to_string()]).unwrap();
-        add_tags(&db, pad, &["punchy".to_string()]).unwrap();
-        let collection = create_collection(&db, "set").unwrap();
-        add_to_collection(&db, collection, &[kick]).unwrap();
+        tag(&db, kick, &["punchy"]);
+        tag(&db, pad, &["punchy"]);
         let paths = |db: &Connection| -> Vec<String> {
             search(db, &[], &[], false, None)
                 .unwrap()
@@ -2317,13 +2547,12 @@ mod tests {
         set_folder_enabled(&db, Path::new("/lib/drums"), false).unwrap();
         assert_eq!(paths(&db), ["/lib/drums2/snare.wav", "/lib/pads/pad.wav"]);
         assert_eq!(all_files(&db).unwrap().len(), 2);
-        assert_eq!(list_tags(&db).unwrap(), [("punchy".to_string(), 1)]);
-        assert_eq!(collections(&db).unwrap()[0].samples, 0);
+        assert_eq!(held(&db), [("punchy".to_string(), 1)]);
         assert_eq!(
             disabled_folders(&db).unwrap(),
             [PathBuf::from("/lib/drums")]
         );
-        // Still counted in its folder, and still there: tags, collection.
+        // Still counted in its folder, and still in its collection.
         assert_eq!(count_under(&db, Path::new("/lib/drums")).unwrap(), 1);
 
         // The folder holding everything, off: nothing is shown.
@@ -2334,42 +2563,8 @@ mod tests {
         set_folder_enabled(&db, Path::new("/lib"), true).unwrap();
         set_folder_enabled(&db, Path::new("/lib/drums"), true).unwrap();
         assert_eq!(paths(&db).len(), 3);
-        assert_eq!(list_tags(&db).unwrap(), [("punchy".to_string(), 2)]);
-        assert_eq!(collections(&db).unwrap()[0].samples, 1);
+        assert_eq!(held(&db), [("punchy".to_string(), 2)]);
         assert!(set_folder_enabled(&db, Path::new("/elsewhere"), false).is_err());
-    }
-
-    #[test]
-    fn collections_differing_by_case_are_merged_by_the_migration() {
-        let db = new_db();
-        let a = add(&db, "/lib/a.wav");
-        let b = add(&db, "/lib/b.wav");
-        let color = colors(&db).unwrap()[0].id;
-        // Two collections a samplz before version 13 kept apart.
-        db.execute_batch(&format!(
-            "INSERT INTO collections (id, name, color_id) VALUES (1, 'Drums', {color}), (2, 'drums', NULL);
-             INSERT INTO collection_files VALUES (1, {a}), (2, {a}), (2, {b});
-             ALTER TABLE waveforms DROP COLUMN timbre;
-             ALTER TABLE waveforms DROP COLUMN rms_db;
-             ALTER TABLE folders DROP COLUMN enabled;
-             ALTER TABLE waveforms DROP COLUMN attacks;
-             DROP INDEX waveforms_sound;
-             ALTER TABLE waveforms DROP COLUMN sound;
-             ALTER TABLE files DROP COLUMN added;
-             ALTER TABLE waveforms DROP COLUMN detail;
-             PRAGMA user_version = 12;"
-        ))
-        .unwrap();
-        set_up(&db).unwrap();
-
-        let merged = collections(&db).unwrap();
-        assert_eq!(merged.len(), 1);
-        let kept = &merged[0];
-        assert_eq!(
-            (kept.id, kept.name.as_str(), kept.color_id),
-            (1, "drums", Some(color))
-        );
-        assert_eq!(kept.samples, 2);
     }
 
     #[test]
@@ -2377,14 +2572,14 @@ mod tests {
         let db = new_db();
         let id = add(&db, "/lib/a.wav");
         tag(&db, id, &["drums"]);
-        let collection = create_collection(&db, "Set").unwrap();
+        let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[id]).unwrap();
 
         delete_collection(&db, collection).unwrap();
-        assert!(collections(&db).unwrap().is_empty());
-        assert!(collections_holding(&db, &[id]).unwrap().is_empty());
+        assert_eq!(collections(&db).unwrap().len(), 1);
+        assert_eq!(collections_holding(&db, &[id]).unwrap().len(), 1);
         assert_eq!(found(&db, &[]), ["/lib/a.wav"]);
-        assert_eq!(tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -2392,7 +2587,7 @@ mod tests {
         let db = new_db();
         let a = add(&db, "/lib/a.wav");
         let b = add(&db, "/lib/b.wav");
-        let collection = create_collection(&db, "Set").unwrap();
+        let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[a, b]).unwrap();
 
         assert_eq!(remove_from_collection(&db, collection, &[a]).unwrap(), 1);
@@ -2407,7 +2602,7 @@ mod tests {
         let db = new_db();
         add_folder(&db, Path::new("/lib")).unwrap();
         let id = add(&db, "/lib/a.wav");
-        let collection = create_collection(&db, "Set").unwrap();
+        let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[id]).unwrap();
 
         remove_folder(&db, Path::new("/lib")).unwrap();
@@ -2475,7 +2670,7 @@ mod tests {
 #[cfg(test)]
 mod edge_case_tests {
     use super::*;
-    use crate::test_support::{TempDir, memory_db, save_sample};
+    use crate::test_support::{TempDir, collections_of, held, memory_db, put_in_all, save_sample};
     use std::time::Duration;
 
     fn strings(words: &[&str]) -> Vec<String> {
@@ -2521,13 +2716,13 @@ mod edge_case_tests {
     }
 
     #[test]
-    fn odd_characters_survive_tagging_and_counting() {
+    fn odd_characters_survive_collections_and_counting() {
         let db = memory_db();
         for (path, _) in ODD_NAMES {
             let id = save_sample(&db, path);
-            add_tags(&db, id, &strings(&["odd"])).unwrap();
+            put_in_all(&db, id, &["odd"]).unwrap();
         }
-        assert_eq!(list_tags(&db).unwrap(), [("odd".to_string(), 9)]);
+        assert_eq!(held(&db), [("odd".to_string(), 9)]);
         assert_eq!(found(&db, &["odd"], &[]).len(), 9);
         assert_eq!(count_under(&db, Path::new("/lib/🥁 kits")).unwrap(), 1);
         assert_eq!(count_under(&db, Path::new("/lib/鼓")).unwrap(), 1);
@@ -2539,7 +2734,7 @@ mod edge_case_tests {
         let inside = save_sample(&db, "/lib/Été 🥁/ß.wav");
         let deeper = save_sample(&db, "/lib/Été 🥁/鼓/kick.wav");
         let namesake = save_sample(&db, "/lib/Été 🥁x/a.wav");
-        add_tags(&db, inside, &strings(&["kept"])).unwrap();
+        put_in_all(&db, inside, &["kept"]).unwrap();
 
         let renamed = rename(&db, Path::new("/lib/Été 🥁"), Path::new("/lib/S")).unwrap();
         assert_eq!(renamed, 2);
@@ -2557,7 +2752,7 @@ mod edge_case_tests {
             file_id(&db, Path::new("/lib/Été 🥁x/a.wav")).unwrap(),
             Some(namesake)
         );
-        assert_eq!(tags_of(&db, inside).unwrap(), ["kept"]);
+        assert_eq!(collections_of(&db, inside), ["kept"]);
 
         // And back, to a longer multibyte name.
         rename(&db, Path::new("/lib/S"), Path::new("/lib/日本語のフォルダ")).unwrap();
@@ -2634,49 +2829,41 @@ mod edge_case_tests {
     }
 
     #[test]
-    fn tags_fold_case_beyond_ascii() {
+    fn names_fold_case_beyond_ascii() {
         let db = memory_db();
         let id = save_sample(&db, "/lib/kick.wav");
-        assert_eq!(
-            add_tags(&db, id, &strings(&["Été", "ÉTÉ", "été"])).unwrap(),
-            1
-        );
-        assert_eq!(tags_of(&db, id).unwrap(), ["été"]);
-        // `ß` has no single upper-case letter: `SS` is another tag.
-        add_tags(&db, id, &strings(&["Straße", "STRASSE"])).unwrap();
-        assert_eq!(tags_of(&db, id).unwrap(), ["strasse", "straße", "été"]);
+        assert_eq!(put_in_all(&db, id, &["Été", "ÉTÉ", "été"]).unwrap(), 1);
+        assert_eq!(collections_of(&db, id), ["été"]);
+        // `ß` has no single upper-case letter: `SS` is another collection.
+        put_in_all(&db, id, &["Straße", "STRASSE"]).unwrap();
+        assert_eq!(collections_of(&db, id), ["strasse", "straße", "été"]);
         assert_eq!(found(&db, &["ÉTÉ"], &[]), ["/lib/kick.wav"]);
         assert_eq!(found(&db, &[], &["ÉT"]), ["/lib/kick.wav"]);
         assert_eq!(found(&db, &[], &["STRAßE"]), ["/lib/kick.wav"]);
-        assert_eq!(remove_tags(&db, id, &strings(&["ÉTÉ"])).unwrap(), 1);
-        assert_eq!(tags_of(&db, id).unwrap(), ["strasse", "straße"]);
     }
 
     #[test]
-    fn blank_tags_are_refused_and_change_nothing() {
+    fn blank_names_are_refused_and_change_nothing() {
         let db = memory_db();
         let id = save_sample(&db, "/lib/kick.wav");
-        for bad in [
-            "",
-            "   ",
-            "two words",
-            "tab\there",
-            "line\nbreak",
-            "nb\u{a0}sp",
-        ] {
-            assert!(add_tags(&db, id, &strings(&[bad])).is_err(), "{bad:?}");
-            assert!(search(&db, &strings(&[bad]), &[], false, None).is_err());
+        for bad in ["", "   ", "\t", "/", " / "] {
+            assert!(put_in_all(&db, id, &[bad]).is_err(), "{bad:?}");
+            assert!(
+                search(&db, &strings(&[bad]), &[], false, None)
+                    .unwrap()
+                    .is_empty()
+            );
         }
-        assert!(tags_of(&db, id).unwrap().is_empty());
-        assert!(list_tags(&db).unwrap().is_empty());
+        assert!(collections_of(&db, id).is_empty());
+        assert!(held(&db).is_empty());
     }
 
     #[test]
     fn collection_names_fold_case_beyond_ascii() {
         let db = memory_db();
-        create_collection(&db, "  Été ").unwrap();
-        assert!(create_collection(&db, "ÉTÉ").is_err());
-        assert!(create_collection(&db, " \t ").is_err());
+        create_collection(&db, "  Été ", None).unwrap();
+        assert!(create_collection(&db, "ÉTÉ", None).is_err());
+        assert!(create_collection(&db, " \t ", None).is_err());
         let names: Vec<String> = collections(&db)
             .unwrap()
             .into_iter()
@@ -2699,9 +2886,9 @@ mod edge_case_tests {
     fn collections_holding_across_its_parts() {
         let mut db = memory_db();
         let ids = many_samples(&mut db, 10_001);
-        let all = create_collection(&db, "all").unwrap();
-        let first_part = create_collection(&db, "first part").unwrap();
-        let last_only = create_collection(&db, "last only").unwrap();
+        let all = create_collection(&db, "all", None).unwrap();
+        let first_part = create_collection(&db, "first part", None).unwrap();
+        let last_only = create_collection(&db, "last only", None).unwrap();
         add_to_collection(&db, all, &ids).unwrap();
         add_to_collection(&db, first_part, &ids[..10_000]).unwrap();
         add_to_collection(&db, last_only, &ids[10_000..]).unwrap();
@@ -2717,7 +2904,7 @@ mod edge_case_tests {
     fn collections_holding_beyond_sqlite_s_parameter_limit() {
         let mut db = memory_db();
         let ids = many_samples(&mut db, 32_767);
-        let all = create_collection(&db, "all").unwrap();
+        let all = create_collection(&db, "all", None).unwrap();
         add_to_collection(&db, all, &ids).unwrap();
         assert_eq!(collections_holding(&db, &ids).unwrap(), [all]);
     }
@@ -2726,7 +2913,7 @@ mod edge_case_tests {
     fn collections_holding_a_sample_named_twice() {
         let db = memory_db();
         let id = save_sample(&db, "/lib/kick.wav");
-        let drums = create_collection(&db, "drums").unwrap();
+        let drums = create_collection(&db, "drums", None).unwrap();
         add_to_collection(&db, drums, &[id]).unwrap();
         // Expected: a collection holding the sample holds "every one" of
         // `[id, id]`; `HAVING COUNT(*) = part.len()` counts the duplicate.

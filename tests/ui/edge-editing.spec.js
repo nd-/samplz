@@ -1,6 +1,6 @@
 // Editing in place while the list is drawn again: changes on disk
 // (`library-changed`) during a tempo or key edit, the type picker, the
-// rename box, a colour name and the tag box; the refresh applied once the
+// rename box, a colour name and the collection box; the refresh applied once the
 // edit ends; slow answers; scrolling the row away; values at the limits.
 const { test, expect, openFakeLibrary, calls, row, name } = require("./helpers");
 
@@ -253,23 +253,23 @@ test.describe("a change on disk while another box is open", () => {
     expect(await calls(page, "update_color")).toHaveLength(0);
   });
 
-  test("the tag box keeps what is typed, for the sample selected", async ({ page }) => {
+  test("the collection box keeps what is typed, for the sample selected", async ({ page }) => {
     await page.locator("#autoplay").uncheck();
     await name(page, KICK).click();
     await page.keyboard.press("ControlOrMeta+t");
     await page.keyboard.type("dusty");
     await padDeleted(page);
     await expect(page.locator("#status")).toHaveText("49 sample(s)");
-    const input = page.locator("#new-tags");
+    const input = page.locator("#collection-input");
     await expect(input).toBeFocused();
     await expect(input).toHaveValue("dusty");
 
     await page.keyboard.press("Enter");
-    expect((await calls(page, "add_tags")).at(-1)).toEqual({
+    expect((await calls(page, "add_to_named")).at(-1)).toEqual({
       paths: ["/lib/Drums/Kick 1.wav"],
-      tags: ["dusty"],
+      names: ["dusty"],
     });
-    await expect(row(page, KICK).locator("td.tags")).toHaveText("dusty");
+    await expect(row(page, KICK).locator("td.collections")).toHaveText("dusty");
   });
 });
 

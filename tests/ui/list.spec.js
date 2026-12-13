@@ -1,5 +1,5 @@
 // The sample list: drawing, selection, keyboard, sorting, editing a cell,
-// columns, tags and favorites.
+// columns, collections and favorites.
 const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
@@ -53,7 +53,7 @@ test("multiple selection with Shift, Ctrl and Ctrl+A", async ({ page }) => {
 
   // Ctrl+A: every sample, those off screen included.
   await page.keyboard.press("ControlOrMeta+a");
-  await expect(page.locator("#new-tags")).toHaveAttribute("placeholder", "Add tags to 50 samples");
+  await expect(page.locator("#collection-input")).toHaveAttribute("placeholder", "Add 50 samples to a collection");
 });
 
 test("sorting by name is natural, a second click reverses it", async ({ page }) => {
@@ -125,17 +125,18 @@ test("Esc leaves a tempo cell unchanged", async ({ page }) => {
   expect(await calls(page, "set_tempo")).toHaveLength(0);
 });
 
-test("tags added from the tag bar, to the whole selection", async ({ page }) => {
+test("collections given from the inspector's box, to the whole selection", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await name(page, 0).click();
   await name(page, 1).click({ modifiers: ["Shift"] });
   await page.keyboard.press("ControlOrMeta+t");
-  await expect(page.locator("#new-tags")).toBeFocused();
+  await expect(page.locator("#collection-input")).toBeFocused();
   await page.keyboard.type("Punchy dry");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#tagbar .tag")).toHaveText(["dry×", "punchy×"]);
-  await expect(row(page, 1).locator("td").filter({ hasText: "punchy" })).toHaveCount(1);
-  expect((await calls(page, "add_tags")).at(-1).paths).toHaveLength(2);
+  await expect(page.locator("#collection-bar .held-chip")).toHaveText(["dry×", "punchy×"]);
+  await expect(row(page, 1).locator("td.collections")).toHaveText("dry, punchy");
+  expect((await calls(page, "add_to_named")).at(-1).paths).toHaveLength(2);
+  await expect(page.locator("#toast")).toHaveText("Added 2 samples to punchy, dry");
 });
 
 test("the star toggles a favorite without selecting nor playing", async ({ page }) => {

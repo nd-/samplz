@@ -77,10 +77,12 @@ struct Audio {
 }
 
 /// Samples matching the search box. Each word must be found in the path or
-/// in one of the tags (`kick` finds `Kick_01.wav` and the samples tagged
-/// `kick` or `kicks`); a word starting with `#` is a tag the sample must
-/// carry exactly. `favorites`: only the favorites. `collection`: only the
-/// samples of that collection (`null` from the page: the whole library).
+/// in the name of a collection holding the sample, or one holding it (`kick`
+/// finds `Kick_01.wav` and the samples of `kicks`); a word starting with `#`
+/// names a collection the sample must be in, or in one inside it (see
+/// `samplz::query`). `favorites`: only the favorites. `collection`: only the
+/// samples of that collection and of those inside it (`null` from the page:
+/// the whole library).
 /// `folder`: only the samples in that folder and below (the left column's
 /// Folders; none: wherever they are).
 /// `(async)` runs the command outside the main thread: the window stays
@@ -107,9 +109,9 @@ fn search(
     .map_err(|e| e.to_string())
 }
 
-/// The counts of the left column's Type, Format and Tags for the list as
-/// `search` gives it, in the Library's `view` ("all", "favorites",
-/// "untagged", "duplicates"; see `samplz::query::facets`).
+/// The counts of the left column for the list as `search` gives it, in the
+/// Library's `view` ("all", "favorites", "unsorted", "duplicates"; see
+/// `samplz::query::facets`).
 #[tauri::command(async)]
 fn facets(
     query: String,
@@ -191,40 +193,18 @@ fn update_color(id: i64, name: String, hex: String) -> Result<(), String> {
     db::update_color(&db, id, &name, &hex).map_err(|e| e.to_string())
 }
 
-/// How many tags and collections use a colour: `[tags, collections]`.
+/// How many collections use a colour.
 #[tauri::command(async)]
-fn color_usage(id: i64) -> Result<(u32, u32), String> {
+fn color_usage(id: i64) -> Result<u32, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::color_usage(&db, id).map_err(|e| e.to_string())
 }
 
-/// Deletes a colour; its tags and collections are left without colour.
+/// Deletes a colour; its collections are left without colour.
 #[tauri::command(async)]
 fn delete_color(id: i64) -> Result<(), String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::delete_color(&db, id).map_err(|e| e.to_string())
-}
-
-/// Every tag with the number of samples shown carrying it: `[name, count]`
-/// pairs, by name.
-#[tauri::command(async)]
-fn tags() -> Result<Vec<(String, u32)>, String> {
-    let db = db::open().map_err(|e| e.to_string())?;
-    db::list_tags(&db).map_err(|e| e.to_string())
-}
-
-/// The tags that have a colour: `[name, colour id]` pairs.
-#[tauri::command(async)]
-fn tag_colors() -> Result<Vec<(String, i64)>, String> {
-    let db = db::open().map_err(|e| e.to_string())?;
-    db::tag_colors(&db).map_err(|e| e.to_string())
-}
-
-/// Gives a tag a colour, or none (`null` from the page).
-#[tauri::command(async)]
-fn set_tag_color(tag: String, color: Option<i64>) -> Result<(), String> {
-    let db = db::open().map_err(|e| e.to_string())?;
-    db::set_tag_color(&db, &tag, color).map_err(|e| e.to_string())
 }
 
 /// Gives a collection a colour, or none (`null` from the page).
@@ -234,30 +214,40 @@ fn set_collection_color(collection: i64, color: Option<i64>) -> Result<(), Strin
     db::set_collection_color(&db, collection, color).map_err(|e| e.to_string())
 }
 
-/// The collections, sorted by name, with their number of samples.
+/// The collections, sorted by name, with their number of samples (those
+/// inside each counted with it) and the one each is inside.
 #[tauri::command(async)]
 fn collections() -> Result<Vec<db::Collection>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::collections(&db).map_err(|e| e.to_string())
 }
 
-/// Creates an empty collection and returns its `id`.
+/// Creates an empty collection, inside `parent` or at the top (`null`), and
+/// returns its `id`.
 #[tauri::command(async)]
-fn create_collection(name: String) -> Result<i64, String> {
+fn create_collection(name: String, parent: Option<i64>) -> Result<i64, String> {
     let db = db::open().map_err(|e| e.to_string())?;
-    db::create_collection(&db, &name).map_err(|e| e.to_string())
+    db::create_collection(&db, &name, parent).map_err(|e| e.to_string())
 }
 
-/// Renames a collection and returns its new name, lowercase.
+/// Puts a collection inside another, or at the top (`null`).
+#[tauri::command(async)]
+fn move_collection(collection: i64, parent: Option<i64>) -> Result<(), String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    db::move_collection(&db, collection, parent).map_err(|e| e.to_string())
+}
+
+/// Renames a collection and returns its new name (see `db::normalize_name`).
 #[tauri::command(async)]
 fn rename_collection(collection: i64, name: String) -> Result<String, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::rename_collection(&db, collection, &name).map_err(|e| e.to_string())
 }
 
-/// Deletes a collection. The samples are not touched.
+/// Deletes a collection and those inside it, and returns how many went.
+/// The samples are not touched.
 #[tauri::command(async)]
-fn delete_collection(collection: i64) -> Result<(), String> {
+fn delete_collection(collection: i64) -> Result<usize, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     db::delete_collection(&db, collection).map_err(|e| e.to_string())
 }
@@ -505,7 +495,15 @@ fn move_samples(paths: Vec<PathBuf>, folder: PathBuf) -> Result<Vec<PathBuf>, St
     Ok(moved)
 }
 
-/// Copies samples' files into `folder` (a collection, a tag or the selection
+/// Copies a collection's samples into `folder`, those of the collections
+/// inside it into folders of their names: see `samplz::export_collection`.
+#[tauri::command(async)]
+fn export_collection(collection: i64, folder: PathBuf) -> Result<samplz::Exported, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    samplz::export_collection(&db, collection, &folder).map_err(|e| e.to_string())
+}
+
+/// Copies samples' files into `folder` (the selection
 /// exported): see `samplz::export_samples`. Only samples of the library, as
 /// the other commands on files: a path that is not one counts as not copied.
 #[tauri::command(async)]
@@ -754,7 +752,7 @@ fn folders() -> Result<Vec<samplz::Folder>, String> {
 }
 
 /// Removes a folder from the library, like `samplz remove-folder`: no longer
-/// followed, its samples hidden but kept with their tags. Returns the number
+/// followed, its samples hidden but kept in their collections. Returns the number
 /// of samples hidden.
 #[tauri::command(async)]
 fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, String> {
@@ -935,38 +933,28 @@ fn region_file(path: PathBuf, start: f64, end: f64) -> Result<PathBuf, String> {
     samplz::region_file(&path, start, end).map_err(|e| e.to_string())
 }
 
-/// Adds tags to samples and returns, for each sample in the same order, all
-/// its tags in alphabetical order.
+/// Puts samples in the collections named as typed in the inspector's box
+/// (see `db::collection_by_name`: one named so is made), all of them or
+/// none. Returns the `id`s of those collections.
 #[tauri::command(async)]
-fn add_tags(paths: Vec<PathBuf>, tags: Vec<String>) -> Result<Vec<Vec<String>>, String> {
-    change_tags(&paths, |db, file_id| {
-        db::add_tags(db, file_id, &tags).map(|_| ())
-    })
-}
-
-/// Removes a tag from samples and returns, for each sample in the same
-/// order, the tags it has left.
-#[tauri::command(async)]
-fn remove_tag(paths: Vec<PathBuf>, tag: String) -> Result<Vec<Vec<String>>, String> {
-    let tags = [tag];
-    change_tags(&paths, |db, file_id| {
-        db::remove_tags(db, file_id, &tags).map(|_| ())
-    })
-}
-
-/// Applies `change` to each sample, in a single transaction, and returns the
-/// tags of each sample afterwards.
-fn change_tags(
-    paths: &[PathBuf],
-    change: impl Fn(&rusqlite::Connection, i64) -> Result<(), Box<dyn std::error::Error>>,
-) -> Result<Vec<Vec<String>>, String> {
-    let mut all_tags = Vec::new();
-    for_each_sample(paths, |db, _, file_id| {
-        change(db, file_id)?;
-        all_tags.push(db::tags_of(db, file_id)?);
+fn add_to_named(paths: Vec<PathBuf>, names: Vec<String>) -> Result<Vec<i64>, String> {
+    let mut found = Vec::new();
+    let mut resolved = false;
+    for_each_sample(&paths, |db, _, file_id| {
+        // Inside the transaction, so that a collection made is undone too
+        // when a sample fails.
+        if !resolved {
+            for name in &names {
+                found.push(db::collection_by_name(db, name)?);
+            }
+            resolved = true;
+        }
+        for &collection in &found {
+            db::add_to_collection(db, collection, &[file_id])?;
+        }
         Ok(())
     })?;
-    Ok(all_tags)
+    Ok(found)
 }
 
 /// Applies `change` to each sample of `paths`, all of them or none, in a
@@ -1244,8 +1232,6 @@ fn main() {
             attacks,
             mini_waveforms,
             region_file,
-            add_tags,
-            remove_tag,
             set_favorite,
             set_tempo,
             set_key,
@@ -1273,12 +1259,12 @@ fn main() {
             update_color,
             color_usage,
             delete_color,
-            tag_colors,
-            tags,
-            set_tag_color,
             set_collection_color,
             collections,
             create_collection,
+            move_collection,
+            add_to_named,
+            export_collection,
             rename_collection,
             delete_collection,
             add_to_collection,

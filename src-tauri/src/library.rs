@@ -1,5 +1,5 @@
 // Follows the scanned folders while the app is open, like `samplz watch`:
-// samples added, renamed (tags kept) or deleted on disk show up in the list.
+// samples added, renamed (collections kept) or deleted on disk show up in the list.
 // The page is told with a `library-changed` event and searches again.
 // New samples get their waveform computed in the background, so that it shows
 // at once when they are selected.

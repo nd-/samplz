@@ -118,7 +118,7 @@ test("Esc stops the sound and selects nothing; the arrows start again from the t
   expect(await calls(page, "stop")).toHaveLength(1);
   await expect(page.locator("#play")).toHaveText("▶");
   await expect(page.locator("#samples tr.selected")).toHaveCount(0);
-  await expect(page.locator("#new-tags")).toBeDisabled();
+  await expect(page.locator("#collection-input")).toBeDisabled();
   expect(await page.evaluate(() => [selected, selectedPaths.size, peaks.length])).toEqual([-1, 0, 0]);
   await page.keyboard.press("ArrowDown");
   expect(await page.evaluate(() => selected)).toBe(0);

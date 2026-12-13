@@ -1,12 +1,14 @@
-// samplz: scan sample folders, tag the samples, find them again and listen to them.
+// samplz: scan sample folders, gather the samples in collections, find them
+// again and listen to them.
 //
 // Examples:
 //   cargo run -- scan ~/Samples              → adds the folder's samples to the database
-//   cargo run -- tag ~/Samples/kick.wav 808  → adds the "808" tag to a sample
-//   cargo run -- search 808 --path kick      → samples tagged 808 whose path contains "kick"
+//   cargo run -- add ~/Samples/kick.wav 808  → puts a sample in the collection "808"
+//   cargo run -- search '#808' kick          → the samples of 808 whose path holds "kick"
 //   cargo run -- search 808 --json           → the same, as JSON, for scripts
 //   cargo run -- help                        → every command
 
+use std::collections::HashMap;
 use std::error::Error;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -27,7 +29,7 @@ use samplz::{SampleInfo, WaveformUpdate, is_audio, is_mac_metadata, read_info, w
 // `Command` becomes a subcommand (`Scan` → `samplz scan`), its fields become
 // the arguments, and the `///` comments become the help shown by `samplz help`.
 
-/// Audio sample manager: scan, tag, search, listen.
+/// Audio sample manager: scan, gather, search, listen.
 #[derive(Parser)]
 #[command(version)]
 struct Args {
@@ -42,23 +44,26 @@ struct Args {
 enum Command {
     /// Adds the samples of a folder and its subfolders to the database
     Scan { folder: PathBuf },
-    /// Shows every sample in the database, with its tags
+    /// Shows every sample in the database, with its collections
     List,
     /// Lists the scanned folders and how many samples each holds
     Folders,
     /// Removes a scanned folder: no longer followed, its samples leave the
-    /// list. Their tags are kept and come back if the folder is scanned
+    /// list. They stay in their collections and come back if the folder is scanned
     /// again. The audio files are not touched
     RemoveFolder { folder: PathBuf },
     /// Follows the scanned folders and updates the database live (Ctrl+C to stop)
     Watch,
     /// Plays a file on the default audio output
     Play { file: PathBuf },
-    /// Adds tags to a sample (and adds the sample to the database if needed)
-    Tag {
+    /// Puts a sample in collections (and adds the sample to the database if
+    /// needed). A collection is named by its name, or by its path when
+    /// several have that name ('track-12/drops'); one that does not exist
+    /// is made, at the top
+    Add {
         file: PathBuf,
         #[arg(required = true)]
-        tags: Vec<String>,
+        collections: Vec<String>,
     },
     /// Marks samples as favorites (and adds them to the database if needed)
     Fav {
@@ -70,14 +75,15 @@ enum Command {
         #[arg(required = true)]
         files: Vec<PathBuf>,
     },
-    /// Removes tags from a sample
-    Untag {
+    /// Takes a sample out of collections
+    Remove {
         file: PathBuf,
         #[arg(required = true)]
-        tags: Vec<String>,
+        collections: Vec<String>,
     },
-    /// Lists the existing tags and how many samples carry each
-    Tags,
+    /// Lists the collections, those inside one indented below it, and how
+    /// many samples each holds with those inside it
+    Collections,
     /// Draws a sample's waveform in the terminal
     Wave {
         file: PathBuf,
@@ -89,8 +95,9 @@ enum Command {
     Waveforms,
     /// Finds samples, with the syntax of the interface's search box
     Search {
-        /// Each word must be in the path or a tag; '#tag' an exact tag
-        /// (quoted: the shell takes '#' for a comment); filters bpm:120,
+        /// Each word must be in the path or a collection's name; '#name'
+        /// the samples of a collection and of those inside it, 'name' or
+        /// 'parent/name' (quoted: the shell takes '#' for a comment); filters bpm:120,
         /// bpm:118-124, key:Am, loop:yes, type:kick, dup:yes, ext:wav
         words: Vec<String>,
         /// Only keep the favorites
@@ -121,11 +128,11 @@ fn main() {
         Command::RemoveFolder { folder } => remove_folder(&folder, json),
         Command::Watch => watch(json),
         Command::Play { file } => play(&file, json),
-        Command::Tag { file, tags } => tag(&file, &tags, json),
+        Command::Add { file, collections } => add(&file, &collections, json),
         Command::Fav { files } => set_favorite(&files, true, json),
         Command::Unfav { files } => set_favorite(&files, false, json),
-        Command::Untag { file, tags } => untag(&file, &tags, json),
-        Command::Tags => list_tags(json),
+        Command::Remove { file, collections } => remove(&file, &collections, json),
+        Command::Collections => list_collections(json),
         Command::Search { words, fav } => search(&words, fav, json),
         Command::Wave { file, width } => wave(&file, width, json),
         Command::Waveforms => compute_waveforms(json),
@@ -172,7 +179,7 @@ fn scan(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     for info in &samples {
         // Path shown relative to the scanned folder, easier to read.
         let relative = info.path.strip_prefix(&folder).unwrap_or(&info.path);
-        let _ = print_row(&mut out, info, relative);
+        let _ = print_row(&mut out, info, relative, &HashMap::new());
     }
     let _ = writeln!(
         out,
@@ -285,7 +292,7 @@ fn remove_folder(folder: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     if json {
         return print_json(&json!({ "folder": folder, "hidden": hidden }));
     }
-    println!("Folder removed, {hidden} sample(s) hidden (tags kept).");
+    println!("Folder removed, {hidden} sample(s) hidden (kept in their collections).");
     Ok(())
 }
 
@@ -298,10 +305,11 @@ fn search(words: &[String], favorites_only: bool, json: bool) -> Result<(), Box<
         return print_json(&samples);
     }
 
+    let names = db::collection_paths(&db)?;
     let mut out = io::stdout().lock();
     print_header(&mut out)?;
     for info in &samples {
-        print_row(&mut out, info, &info.path)?;
+        print_row(&mut out, info, &info.path, &names)?;
     }
     writeln!(out, "\n{} sample(s) found.", samples.len())?;
     Ok(())
@@ -341,26 +349,31 @@ fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> 
     print_header(&mut out)?;
     for (distance, info) in &nearest {
         write!(out, "{distance:>5.2}  ")?;
-        print_row(&mut out, info, &info.path)?;
+        print_row(&mut out, info, &info.path, &db::collection_paths(&db)?)?;
     }
     Ok(())
 }
 
-/// Adds tags to a sample. The file is read again every time: if it was not in
-/// the database yet, it gets added; otherwise its info is refreshed.
-fn tag(file: &Path, tags: &[String], json: bool) -> Result<(), Box<dyn Error>> {
+/// Puts a sample in collections. The file is read again every time: if it
+/// was not in the database yet, it gets added; otherwise its info is
+/// refreshed.
+fn add(file: &Path, collections: &[String], json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let (file, file_id) = ensure_saved(&db, file)?;
-    let added = db::add_tags(&db, file_id, tags)?;
+    let mut added = 0;
+    for name in collections {
+        let collection = db::collection_by_name(&db, name)?;
+        added += db::add_to_collection(&db, collection, &[file_id])?;
+    }
     if json {
         return print_json(&json!({ "file": file, "added": added }));
     }
 
-    println!("{added} tag(s) added to {}", file.display());
+    println!("Put in {added} collection(s): {}", file.display());
     Ok(())
 }
 
-/// Marks samples as favorites, or no longer. Like `tag`, adds a file to the
+/// Marks samples as favorites, or no longer. Like `add`, adds a file to the
 /// database if it was not there yet; `unfav` only needs it to be there.
 fn set_favorite(files: &[PathBuf], favorite: bool, json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
@@ -466,36 +479,62 @@ fn compute_waveforms(json: bool) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn untag(file: &Path, tags: &[String], json: bool) -> Result<(), Box<dyn Error>> {
+fn remove(file: &Path, collections: &[String], json: bool) -> Result<(), Box<dyn Error>> {
     let file = dunce::canonicalize(file)?;
 
     let db = db::open()?;
     let file_id = db::require_file_id(&db, &file)?;
-    let removed = db::remove_tags(&db, file_id, tags)?;
+    let paths = db::collection_paths(&db)?;
+    let mut removed = 0;
+    for name in collections {
+        let wanted = db::normalize_name(name.trim_start_matches('#'))?;
+        // A name or a path, as `add` takes it, but never made.
+        let found: Vec<i64> = paths
+            .iter()
+            .filter(|(_, path)| **path == wanted || path.ends_with(&format!("/{wanted}")))
+            .map(|(&id, _)| id)
+            .collect();
+        if found.is_empty() {
+            return Err(format!("no collection named \"{wanted}\"").into());
+        }
+        for collection in found {
+            removed += db::remove_from_collection(&db, collection, &[file_id])?;
+        }
+    }
     if json {
         return print_json(&json!({ "file": file, "removed": removed }));
     }
 
-    println!("{removed} tag(s) removed from {}", file.display());
+    println!("Taken out of {removed} collection(s): {}", file.display());
     Ok(())
 }
 
-fn list_tags(json: bool) -> Result<(), Box<dyn Error>> {
+fn list_collections(json: bool) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
-    let tags = db::list_tags(&db)?;
+    let collections = db::collections(&db)?;
+    let paths = db::collection_paths(&db)?;
     if json {
-        let tags: Vec<_> = tags
+        let collections: Vec<_> = collections
             .iter()
-            .map(|(name, count)| json!({ "name": name, "count": count }))
+            .map(|c| json!({ "name": c.name, "path": paths[&c.id], "count": c.samples }))
             .collect();
-        return print_json(&tags);
+        return print_json(&collections);
     }
 
     let mut out = io::stdout().lock();
-    for (name, count) in &tags {
-        writeln!(out, "{count:>5}  {name}")?;
+    let mut sorted: Vec<&db::Collection> = collections.iter().collect();
+    sorted.sort_by(|a, b| paths[&a.id].cmp(&paths[&b.id]));
+    for collection in &sorted {
+        let depth = paths[&collection.id].matches('/').count();
+        writeln!(
+            out,
+            "{:>5}  {}{}",
+            collection.samples,
+            "  ".repeat(depth),
+            collection.name
+        )?;
     }
-    writeln!(out, "\n{} tag(s).", tags.len())?;
+    writeln!(out, "\n{} collection(s).", collections.len())?;
     Ok(())
 }
 
@@ -521,17 +560,29 @@ fn print_header(out: &mut impl Write) -> io::Result<()> {
 }
 
 /// One table row; `path` is the path to show, full or shortened.
-/// The tags, if any, follow the path between brackets.
-fn print_row(out: &mut impl Write, info: &SampleInfo, path: &Path) -> io::Result<()> {
-    let tags = if info.tags.is_empty() {
+/// The collections holding the sample, if any, follow the path between
+/// brackets, by their path (`names`, see `db::collection_paths`).
+fn print_row(
+    out: &mut impl Write,
+    info: &SampleInfo,
+    path: &Path,
+    names: &HashMap<i64, String>,
+) -> io::Result<()> {
+    let mut held: Vec<&str> = info
+        .collections
+        .iter()
+        .filter_map(|id| names.get(id).map(String::as_str))
+        .collect();
+    held.sort();
+    let held = if held.is_empty() {
         String::new()
     } else {
-        format!("  [{}]", info.tags.join(" "))
+        format!("  [{}]", held.join(" "))
     };
     let star = if info.favorite { "★ " } else { "" };
     writeln!(
         out,
-        "{:>8}  {:>7}  {:>4}  {:>5}  {star}{}{tags}",
+        "{:>8}  {:>7}  {:>4}  {:>5}  {star}{}{held}",
         format_duration(info.duration_secs),
         info.sample_rate
             .map(|r| format!("{r}"))

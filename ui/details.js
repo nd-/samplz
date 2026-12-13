@@ -4,11 +4,12 @@
 // The inspector, on the right (after the design): for one sample, its type,
 // its name (renamed in place), its key, tempo, length, format and folder;
 // for several, how many and their first names. Then, for the selection: a
-// Favorite and a Play button, its tags, the collections holding it; and for
+// Favorite and a Play button, the collections holding it; and for
 // one sample the details: where its tempo, loop and type come from, its
 // loudness, and what the file says of itself (`file_info`: size, date, its
 // own metadata). Drawn again whenever the selection or the samples change,
-// with `renderTags`; the file is read again only for another sample.
+// with `renderCollectionBar`; the file is read again only for another
+// sample.
 const infoColumn = document.getElementById("info");
 const infoList = document.getElementById("info-list");
 const inspectEmpty = document.getElementById("inspect-empty");
@@ -20,9 +21,7 @@ const inspectProps = document.getElementById("inspect-props");
 const inspectActions = document.getElementById("inspect-actions");
 const inspectFavorite = document.getElementById("inspect-favorite");
 const inspectPlay = document.getElementById("inspect-play");
-const inspectTags = document.getElementById("inspect-tags");
 const inspectCollections = document.getElementById("inspect-collections");
-const inspectCollectionList = document.getElementById("inspect-collection-list");
 const inspectDetails = document.getElementById("inspect-details");
 let infoFor = null;
 let infoOfFile = null;
@@ -64,7 +63,7 @@ async function renderInfo() {
   inspectEmpty.hidden = !none;
   inspectOne.hidden = none || chosen.length > 1;
   inspectMany.hidden = none || chosen.length < 2;
-  for (const section of [inspectActions, inspectTags, inspectCollections]) section.hidden = none;
+  for (const section of [inspectActions, inspectCollections]) section.hidden = none;
   inspectDetails.hidden = none || chosen.length > 1;
   if (none) {
     infoFor = null;
@@ -73,7 +72,6 @@ async function renderInfo() {
     return;
   }
   renderActions(chosen);
-  renderInspectCollections(chosen);
   if (chosen.length > 1) {
     drawMany(chosen);
     return;
@@ -197,45 +195,6 @@ inspectName.addEventListener("blur", () => {
   const sample = samples[selected];
   if (sample) inspectName.value = nameWithoutExtension(splitPath(sample.path).name);
 });
-
-// A box per collection: ticked when every sample selected is in it, "–"
-// when some are. A click adds them all, or takes them all out when they all
-// were in it.
-function renderInspectCollections(chosen) {
-  if (collections.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "hint";
-    empty.textContent = "No collection yet: + in the left column";
-    inspectCollectionList.replaceChildren(empty);
-    return;
-  }
-  inspectCollectionList.replaceChildren(
-    ...collections.map((collection) => {
-      const holding = chosen.filter((sample) => sample.collections.includes(collection.id)).length;
-      const state = holding === 0 ? "none" : holding === chosen.length ? "all" : "some";
-      const item = document.createElement("li");
-      const box = document.createElement("button");
-      box.type = "button";
-      box.className = `check-box ${state}`;
-      box.setAttribute("role", "checkbox");
-      box.setAttribute("aria-checked", state === "all" ? "true" : state === "some" ? "mixed" : "false");
-      box.textContent = state === "all" ? "✓" : state === "some" ? "–" : "";
-      const label = document.createElement("span");
-      label.textContent = collection.name;
-      item.append(box, label);
-      item.title =
-        state === "all"
-          ? `Take the selection out of ${collection.name}`
-          : `Add the selection to ${collection.name}`;
-      item.addEventListener("click", () => {
-        const paths = chosen.map((sample) => sample.path);
-        if (state === "all") removeFromCollection(paths, collection.id);
-        else addToCollection(collection, paths);
-      });
-      return item;
-    }),
-  );
-}
 
 // The details under the rest, for one sample.
 function drawInfo(sample) {
@@ -404,19 +363,6 @@ function toggleInfo() {
 
 infoToggle.addEventListener("click", toggleInfo);
 
-// Called after a change with each sample's new tags (same order): the list
-// rows and the tag bar show them.
-function showTags(changed, allTags) {
-  changed.forEach((sample, i) => {
-    sample.tags = allTags[i];
-  });
-  // A tag added may be coloured: the rows are drawn again (a screenful).
-  drawRows();
-  renderTags();
-  // A tag may have appeared, gone, or changed count.
-  loadTagList();
-}
-
 // A short light on what just changed, so that one sees the action took.
 function flash(elements) {
   const shown = elements.filter(Boolean);
@@ -442,31 +388,15 @@ function rowsOf(paths) {
   return rows;
 }
 
-// `given`: tags chosen among the suggestions; by default those typed.
-async function addTags(given = null) {
-  const chosen = selectedSamples();
-  const tags = given ?? tagInput.value.split(/\s+/).filter((tag) => tag !== "");
-  if (chosen.length === 0 || tags.length === 0) return;
-  try {
-    const paths = chosen.map((sample) => sample.path);
-    showTags(chosen, await invoke("add_tags", { paths, tags }));
-    if (given === null) tagInput.value = "";
-    renderTagSuggestions();
-    flash([...rowsOf(paths), tagBar]);
-  } catch (error) {
-    showError(error);
-  }
-}
-
-async function removeTag(tag) {
-  const chosen = selectedSamples();
-  if (chosen.length === 0) return;
-  try {
-    const paths = chosen.map((sample) => sample.path);
-    showTags(chosen, await invoke("remove_tag", { paths, tag }));
-  } catch (error) {
-    showError(error);
-  }
+// The inspector's box: the selection put in the collections typed
+// (separated by spaces), or in `given`, chosen among the suggestions.
+async function addTypedCollections(given = null) {
+  const names = given ?? collectionInput.value.split(/\s+/).filter((name) => name !== "");
+  const paths = selectedSamples().map((sample) => sample.path);
+  if (!(await addToNamed(names, paths))) return;
+  if (given === null) collectionInput.value = "";
+  renderCollectionSuggestions();
+  flash([collectionBar]);
 }
 
 // While the selected sample is decoded for its waveform, once it lasts

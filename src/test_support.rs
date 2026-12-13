@@ -16,6 +16,52 @@ pub fn memory_db() -> Connection {
     db
 }
 
+/// Puts a sample in the collection `name` (see `db::collection_by_name`:
+/// made when missing).
+pub fn put_in(db: &Connection, file_id: i64, name: &str) {
+    let collection = db::collection_by_name(db, name).unwrap();
+    db::add_to_collection(db, collection, &[file_id]).unwrap();
+}
+
+/// Puts a sample in each collection named (see `put_in`). Returns how many
+/// it was not in yet.
+pub fn put_in_all(db: &Connection, file_id: i64, names: &[&str]) -> Result<usize, String> {
+    let mut added = 0;
+    for name in names {
+        let collection = db::collection_by_name(db, name).map_err(|e| e.to_string())?;
+        added += db::add_to_collection(db, collection, &[file_id]).map_err(|e| e.to_string())?;
+    }
+    Ok(added)
+}
+
+/// The collections holding shown samples, with how many, by name.
+pub fn held(db: &Connection) -> Vec<(String, u32)> {
+    let mut held: Vec<(String, u32)> = db::collections(db)
+        .unwrap()
+        .into_iter()
+        .filter(|c| c.samples > 0)
+        .map(|c| (c.name, c.samples))
+        .collect();
+    held.sort();
+    held
+}
+
+/// The names of the collections a sample is in itself, sorted.
+pub fn collections_of(db: &Connection, file_id: i64) -> Vec<String> {
+    let names: std::collections::HashMap<i64, String> = db::collections(db)
+        .unwrap()
+        .into_iter()
+        .map(|c| (c.id, c.name))
+        .collect();
+    let mut held: Vec<String> = db::collections_holding(db, &[file_id])
+        .unwrap()
+        .into_iter()
+        .map(|id| names[&id].clone())
+        .collect();
+    held.sort();
+    held
+}
+
 /// Saves a sample at `path` as a scan would, with nothing read from a file
 /// (one second, stereo). Returns its `id`.
 pub fn save_sample(db: &Connection, path: &str) -> i64 {
@@ -25,7 +71,6 @@ pub fn save_sample(db: &Connection, path: &str) -> i64 {
         sample_rate: Some(44_100),
         channels: Some(2),
         bits: Some(16),
-        tags: Vec::new(),
         favorite: false,
         collections: Vec::new(),
         bpm: None,

@@ -261,7 +261,7 @@ test.describe("where a drop lands", () => {
     await dragEvent(page, "over", where);
     await expect(beta).toHaveClass(/drop-target/);
 
-    await beta.locator("button").click();
+    await beta.locator(".remove").click();
     await expect(collectionItem(page, "Beta")).toHaveCount(0);
     await dragEvent(page, "drop", where, ["/lib/Drums/Kick 1.wav"]);
     expect(await calls(page, "add_to_collection")).toHaveLength(0);

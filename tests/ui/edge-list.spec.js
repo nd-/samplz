@@ -12,7 +12,7 @@ const library = (page, action, ...args) =>
   page.evaluate(([action, args]) => window.__library[action](...args), [action, args]);
 const settled = (page) => expect.poll(() => page.evaluate(() => window.__pending)).toBe(0);
 const status = (page) => page.locator("#status");
-const placeholder = (page) => page.locator("#new-tags");
+const placeholder = (page) => page.locator("#collection-input");
 
 async function addSamples(page, count) {
   await page.evaluate((count) => {
@@ -121,7 +121,8 @@ test.describe("names", () => {
 
   test.beforeEach(async ({ page }) => {
     for (const path of odd) await library(page, "add", path);
-    await library(page, "tag", "/lib/Html/<b>x<i>.wav", "<i>tag</i>");
+    // No "/" in a collection's name: it would make one inside another.
+    await library(page, "collect", "/lib/Html/<b>x<i>.wav", "<i>kept");
     await emit(page, "library-changed");
     await expect(status(page)).toHaveText(`${50 + odd.length} sample(s)`);
   });
@@ -135,14 +136,15 @@ test.describe("names", () => {
       await expect(name(page, index)).toHaveText(path.slice(path.lastIndexOf("/") + 1));
       await expect(row(page, index)).toHaveAttribute("title", path);
     }
-    await expect(row(page, 53).locator("td.tags")).toHaveText("<i>tag</i>");
+    await expect(row(page, 53).locator("td.collections")).toHaveText("<i>kept");
+    await expect(page.locator("#collection-list li .name")).toHaveText(["<i>kept"]);
     await expect(row(page, 55).locator("td.folder")).toHaveText("/lib/<img src=x onerror=window.__injected=1>");
     await name(page, 53).click();
     await expect(page.locator("#now-name")).toHaveText("<b>x<i>.wav");
-    await expect(page.locator("#tagbar .tag")).toHaveText(["<i>tag</i>×"]);
+    await expect(page.locator("#collection-bar .held-chip")).toHaveText(["<i>kept×"]);
     await expect(page.locator("#info-list")).toContainText("<b>x<i>.wav");
     // Nothing the names hold became an element.
-    for (const selector of ["#samples b", "#samples i", "#samples img", "#now-name b", "#info-list b", "#tagbar i"]) {
+    for (const selector of ["#samples b", "#samples i", "#samples img", "#now-name b", "#info-list b", "#collection-bar i", "#collection-list i"]) {
       await expect(page.locator(selector)).toHaveCount(0);
     }
     expect(await page.evaluate(() => window.__injected)).toBeUndefined();
@@ -362,23 +364,23 @@ test.describe("refreshing a large list", () => {
     await page.locator("#autoplay").uncheck();
     await page.locator("#list").click();
     await page.keyboard.press("ControlOrMeta+a");
-    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 1000 samples");
+    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add 1000 samples to a collection");
 
     // The current row (the first) among them, and some off screen.
     const gone = ["/lib/Drums/Kick 1.wav", "/lib/Pads/Pad 2.wav", "/lib/Many/Hit 10.wav", "/lib/Many/Hit 900.wav"];
     for (const path of gone) await library(page, "remove", path);
     await emit(page, "library-changed");
     await expect(status(page)).toHaveText("996 sample(s)");
-    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 996 samples");
+    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add 996 samples to a collection");
     await expect(row(page, 0)).toHaveClass(/selected/);
 
-    // Tagging reaches every sample left, none of those gone (the fake
-    // refuses a path not in the library).
+    // Putting them in a collection reaches every sample left, none of
+    // those gone (the fake refuses a path not in the library).
     await page.keyboard.press("ControlOrMeta+t");
     await page.keyboard.type("bulk");
     await page.keyboard.press("Enter");
-    await expect(page.locator("#tagbar .tag")).toHaveText(["bulk×"]);
-    const paths = (await calls(page, "add_tags")).at(-1).paths;
+    await expect(page.locator("#collection-bar .held-chip")).toHaveText(["bulk×"]);
+    const paths = (await calls(page, "add_to_named")).at(-1).paths;
     expect(paths).toHaveLength(996);
     expect(paths.filter((path) => gone.includes(path))).toEqual([]);
   });
@@ -389,7 +391,7 @@ test.describe("refreshing a large list", () => {
     await name(page, 3).click();
     await scrollList(page, "end");
     await name(page, 490).click({ modifiers: ["Shift"] });
-    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 488 samples");
+    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add 488 samples to a collection");
     await expect(row(page, 491)).not.toHaveClass(/selected/);
 
     // The rows drawn on the way back are selected too.
@@ -401,7 +403,7 @@ test.describe("refreshing a large list", () => {
 
     // And back: Shift+click on the anchor's side narrows the range.
     await name(page, 10).click({ modifiers: ["Shift"] });
-    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 8 samples");
+    await expect(placeholder(page)).toHaveAttribute("placeholder", "Add 8 samples to a collection");
   });
 });
 
@@ -430,7 +432,7 @@ test("the current sample of a selection removed: the others stay selected", asyn
   await emit(page, "library-changed");
   await expect(status(page)).toHaveText("49 sample(s)");
   await expect(page.locator("#samples tr.selected")).toHaveCount(2);
-  await expect(placeholder(page)).toHaveAttribute("placeholder", "Add tags to 2 samples");
+  await expect(placeholder(page)).toHaveAttribute("placeholder", "Add 2 samples to a collection");
   await expect(page.locator("#samples tr.current")).toHaveCount(0);
 });
 

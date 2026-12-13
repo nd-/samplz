@@ -7,12 +7,15 @@ openFakeLibrary();
 const list = (page) => page.locator("#collection-list");
 const item = (page, label) => list(page).locator("li", { hasText: label });
 const menu = (page) => page.locator("#context-menu");
+// The fold button before a name is a button too: the × is the one named so.
+const deleteButton = (page, label) => item(page, label).locator(".remove");
 
 async function create(page, label) {
   await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill(label);
   await page.locator("#collection-name").press("Enter");
-  await expect(item(page, label)).toBeVisible();
+  // As the collection is named: lowercase, a dash for the spaces.
+  await expect(item(page, label.trim().split(/\s+/).join("-").toLowerCase())).toBeVisible();
 }
 
 // Selects rows `first` to `last`, without playing them.
@@ -24,9 +27,9 @@ async function select(page, first, last) {
 
 test("a collection is created empty, its name box emptied", async ({ page }) => {
   await create(page, "  Heavy kicks ");
-  // Lowercase, as tags.
-  await expect(item(page, "heavy kicks").locator(".name")).toHaveText("heavy kicks");
-  await expect(item(page, "heavy kicks").locator(".count")).toHaveText(NO_COUNT);
+  // Lowercase, the spaces made a dash.
+  await expect(item(page, "heavy-kicks").locator(".name")).toHaveText("heavy-kicks");
+  await expect(item(page, "heavy-kicks").locator(".count")).toHaveText(NO_COUNT);
   await expect(page.locator("#collection-name")).toHaveValue("");
   expect((await calls(page, "create_collection")).at(-1).name).toBe("Heavy kicks");
 });
@@ -38,7 +41,7 @@ test("a name already taken, whatever its case, is refused and kept in the box", 
   await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("SET");
   await page.locator("#collection-name").press("Enter");
-  await expect(page.locator("#error-text")).toContainText("already exists");
+  await expect(page.locator("#error-text")).toContainText("is already there");
   await expect(page.locator("#collection-name")).toHaveValue("SET");
   await page.locator("#error-close").click();
   await expect(list(page).locator("li", { hasText: "Set" })).toHaveCount(1);
@@ -68,8 +71,9 @@ test("a new collection named in the row menu gets the sample", async ({ page }) 
   const box = menu(page).locator("input");
   await box.fill("Snares to check");
   await box.press("Enter");
-  await expect(item(page, "Snares to check").locator(".count")).toHaveText("1");
-  await expect(row(page, 4).locator("td.collections")).toHaveText("snares to check");
+  await expect(item(page, "snares-to-check").locator(".count")).toHaveText("1");
+  await expect(row(page, 4).locator("td.collections")).toHaveText("snares-to-check");
+  expect((await calls(page, "add_to_named")).at(-1)).toEqual({ paths: ["/lib/Drums/Kick 5.wav"], names: ["Snares to check"] });
   // Esc closes the menu.
   await page.keyboard.press("Escape");
   await expect(menu(page)).toBeHidden();
@@ -135,20 +139,23 @@ test("deleting a collection is confirmed, its samples stay", async ({ page }) =>
   await page.evaluate(() => {
     window.__answer = false;
   });
-  await item(page, "Set").locator("button").click();
+  await deleteButton(page, "Set").click();
   await expect(item(page, "Set")).toBeVisible();
   expect(await calls(page, "delete_collection")).toHaveLength(0);
 
   await page.evaluate(() => {
     window.__answer = true;
   });
-  await item(page, "Set").locator("button").click();
+  await deleteButton(page, "Set").click();
   await expect(item(page, "Set")).toHaveCount(0);
+  expect((await page.evaluate(() => window.__asked)).at(-1)).toBe(
+    "Delete the collection set?\n\nIts 2 sample(s) stay in the library.",
+  );
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(row(page, 0).locator("td.collections")).toHaveText("");
 });
 
-test("collection names are lowercase, as tags, listed by name", async ({ page }) => {
+test("collection names are lowercase, listed by name", async ({ page }) => {
   for (const label of ["drums", "Ambient", "bass"]) await create(page, label);
   await expect(list(page).locator("li .name")).toHaveText([
     "ambient",
@@ -175,16 +182,16 @@ test("a collection renamed from its menu keeps its samples and colour", async ({
   // Another collection's name, whatever its case: refused, the box kept.
   await box.fill("KEEPERS");
   await box.press("Enter");
-  await expect(page.locator("#error-text")).toContainText("already exists");
+  await expect(page.locator("#error-text")).toContainText("is already there");
   await expect(box).toBeVisible();
 
   await box.fill("  Live Set ");
   await box.press("Enter");
   await expect(menu(page)).toBeHidden();
-  await expect(item(page, "live set").locator(".name")).toHaveText("live set");
-  await expect(item(page, "live set").locator(".count")).toHaveText("2");
-  await expect(item(page, "live set").locator(".name .dot")).toHaveCSS("background-color", "rgb(0, 144, 255)");
-  await expect(row(page, 0).locator("td.collections")).toHaveText("live set");
+  await expect(item(page, "live-set").locator(".name")).toHaveText("live-set");
+  await expect(item(page, "live-set").locator(".count")).toHaveText("2");
+  await expect(item(page, "live-set").locator(".name .dot")).toHaveCSS("background-color", "rgb(0, 144, 255)");
+  await expect(row(page, 0).locator("td.collections")).toHaveText("live-set");
   expect((await calls(page, "rename_collection")).at(-1)).toEqual({ collection: 1, name: "  Live Set " });
   await page.locator("#error-close").click();
 });
@@ -224,31 +231,26 @@ test("Export to… copies a collection's samples, whatever the list shows", asyn
   await expect(menu(page).locator("button").first()).toHaveText("Export to…");
   await menu(page).locator("button").first().click();
   await expect(page.locator("#status")).toHaveText("3 sample(s) copied to /out.");
-  expect((await calls(page, "export_samples")).at(-1)).toEqual({
-    paths: ["/lib/Drums/Kick 1.wav", "/lib/Drums/Kick 2.wav", "/lib/Drums/Kick 3.wav"],
-    folder: "/out",
-  });
+  // Rust copies it, those inside it into subfolders.
+  expect((await calls(page, "export_collection")).at(-1)).toEqual({ collection: 1, folder: "/out" });
+  expect(await calls(page, "export_samples")).toHaveLength(0);
 });
 
-test("Export to… on a tag, the files already there and those not copied told", async ({ page }) => {
-  await select(page, 0, 1);
-  await page.locator("#new-tags").fill("punchy");
-  await page.locator("#new-tags").press("Enter");
-  const tag = page.locator("#tag-list li", { hasText: "punchy" });
-  await expect(tag).toBeVisible();
+test("Export to… on a folder, the files already there and those not copied told", async ({ page }) => {
+  const folder = page.locator("#folder-tree .folder-row", { hasText: "lib" }).first();
   await page.evaluate(() => {
     window.__chosenFolder = "/out";
-    window.__exported = { copied: 0, already: 2, failed: 0, first_failure: null };
+    window.__exported = { copied: 0, already: 50, failed: 0, first_failure: null };
   });
-  await tag.click({ button: "right" });
+  await folder.click({ button: "right" });
   await menu(page).locator("button", { hasText: "Export to…" }).click();
-  await expect(page.locator("#status")).toHaveText("0 sample(s) copied to /out, 2 already there.");
-  expect((await calls(page, "export_samples")).at(-1).paths).toHaveLength(2);
+  await expect(page.locator("#status")).toHaveText("0 sample(s) copied to /out, 50 already there.");
+  expect((await calls(page, "export_samples")).at(-1).paths).toHaveLength(50);
 
   await page.evaluate(() => {
     window.__exported = { copied: 1, already: 0, failed: 1, first_failure: "/lib/Drums/Kick 2.wav: not found" };
   });
-  await tag.click({ button: "right" });
+  await folder.click({ button: "right" });
   await menu(page).locator("button", { hasText: "Export to…" }).click();
   await expect(page.locator("#error-text")).toHaveText(
     "1 sample(s) copied to /out; 1 could not be copied: /lib/Drums/Kick 2.wav: not found",
@@ -268,5 +270,5 @@ test("Export to… cancelled, or on an empty collection, copies nothing", async 
   // The folder chooser closed without a folder.
   await item(page, "Set").click({ button: "right" });
   await menu(page).locator("button", { hasText: "Export to…" }).click();
-  expect(await calls(page, "export_samples")).toHaveLength(0);
+  expect(await calls(page, "export_collection")).toHaveLength(0);
 });

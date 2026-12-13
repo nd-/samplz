@@ -95,18 +95,19 @@ withApp("a search goes through Rust's search language", async (app) => {
   assert.equal(await app.run(statusText), "1 sample(s)");
 });
 
-withApp("tags typed in the page reach the database", async (app) => {
+withApp("collections typed in the page reach the database", async (app) => {
   await app.click("#autoplay");
   await app.click(`${row(1)} td.name`);
-  await app.type("#new-tags", `Punchy dry${ENTER}`);
+  await app.type("#collection-input", `Drums/Kicks dry${ENTER}`);
   await app.waitFor(
-    'return [...document.querySelectorAll("#tagbar .tag")].map((chip) => chip.firstChild.textContent)',
-    ["dry", "punchy"],
+    'return [...document.querySelectorAll("#collection-bar .held-chip")].map((chip) => chip.firstChild.textContent)',
+    ["drums › kicks", "dry"],
   );
-  // The command line, on the same database, sees them.
-  assert.deepEqual(app.cli("tags"), [
-    { name: "dry", count: 1 },
-    { name: "punchy", count: 1 },
+  // The command line, on the same database, sees them, one inside another.
+  assert.deepEqual(app.cli("collections"), [
+    { name: "drums", path: "drums", count: 1 },
+    { name: "dry", path: "dry", count: 1 },
+    { name: "kicks", path: "drums/kicks", count: 1 },
   ]);
 });
 
@@ -264,10 +265,10 @@ withApp("a sample added, renamed or deleted on disk follows in the list", async 
   assert.deepEqual(await app.run(selectedNames), ["Kick 01.wav"]);
   await app.settled();
 
-  // Renamed: the same sample, its tags kept.
+  // Renamed: the same sample, its collections kept.
   await app.click(`${row(1)} td.name`);
-  await app.type("#new-tags", `clap${ENTER}`);
-  await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
+  await app.type("#collection-input", `clap${ENTER}`);
+  await app.waitFor('return document.querySelectorAll("#collection-bar .held-chip").length', 1);
   renameSync(join(app.samples, "Clap 03.wav"), join(app.samples, "Clap 04.wav"));
   await app.waitFor(names, ["Bass Loop 120BPM Am.wav", "Clap 04.wav", "Kick 01.wav", "Snare 02.wav"]);
   assert.deepEqual(app.cli("search", "#clap").map((sample) => sample.path.split("/").at(-1)), [
@@ -282,8 +283,8 @@ withApp("a sample added, renamed or deleted on disk follows in the list", async 
 withApp("a file renamed from the row menu, on disk and in the database", async (app) => {
   await app.click("#autoplay");
   await app.click(`${row(1)} td.name`);
-  await app.type("#new-tags", `kick${ENTER}`);
-  await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
+  await app.type("#collection-input", `kick${ENTER}`);
+  await app.waitFor('return document.querySelectorAll("#collection-bar .held-chip").length', 1);
 
   await app.menu(`${row(1)} td.name`, "Rename file");
   // The name without its extension, which is kept.
@@ -294,7 +295,7 @@ withApp("a file renamed from the row menu, on disk and in the database", async (
 
   assert.ok(existsSync(join(app.samples, "Kick dry.wav")));
   assert.ok(!existsSync(join(app.samples, "Kick 01.wav")));
-  // The same sample, its tag kept, and still selected.
+  // The same sample, still in its collection, and still selected.
   assert.deepEqual(app.cli("search", "#kick").map((sample) => sample.path.split("/").at(-1)), [
     "Kick dry.wav",
   ]);
@@ -304,12 +305,12 @@ withApp("a file renamed from the row menu, on disk and in the database", async (
 const ffmpegFound = spawnSync("ffmpeg", ["-version"]).status === 0;
 
 withApp(
-  "a sample converted by ffmpeg, the copy next to it with its tags",
+  "a sample converted by ffmpeg, the copy next to it in its collections",
   async (app) => {
     await app.click("#autoplay");
     await app.click(`${row(1)} td.name`);
-    await app.type("#new-tags", `kick${ENTER}`);
-    await app.waitFor('return document.querySelectorAll("#tagbar .tag").length', 1);
+    await app.type("#collection-input", `kick${ENTER}`);
+    await app.waitFor('return document.querySelectorAll("#collection-bar .held-chip").length', 1);
 
     await app.menu(`${row(1)} td.name`, "Convert file(s)");
     await app.waitFor('return document.getElementById("convert").open', true);

@@ -3,7 +3,7 @@
 # <img src="src-tauri/icons/icon-samplz.svg" alt="" width="40" align="center"> samplz
 
 Audio sample manager for Linux and macOS (and Windows, maybe, someday).  
-Scan sample folders, tag them, find them again and listen to them.
+Scan sample folders, gather them in collections, find them again and listen to them.
 
 ## What it does
 
@@ -11,11 +11,11 @@ samplz is for musicians whose sample packs pile up on their disks: it finds a so
 
 - **Your folders, as they are.** Point samplz at your sample folders: it indexes them and follows them live. Your files never move unless you ask, so your DAW projects keep finding them, and an unplugged disk loses nothing.
 - **Worked out from your samples.** Tempo and key from the file names and the WAV files' ACID chunk, loop or one-shot, the kind of sound (Drums › Kick, Bass, Keys…), the length in bars, the loudness and how dense or sparse the sound is.
-- **Found in one search box.** Words in the names or the tags, and filters such as `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick` or `ext:wav`; the left column filters by type and by format too. The same sound kept under several names shows under Duplicates.
+- **Found in one search box.** Words in the names or the collections, `#collection`, and filters such as `bpm:118-124`, `key:Am`, `loop:yes`, `type:kick` or `ext:wav`; the left column filters by type and by format too. The same sound kept under several names shows under Duplicates.
 - **Heard right away.** The arrow keys browse and play, with the pitch and the tempo changed one without the other, to hear a loop in your track's key and tempo.
 - **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, S on one of them starts again from it, and Shift+S adds it to look for the sounds like several at once; Compare by… sets how much the timbre, the brightness, the attack and the length count.
-- **Sorted your way.** Tags, favorites, collections gathered by hand, and colours.
-- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a tag's or a selection's samples to a folder.
+- **Sorted your way.** Collections gathered by hand, one inside another as folders, favorites and colours.
+- **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a folder's or a selection's samples to a folder.
 
 A graphical interface, and a command line (`samplz`) for scripts. Every feature is described in [docs/FEATURES.md](docs/FEATURES.md), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -102,18 +102,18 @@ For an optimised build, faster on a big library: `cargo build --release -p sampl
 From the project folder:
 
 ```sh
-cargo run -- scan ~/Samples                  # adds the folder's samples to the database
-cargo run -- list                            # shows the samples in the database
-cargo run -- tag ~/Samples/kick.wav kick 808 # adds tags to a sample
-cargo run -- untag ~/Samples/kick.wav 808    # removes some
-cargo run -- tags                            # lists the tags
-cargo run -- search '#kick' hard bpm:120     # tagged kick, "hard" in the path or a tag, at 120 BPM
-cargo run -- watch                           # updates the database live when scanned folders change
-cargo run -- play ~/Samples/kick.wav         # plays a file
-cargo run -- wave ~/Samples/kick.wav         # draws its waveform in the terminal
-cargo run -- waveforms                       # computes the missing waveforms
-cargo run -- similar ~/Samples/kick.wav      # the samples that sound most like it
-cargo run -- help                            # every command
+cargo run -- scan ~/Samples                         # adds the folder's samples to the database
+cargo run -- list                                   # shows the samples in the database
+cargo run -- add ~/Samples/kick.wav drums/kicks 808 # puts a sample in collections, made when missing
+cargo run -- remove ~/Samples/kick.wav 808          # takes it out of one
+cargo run -- collections                            # lists the collections, indented
+cargo run -- search '#drums' hard bpm:120           # in drums (or inside it), "hard" in the path or a collection, at 120 BPM
+cargo run -- watch                                  # updates the database live when scanned folders change
+cargo run -- play ~/Samples/kick.wav                # plays a file
+cargo run -- wave ~/Samples/kick.wav                # draws its waveform in the terminal
+cargo run -- waveforms                              # computes the missing waveforms
+cargo run -- similar ~/Samples/kick.wav             # the samples that sound most like it
+cargo run -- help                                   # every command
 ```
 
 The `--` separates cargo's options from the program's. For an optimised build: `cargo build --release`, then `./target/release/samplz scan ~/Samples`.

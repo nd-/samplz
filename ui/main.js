@@ -11,5 +11,5 @@ invoke("sound_types")
   .finally(search);
 loadCollections();
 loadColors();
-loadTagList();
+loadLibraryCounts();
 offerSampleFolders();

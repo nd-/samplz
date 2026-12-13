@@ -1,5 +1,5 @@
 // The sample list: drawing the rows, columns, widths, sorting, selection,
-// and the tag bar.
+// and the inspector's collections.
 
 // The list is virtual: only the rows on screen, and `overscan` more above
 // and below, are in the table, between two empty rows that give it its full
@@ -24,7 +24,7 @@ function spacer(height) {
   tr.className = "spacer";
   const td = document.createElement("td");
   // Exactly the columns shown, counted on the header: one more would make a
-  // phantom column that takes a share of the free width from Tags.
+  // phantom column that takes a share of the free width from Name.
   td.colSpan = document.querySelectorAll("thead th:not([hidden])").length;
   td.style.height = `${height}px`;
   tr.append(td);
@@ -69,7 +69,6 @@ function columnCells(sample) {
     },
     added: () => addedCell(sample),
     collections: () => collectionsCell(sample.collections),
-    tags: () => tagsCell(sample.tags),
     folder: () => cell(folder, "folder"),
     favorite: () => {
       const star = cell(sample.favorite ? "★" : "☆", "star");
@@ -454,12 +453,11 @@ const columnLabels = {
   size: "Size",
   added: "Added",
   collections: "Collections",
-  tags: "Tags",
   folder: "Folder",
   favorite: "★ Favorite",
 };
 // Shown at first: those of the design; the others are a right-click away.
-const defaultHidden = ["loop", "lufs", "rms", "crest", "channels", "codec", "rate", "bits", "size", "collections", "folder"];
+const defaultHidden = ["loop", "lufs", "rms", "crest", "channels", "codec", "rate", "bits", "size", "folder"];
 const hiddenColumns = new Set(storedJson("hiddenColumns", defaultHidden));
 hiddenColumns.delete("name");
 // A column that came after the choice was stored starts as at a first
@@ -590,8 +588,7 @@ const defaultWidths = {
   bits: 50,
   size: 80,
   added: 100,
-  collections: 160,
-  tags: 200,
+  collections: 200,
   // Folder's least width: it takes the rest of the list's.
   folder: 120,
 };
@@ -686,7 +683,7 @@ applyColumnWidths();
 // A double-click on a handle fits the column to its widest content, the
 // header's included. The list draws only the rows on screen: every sample's
 // cell is built in a table of its own, out of sight, laid out once with the
-// widths of its content. A column of tags or paths could need more than any
+// widths of its content. A column of collections or paths could need more than any
 // screen: capped.
 const maxFittedWidth = 1000;
 
@@ -721,7 +718,7 @@ let sortAscending = true;
 // ignored.
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-// `null`: no value (unknown length, no tag), always at the end of the list
+// `null`: no value (unknown length, no collection), always at the end of the list
 // whichever the direction.
 const sortValues = {
   favorite: (sample) => (sample.favorite ? 0 : 1),
@@ -750,7 +747,6 @@ const sortValues = {
   bits: (sample) => sample.bits,
   size: (sample) => sample.size,
   added: (sample) => sample.added,
-  tags: (sample) => sample.tags.join(" ") || null,
   collections: (sample) => collectionNames(sample.collections).join(" ") || null,
 };
 
@@ -854,7 +850,7 @@ function selectAll() {
   if (!hadCurrent) selected = 0;
   anchor = selected;
   paintSelection();
-  renderTags();
+  renderCollectionBar();
   if (!hadCurrent) loadWaveform();
 }
 
@@ -891,7 +887,7 @@ function select(index, mode = "single", andPlay = true) {
   // The regions chosen of a sample clicked again, the whole of another.
   if (andPlay) playChosen();
   loadWaveform();
-  renderTags();
+  renderCollectionBar();
 }
 
 // Esc: nothing selected, as after a search; the arrow keys start again
@@ -903,115 +899,136 @@ function deselect() {
   peaks = [];
   drawWaveform();
   paintSelection();
-  renderTags();
+  renderCollectionBar();
 }
 
-// The tags all the given samples carry: those the tag bar shows.
-function commonTags(chosen) {
+// The collections all the given samples are in, by `id`.
+function commonCollections(chosen) {
   if (chosen.length === 0) return [];
-  return chosen[0].tags.filter((tag) => chosen.every((sample) => sample.tags.includes(tag)));
+  return chosen[0].collections.filter((id) => chosen.every((sample) => sample.collections.includes(id)));
 }
 
-// The inspector's tags: every tag of the selection, each with its ×. With
-// several samples selected, a tag on some of them only is drawn dashed, with
-// how many carry it ("2/4"); its × takes it off all of them.
-function renderTags() {
+// The inspector's collections: every one the selection is in, each with its
+// ×, in the left column's order and named by its path. With several samples
+// selected, one holding some of them only is drawn dashed, with how many
+// ("2/4"); its × takes them all out.
+function renderCollectionBar() {
   const chosen = selectedSamples();
-  tagInput.disabled = chosen.length === 0;
-  tagInput.placeholder =
-    chosen.length > 1 ? `Add tags to ${chosen.length} samples` : "Add tag and press Enter";
+  collectionInput.disabled = chosen.length === 0;
+  collectionInput.placeholder =
+    chosen.length > 1 ? `Add ${chosen.length} samples to a collection` : "Add to a collection and press Enter";
   const counts = new Map();
   for (const sample of chosen) {
-    for (const tag of sample.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const id of sample.collections) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  const chips = [...counts].map(([tag, count]) => {
-    const chip = document.createElement("span");
-    chip.className = count < chosen.length ? "tag partial" : "tag";
-    chip.textContent = tag;
-    if (count < chosen.length) {
-      const share = document.createElement("span");
-      share.className = "share";
-      share.textContent = ` ${count}/${chosen.length}`;
-      chip.append(share);
-      chip.title = `On ${count} of the ${chosen.length} samples. Right-click to give it a colour or export its samples`;
-    } else {
-      paint(chip, tagColor(tag));
-      chip.title = "Right-click to give it a colour or export its samples";
-    }
-    chip.addEventListener("contextmenu", (event) => openTagColorMenu(event, tag));
-    const remove = document.createElement("button");
-    remove.textContent = "×";
-    remove.title = chosen.length > 1 ? `Remove ${tag} from the ${chosen.length} samples` : `Remove ${tag}`;
-    remove.addEventListener("click", () => removeTag(tag));
-    chip.append(remove);
-    return chip;
-  });
+  const chips = collectionsInOrder()
+    .filter((collection) => counts.has(collection.id))
+    .map((collection) => {
+      const count = counts.get(collection.id);
+      const label = collectionLabel(collection.id);
+      const chip = document.createElement("span");
+      chip.className = count < chosen.length ? "held-chip partial" : "held-chip";
+      chip.dataset.id = collection.id;
+      chip.textContent = label;
+      if (count < chosen.length) {
+        const share = document.createElement("span");
+        share.className = "share";
+        share.textContent = ` ${count}/${chosen.length}`;
+        chip.append(share);
+        chip.title = `${count} of the ${chosen.length} samples. Right-click for its menu`;
+      } else {
+        paint(chip, colorHex(collection.color_id));
+        chip.title = "Right-click for its menu: colour, export, rename…";
+      }
+      chip.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        openCollectionMenu(collection, event.clientX, event.clientY);
+      });
+      const remove = document.createElement("button");
+      remove.textContent = "×";
+      remove.title =
+        chosen.length > 1 ? `Take the ${chosen.length} samples out of ${label}` : `Take out of ${label}`;
+      remove.addEventListener("click", () =>
+        removeFromCollection(
+          chosen.map((sample) => sample.path),
+          collection.id,
+        ),
+      );
+      chip.append(remove);
+      return chip;
+    });
   // The chips and the input are children of the same box, so that one gap
   // separates them all alike. Only the chips are replaced: moving the input
-  // would take the focus from it while one is typing tags.
-  for (const old of tagBar.querySelectorAll(".tag")) old.remove();
-  tagInput.before(...chips);
-  renderTagSuggestions();
+  // would take the focus from it while one is typing.
+  for (const old of collectionBar.querySelectorAll(".held-chip")) old.remove();
+  collectionInput.before(...chips);
+  renderCollectionSuggestions();
   renderInfo();
 }
 
-// Under the tag box: the tags of the library not on every sample selected,
-// most used first, those holding the text typed (its last word); a click
-// adds one, Tab writes the first one in the box. A word typed that is no tag
-// yet is said to be new.
-const tagSuggestions = document.getElementById("tag-suggestions");
-const tagNewHint = document.getElementById("tag-new-hint");
+// Under the box: the collections the selection is not all in, those
+// holding the text typed (its last word), the fullest first; a click adds
+// the selection to one, Tab writes the first one in the box. A name typed
+// that no collection has is said to be new.
+const collectionSuggestions = document.getElementById("collection-suggestions");
+const collectionNewHint = document.getElementById("collection-new-hint");
 const maxSuggestions = 8;
 
-// The library's tags holding the text typed, those starting with it first,
-// then most used first; `left` out those the caller has no use for.
-function matchingTags(typed, left = new Set()) {
-  return [...tagCounts]
-    .filter(([name]) => !left.has(name) && name.includes(typed))
+// The collections whose name or path holds the text typed, by how the
+// search box names them (`searchName`), those starting with it first, then
+// the fullest; `left` out, by `id`, those the caller has no use for.
+function matchingCollections(typed, left = new Set()) {
+  return collections
+    .filter((collection) => !left.has(collection.id))
+    .map((collection) => ({ id: collection.id, name: searchName(collection.id), samples: collection.samples }))
+    .filter((found) => found.name.includes(typed))
     .sort(
       (a, b) =>
-        b[0].startsWith(typed) - a[0].startsWith(typed) || b[1] - a[1] || collator.compare(a[0], b[0]),
+        b.name.startsWith(typed) - a.name.startsWith(typed) ||
+        b.samples - a.samples ||
+        collator.compare(a.name, b.name),
     )
     .slice(0, maxSuggestions);
 }
 
-// The tag Tab completes the word being typed with, or `null`: nothing
-// typed, no tag holding it, or the word is that tag already.
-let tagCompletion = null;
+// The name Tab completes the word being typed with, or `null`: nothing
+// typed, no collection holding it, or the word is that name already.
+let collectionCompletion = null;
 
-function completeTag() {
-  if (tagCompletion === null) return false;
-  const words = tagInput.value.split(/\s+/).filter(Boolean);
-  words[words.length - 1] = tagCompletion;
-  tagInput.value = words.join(" ");
-  renderTagSuggestions();
+function completeCollection() {
+  if (collectionCompletion === null) return false;
+  const words = collectionInput.value.split(/\s+/).filter(Boolean);
+  words[words.length - 1] = collectionCompletion;
+  collectionInput.value = words.join(" ");
+  renderCollectionSuggestions();
   return true;
 }
 
-function renderTagSuggestions() {
+function renderCollectionSuggestions() {
   const chosen = selectedSamples();
-  const typed = (tagInput.value.split(/\s+/).filter(Boolean).at(-1) ?? "").toLowerCase();
-  const onAll = new Set(commonTags(chosen));
-  const known = new Set(tagCounts.map(([name]) => name));
-  tagNewHint.hidden = typed === "" || known.has(typed);
-  tagNewHint.textContent = `Enter creates the new tag “${typed}”`;
-  const suggested = chosen.length === 0 ? [] : matchingTags(typed, onAll);
-  const first = suggested[0]?.[0];
-  tagCompletion = typed !== "" && first !== undefined && first !== typed ? first : null;
-  tagSuggestions.replaceChildren(
-    ...suggested.map(([name]) => {
+  const typed = (collectionInput.value.split(/\s+/).filter(Boolean).at(-1) ?? "").toLowerCase().replace(/^#/, "");
+  const known = new Set(collections.map((collection) => searchName(collection.id)));
+  const exists = known.has(typed) || collections.some((collection) => collection.name === typed);
+  collectionNewHint.hidden = typed === "" || exists;
+  collectionNewHint.textContent = `Enter creates the new collection “${typed}”`;
+  const suggested = chosen.length === 0 ? [] : matchingCollections(typed, new Set(commonCollections(chosen)));
+  const first = suggested[0]?.name;
+  collectionCompletion = typed !== "" && first !== undefined && first !== typed ? first : null;
+  collectionSuggestions.replaceChildren(
+    ...suggested.map(({ id, name }) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = `+ ${name}`;
-      button.title = chosen.length > 1 ? `Add ${name} to the ${chosen.length} samples` : `Add ${name}`;
-      if (name === tagCompletion) {
+      const label = collectionLabel(id);
+      button.title = chosen.length > 1 ? `Add the ${chosen.length} samples to ${label}` : `Add to ${label}`;
+      if (name === collectionCompletion) {
         button.className = "completion";
         button.title += " (Tab writes it in the box)";
       }
-      button.addEventListener("click", () => addTags([name]));
+      button.addEventListener("click", () => addTypedCollections([name]));
       return button;
     }),
   );
 }
 
-tagInput.addEventListener("input", renderTagSuggestions);
+collectionInput.addEventListener("input", renderCollectionSuggestions);

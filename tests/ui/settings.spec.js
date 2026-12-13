@@ -1,5 +1,5 @@
 // The Settings window: opening and closing, the theme, the confirmations,
-// the colour palette, and colours given to tags and collections.
+// the colour palette, and colours given to collections.
 const { test, expect, openFakeLibrary, calls, row, name, reload } = require("./helpers");
 
 openFakeLibrary();
@@ -162,7 +162,7 @@ test("with confirmations off, a collection is deleted without asking", async ({ 
   await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("Set");
   await page.locator("#collection-name").press("Enter");
-  await page.locator("#collection-list li", { hasText: "Set" }).locator("button").click();
+  await page.locator("#collection-list li", { hasText: "Set" }).locator(".remove").click();
   await expect(page.locator("#collection-list li", { hasText: "Set" })).toHaveCount(0);
   expect(await asked(page)).toEqual([]);
 
@@ -218,15 +218,15 @@ test("an automatic name follows its colour, a name typed by hand stays", async (
 });
 
 test("deleting a colour says what uses it, and can be declined", async ({ page }) => {
-  // A tag coloured from the tag bar's right-click menu.
+  // A collection coloured from its chip's right-click menu, in the inspector.
   await page.locator("#autoplay").uncheck();
   await name(page, 0).click();
   await page.keyboard.press("ControlOrMeta+t");
   await page.keyboard.type("punchy");
   await page.keyboard.press("Enter");
-  await page.locator("#tagbar .tag", { hasText: "punchy" }).click({ button: "right" });
+  await page.locator("#collection-bar .held-chip", { hasText: "punchy" }).click({ button: "right" });
   await page.locator("#context-menu button", { hasText: "Red" }).click();
-  await expect(row(page, 0).locator("td.tags .chip")).toHaveText("punchy");
+  await expect(row(page, 0).locator("td.collections .dot")).toHaveCSS("background-color", "rgb(229, 72, 77)");
 
   await openSettings(page, "colours");
   await page.evaluate(() => {
@@ -234,7 +234,7 @@ test("deleting a colour says what uses it, and can be declined", async ({ page }
   });
   await colors(page).nth(0).locator("button", { hasText: "×" }).click();
   await expect.poll(() => asked(page)).toHaveLength(1);
-  expect((await asked(page))[0]).toContain("1 tag(s) and 0 collection(s) use it");
+  expect((await asked(page))[0]).toContain("1 collection(s) use it; they will be left without colour.");
   await expect(colors(page)).toHaveCount(2);
 
   await page.evaluate(() => {
@@ -243,9 +243,18 @@ test("deleting a colour says what uses it, and can be declined", async ({ page }
   await colors(page).nth(0).locator("button", { hasText: "×" }).click();
   await expect(colors(page)).toHaveCount(1);
   await page.keyboard.press("Escape");
-  // The tag lost its colour: plain text again.
-  await expect(row(page, 0).locator("td.tags .chip")).toHaveCount(0);
-  await expect(row(page, 0).locator("td.tags")).toHaveText("punchy");
+  // The collection lost its colour: no dot left.
+  await expect(row(page, 0).locator("td.collections .dot")).toHaveCount(0);
+  await expect(row(page, 0).locator("td.collections")).toHaveText("punchy");
+  // A colour nobody uses: said so.
+  await page.evaluate(() => {
+    window.__answer = false;
+  });
+  await openSettings(page, "colours");
+  await colors(page).nth(0).locator("button", { hasText: "×" }).click();
+  await expect.poll(() => asked(page)).toHaveLength(3);
+  expect((await asked(page))[2]).toContain("No collection uses it.");
+  await page.keyboard.press("Escape");
 });
 
 test("a collection coloured from its right-click menu", async ({ page }) => {

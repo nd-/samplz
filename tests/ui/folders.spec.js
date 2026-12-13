@@ -51,7 +51,7 @@ test("removing a folder is confirmed, its samples leave the list", async ({ page
   await set(page, { __answer: false });
   await folder(page, "/lib").locator("button").click();
   await expect.poll(() => asked(page)).toHaveLength(1);
-  expect((await asked(page))[0]).toContain("Its 50 sample(s) leave the list. Their tags are kept");
+  expect((await asked(page))[0]).toContain("Its 50 sample(s) leave the list. They stay in their collections");
   expect(await calls(page, "remove_folder")).toHaveLength(0);
 
   await set(page, { __answer: true });

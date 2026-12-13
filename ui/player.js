@@ -1014,7 +1014,7 @@ tapeBox.addEventListener("change", () => {
 });
 applyPlayback();
 
-// Autoplay off: a click on a row selects it without playing it, to tag it or
+// Autoplay off: a click on a row selects it without playing it, to file it or
 // drag it in silence. The arrow keys, Enter and Play still play.
 const autoplayBox = document.getElementById("autoplay");
 autoplayBox.checked = stored("autoplay") !== "false";

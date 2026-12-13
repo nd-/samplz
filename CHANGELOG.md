@@ -9,10 +9,19 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 - Rename a collection: "Rename…" in its right-click menu, or F2 on it; its samples and its colour stay.
 - While a sample is analysed, the middle of its waveform shows how far it is, and how many samples are left to analyse.
 - Double tempo and Halve tempo, in the row menu's Detect BPM…, for the whole selection: a piece read at twice or half its tempo is put right at once.
+- Collections go one inside another, as folders: "New collection inside…" and "Move to…" in a collection's menu, or a collection dragged onto another; opening one lists the samples of those inside it too, and each counts them all. They fold with their arrow, or ← and →.
 
 ### Changed
 
 - The tempo of a sound over 64 seconds, a piece of music, is found far more often: right about 4 times in 5 on pieces of known tempo, against 1 in 2 to 3 in 4 before. Those sounds are measured again once, in the background.
+- Collections replace tags, which were too close to them to tell apart. The inspector's box (Ctrl+T) now puts the selection in collections, made when missing (`track-12/drops` makes one inside the other); `#name` in the search box finds a collection's samples, and several combine; the left column's Untagged is now Unsorted, the samples in no collection.
+- A collection's name is lowercase with a dash for each space ("Track 12" is `track-12`); two collections side by side cannot share a name, in different places they can.
+- Exporting a collection puts the samples of those inside it into folders of their names.
+- The command line's `samplz add`, `samplz remove` and `samplz collections` replace `tag`, `untag` and `tags`.
+
+### Removed
+
+- Tags, the left column's Tags section and the list's Tags column. The tags and collections of a library made with 1.0.0 are not kept.
 
 ### Fixed
 

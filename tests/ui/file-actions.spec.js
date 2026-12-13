@@ -111,7 +111,7 @@ test("the trash is always asked about, even with confirmations off", async ({ pa
   await entry(page, "Move file(s) to the trash…").click();
   await expect.poll(() => asked(page)).toHaveLength(1);
   expect((await asked(page))[0]).toContain(
-    "Their tags, collections and favorite are lost, even if put back from the trash.",
+    "Their collections and favorite are lost, even if put back from the trash.",
   );
   expect(await calls(page, "trash_samples")).toHaveLength(0);
 

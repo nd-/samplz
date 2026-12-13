@@ -7,8 +7,8 @@
 // `window.__TAURI__`, so the page needs no build tool to import it.
 const { invoke } = window.__TAURI__.core;
 
-// Shown in the left column in place of a count of 0: a type, a format or a
-// tag the list as it is now would leave empty, an empty view or collection.
+// Shown in the left column in place of a count of 0: a type or a format the
+// list as it is now would leave empty, an empty view or collection.
 const NO_COUNT = "";
 
 // A count as the left column shows it.
@@ -166,11 +166,12 @@ errorBox.addEventListener("mouseleave", () => {
   errorTimer = setTimeout(hideError, 10000);
 });
 const canvas = document.getElementById("wave");
-const tagBar = document.getElementById("tagbar");
-const tagInput = document.getElementById("new-tags");
+const collectionBar = document.getElementById("collection-bar");
+const collectionInput = document.getElementById("collection-input");
 
 let samples = [];
-// The current sample: the one played, whose waveform and tags are shown.
+// The current sample: the one played, whose waveform and collections are
+// shown.
 let selected = -1;
 // The selected samples, by path rather than by row, so that the selection
 // survives a refresh of the list. The current one is among them, unless it
@@ -207,7 +208,7 @@ function formatDuration(seconds) {
 let letterShortcuts = stored("letterShortcuts") !== "false";
 
 // An element that is no `<button>` but is pressed like one (a line of the
-// left column, a tag): reached with Tab, pressed with Enter or Space.
+// left column): reached with Tab, pressed with Enter or Space.
 function asButton(element) {
   element.setAttribute("role", "button");
   element.tabIndex = 0;

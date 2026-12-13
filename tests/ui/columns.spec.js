@@ -53,7 +53,7 @@ test("at the first launch, the columns of the design; the others a right-click a
   const shown = await page.locator("#list-head th:not([hidden])").evaluateAll((headers) =>
     headers.map((header) => header.dataset.sort ?? header.dataset.col),
   );
-  expect(shown).toEqual(["play", "wave", "name", "length", "bpm", "key", "type", "added", "tags", "favorite"]);
+  expect(shown).toEqual(["play", "wave", "name", "length", "bpm", "key", "type", "added", "collections", "favorite"]);
 });
 
 test("a choice of columns stored before Rate, Bits and Size came: they start hidden, then follow the choice", async ({ page }) => {
@@ -101,17 +101,17 @@ test("sorted by length, numbers in their order", async ({ page }) => {
   expect(seconds).toEqual([...seconds].sort((a, b) => a - b));
 });
 
-test("samples without tags stay last, sorted by tags either way", async ({ page }) => {
+test("samples in no collection stay last, sorted by collections either way", async ({ page }) => {
   await page.evaluate(() => {
-    window.__library.tag("/lib/Pads/Pad 13.wav", "airy");
-    window.__library.tag("/lib/Drums/Snare 12.wav", "tight");
+    window.__library.collect("/lib/Pads/Pad 13.wav", "airy");
+    window.__library.collect("/lib/Drums/Snare 12.wav", "tight");
     window.__emit("library-changed", null);
   });
-  await expect(page.locator("#tag-list li", { hasText: "tight" })).toBeVisible();
-  await header(page, "tags").click();
+  await expect(page.locator("#collection-list li", { hasText: "tight" })).toBeVisible();
+  await header(page, "collections").click();
   await expect(name(page, 0)).toHaveText("Pad 13.wav");
   await expect(name(page, 1)).toHaveText("Snare 12.wav");
-  await header(page, "tags").click();
+  await header(page, "collections").click();
   await expect(name(page, 0)).toHaveText("Snare 12.wav");
   await expect(name(page, 1)).toHaveText("Pad 13.wav");
 });
@@ -207,15 +207,14 @@ test("rows compact or comfortable, remembered", async ({ page }) => {
   expect(await height()).toBe(40);
 });
 
-test("two tags at most in a row, then how many more", async ({ page }) => {
+test("the Collections cell names each one in the tree's order, their paths in its tooltip", async ({ page }) => {
   await page.evaluate(() => {
-    for (const tag of ["dry", "punchy", "808", "lofi"]) window.__library.tag("/lib/Drums/Kick 1.wav", tag);
+    for (const name of ["dry", "drums/kicks", "punchy"]) window.__library.collect("/lib/Drums/Kick 1.wav", name);
     window.__emit("library-changed", null);
   });
-  const tags = page.locator('#samples tr[data-index="0"] td.tags');
-  await expect(tags.locator(".tag-chip")).toHaveCount(2);
-  await expect(tags.locator(".more")).toHaveText(" +2");
-  await expect(tags).toHaveAttribute("title", /dry/);
+  const cell = page.locator('#samples tr[data-index="0"] td.collections');
+  await expect(cell).toHaveText("kicks, dry, punchy");
+  await expect(cell).toHaveAttribute("title", "drums › kicks\ndry\npunchy");
 });
 
 test("Rate, Bits, Size and Added, shown from the header's menu; the last added first", async ({ page }) => {

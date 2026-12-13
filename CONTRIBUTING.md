@@ -6,7 +6,7 @@ Install what the [README](README.md#installation) lists for your system, then wo
 
 - **A bug or an idea: open an issue first.** For a bug, say what you did, what you expected and what happened, on which system (Linux distribution or macOS version), with what samplz printed if anything.
 - **Then a pull request**, from a branch of your own, about one thing only. A small change that builds and runs is easier to review than a big one; split a big one into steps that each build and run.
-- **Keep samplz's promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), tags stay in samplz's database, never written into the files, and the interface stays usable by everyone (see [Code](#code)).
+- **Keep samplz's promises**: audio files are never moved, renamed or changed without an explicit action of the user (DAW projects point to their paths), collections stay in samplz's database, never written into the files, and the interface stays usable by everyone (see [Code](#code)).
 
 ## Code
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Legal notice and privacy · samplz</title>
+  <title>Legal notice, privacy and credits · samplz</title>
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0c0e">
   <link rel="icon" href="images/icon.svg" type="image/svg+xml">
@@ -25,7 +25,7 @@
   </header>
 
   <main id="main" class="legal">
-    <h1>Legal notice and privacy</h1>
+    <h1>Legal notice, privacy and credits</h1>
 
     <h2>Publisher</h2>
     <p>This site is published by [First name Last name], in a personal capacity.<br>
@@ -46,6 +46,25 @@
 
     <h2>Fonts and images</h2>
     <p>The fonts (Geist, under the SIL Open Font License) and the images are served by this site itself: no request goes to a third party while you read it.</p>
+
+    <h2 id="credits">Credits</h2>
+    <p>samplz stands on the work of others:</p>
+    <ul class="credits">
+      <li><a href="https://github.com/tauri-apps/tauri">Tauri</a> for the window around the interface, with its <a href="https://github.com/tauri-apps/plugins-workspace">dialog, window-state, updater and process plugins</a>, and CrabNebula's <a href="https://github.com/crabnebula-dev/drag-rs">drag</a> to drag samples into a DAW.</li>
+      <li><a href="https://github.com/pdeljanov/Symphonia">Symphonia</a> reads and decodes the audio files, <a href="https://github.com/RustAudio/rodio">rodio</a> plays them.</li>
+      <li><a href="https://github.com/Signalsmith-Audio/signalsmith-stretch">Signalsmith Stretch</a> changes the tempo and the pitch one without the other, through the <a href="https://github.com/bmisiak/ssstretch">ssstretch</a> binding.</li>
+      <li><a href="https://github.com/sdroege/ebur128">ebur128</a> measures the loudness (EBU R128).</li>
+      <li><a href="https://github.com/RootInit/bpm-key">bpm-key</a> finds the tempo of a piece of music.</li>
+      <li><a href="https://github.com/ejmahler/RustFFT">RustFFT</a>, through <a href="https://github.com/HEnquist/realfft">realfft</a>, computes the spectra that sound alike samples are compared on.</li>
+      <li><a href="https://sqlite.org">SQLite</a>, through <a href="https://github.com/rusqlite/rusqlite">rusqlite</a>, keeps the library.</li>
+      <li><a href="https://github.com/notify-rs/notify">notify</a> follows the folders, <a href="https://github.com/BurntSushi/walkdir">walkdir</a> walks them, <a href="https://github.com/ArturKovacs/trash">trash</a> sends files to the system's trash, and <a href="https://github.com/clap-rs/clap">clap</a> reads the command line.</li>
+      <li><a href="https://ffmpeg.org">FFmpeg</a>, run as a separate program, converts samples and cuts the regions dragged out; the packages bundle one built for samplz, audio only, under the LGPL, with <a href="https://lame.sourceforge.io">LAME</a> for MP3 and <a href="https://xiph.org">libvorbis and libogg</a> for OGG (their licences in the package's <code>licenses</code> folder).</li>
+      <li><a href="https://github.com/vercel/geist-font">Geist and Geist Mono</a>, the fonts of the interface and of this site, under the SIL Open Font License (<a href="fonts/OFL-Geist.txt">Geist</a>, <a href="fonts/OFL-Geist-Mono.txt">Geist Mono</a>).</li>
+      <li><a href="https://playwright.dev">Playwright</a> drives the interface's tests, <a href="https://github.com/dequelabs/axe-core">axe-core</a> audits its accessibility in them, and <a href="https://github.com/tauri-apps/tauri">tauri-driver</a> drives the real app's.</li>
+    </ul>
+
+    <h2 id="license">License</h2>
+    <p>Copyright © 2026 The samplz contributors. samplz is free software: you can redistribute it and/or modify it under the terms of <a href="https://github.com/nd-/samplz/blob/main/LICENSE">the GNU General Public License</a> as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose.</p>
   </main>
 
   <footer class="bottom">

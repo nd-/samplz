@@ -696,6 +696,9 @@ The two formats:
       system), with `chmod +x` since a browser saves it without the right to run. The minimum,
       glibc 2.35 (`samplz-ffmpeg`; `samplz-app` 2.34), is said: Ubuntu 22.04, Debian 12,
       Fedora 36.
+    - Credits and licence in `legal.html`, as the README's: a dependency credited there is
+      credited here too, by hand (`tests/credits.rs` checks the README only). The fonts'
+      licences are copied into `site/fonts`.
     - At each release, the version in `index.html` and `download.js` is changed (the packages'
       links name it): `grep -rn 1.0.0 site` finds every place.
     - `matomo.js`: the publisher's Matomo (`stats.samplz.app`, site 7), without cookies;

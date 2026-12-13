@@ -6,6 +6,8 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [1.1.0] - 2026-12-13
 
+Thanks to Païkan for the first feedback.
+
 ### Added
 
 - Rename a collection: "Rename…" in its right-click menu, or F2 on it; its samples and its colour stay.

@@ -1,0 +1,476 @@
+/* A hardware panel in the app's colours: dark tiles like its playback bar,
+   the amber of its icon for what lights up, its Geist fonts. Dark only, as
+   the app is by default. */
+@font-face {
+  font-family: "Geist";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/geist-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/geist-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist";
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/geist-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/geist-mono-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0c0e;
+  --tile: #141519;
+  --raised: #1a1b20;
+  --fg: #ecebe7;
+  --muted: #979ba2;
+  --line: #24262b;
+  --amber: #f5a524;
+  --amber-light: #ffcd70;
+  --on-amber: #111214;
+  --radius: 16px;
+  --width: 1200px;
+  --font: "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--amber);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+code,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  padding: 0.05em 0.35em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+.top,
+main,
+.bottom {
+  max-width: var(--width);
+  margin-inline: auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1.1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.4rem;
+}
+
+.top nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: 0.25rem;
+}
+
+.top nav a:hover {
+  color: var(--fg);
+}
+
+.hero {
+  padding-block: 4rem 2rem;
+  text-align: center;
+}
+
+/* The badge's light, as the app's switches light up when on. */
+.led {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.led::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.hero h1 {
+  max-width: 13ch;
+  margin: 1.5rem auto 0.9rem;
+  font-size: clamp(2.6rem, 1.4rem + 5vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.subtitle {
+  margin: 0 0 1rem;
+  color: var(--amber);
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.4rem);
+  font-weight: 500;
+}
+
+.lede {
+  max-width: 38rem;
+  margin: 0 auto 2rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hero .hint {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--fg) 12%, var(--raised));
+}
+
+.button.primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--on-amber);
+  box-shadow: 0 0 0 1px var(--amber-light) inset, 0 8px 30px color-mix(in srgb, var(--amber) 25%, transparent);
+}
+
+.button.primary:hover {
+  background: var(--amber-light);
+}
+
+.frame {
+  margin: 3rem 0 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 2px);
+  background: linear-gradient(#1d1f24, #121317);
+  box-shadow: 0 2rem 5rem color-mix(in srgb, black 50%, transparent);
+}
+
+.frame img {
+  border-radius: 10px;
+}
+
+/* The features: tiles on a grid of six columns, each sized to its capture. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  padding-block: 3rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--tile);
+  overflow: hidden;
+}
+
+.tile h3 {
+  font-size: 1.3rem;
+}
+
+.tile p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.tile img {
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.tile.tall img {
+  align-self: center;
+  max-height: 24rem;
+  width: auto;
+}
+
+.s2 {
+  grid-column: span 2;
+}
+
+.s4 {
+  grid-column: span 4;
+}
+
+.s6 {
+  grid-column: span 6;
+}
+
+.r2 {
+  grid-row: span 2;
+}
+
+.tile .stat {
+  margin-bottom: 0.5rem;
+  color: var(--amber);
+  font: 600 2.75rem/1 var(--font);
+  letter-spacing: -0.02em;
+}
+
+/* What samplz reads off a sample, as its details panel shows it. */
+.tile .readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.readout span {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--fg);
+  font: 0.85rem var(--mono);
+}
+
+.more {
+  text-align: center;
+  color: var(--muted);
+}
+
+#download {
+  padding-block: 3rem;
+  border-top: 1px solid var(--line);
+}
+
+#download h2 {
+  font-size: 2.25rem;
+  margin-bottom: 0.75rem;
+}
+
+#download .lede {
+  margin-inline: 0;
+}
+
+.downloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  margin-block: 1.5rem;
+}
+
+.downloads .tile {
+  align-items: flex-start;
+}
+
+.downloads .button {
+  margin-top: 0.5rem;
+}
+
+/* The visitor's own system, as download.js finds it: lit like the badge. */
+.platform.yours {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber) inset, 0 0 40px color-mix(in srgb, var(--amber) 12%, transparent);
+}
+
+.bottom {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bottom a {
+  color: inherit;
+}
+
+/* The app's heart, from its Support button. */
+.heart {
+  width: 14px;
+  height: 14px;
+  margin-right: 0.35rem;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.legal {
+  max-width: 44rem;
+  padding-block: 2rem 3rem;
+}
+
+.legal h1 {
+  font-size: 2.25rem;
+}
+
+.legal h2 {
+  font-size: 1.3rem;
+  margin-top: 2.5rem;
+}
+
+.legal p,
+.legal address {
+  color: var(--muted);
+  font-style: normal;
+}
+
+@media (max-width: 52rem) {
+  .bento {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .s4,
+  .s6 {
+    grid-column: span 2;
+  }
+
+  .s2 {
+    grid-column: span 1;
+  }
+
+  .tile.tall {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 34rem) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+
+  .s2,
+  .s4,
+  .s6,
+  .tile.tall {
+    grid-column: auto;
+  }
+
+  .r2 {
+    grid-row: auto;
+  }
+}

@@ -645,6 +645,25 @@ The two formats:
       copies are kept: losing it means the installed versions can no longer be updated.
     - Remaining: an update tried for real from 1.0.0 to the next version, on the Mac and on
       Linux with each package.
+13. ⏳ The presentation site, `site/`, for `https://samplz.app`.
+    - One page in English and its legal notice, plain HTML and CSS without a build. The look
+      of a hardware panel in the app's colours: dark only, as the app is by default, the
+      features as tiles of a six-column grid (two, then one, on narrower screens), the amber of
+      the icon for what lights up; the Geist fonts copied into `site/fonts`.
+    - Images: WebP copies of `docs/images` (the two tall ones cropped), and the hero, the real
+      app on a demo library in the dark theme at 2x (`hero.webp`, `hero-1440.webp`).
+    - `download.js`: on a Mac or Linux, the hero's button downloads that system's package and
+      its box is marked; otherwise, or without the script, it leads to the Download section.
+    - At each release, the version in `index.html` and `download.js` is changed (the packages'
+      links name it): `grep -rn 1.0.0 site` finds every place.
+    - `matomo.js`: the publisher's Matomo (`matomo.dataetic.fr`, site 7), without cookies;
+      Matomo's own settings shorten the IP addresses. The AppImage counts as a download
+      (`addDownloadExtensions`); the opt-out is in `legal.html`.
+    - Published by `.github/workflows/site.yml` on GitHub Pages at each push to `main` that
+      changes `site/`; in the repository's settings, Pages takes its source from GitHub
+      Actions, its custom domain `samplz.app`.
+    - Remaining: the publisher's name in `legal.html`, the domain bought and pointed at GitHub
+      Pages, `contact@samplz.app` forwarded.
 
 ## The interface (step 7)
 

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>samplz: audio sample manager for Linux and macOS</title>
+  <meta name="description" content="samplz finds a sound again in your sample packs, lets you hear it at once, and drags it into your DAW. Free and open source, for Linux and macOS.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta property="og:title" content="samplz">
+  <meta property="og:description" content="Stop digging through sample folders: your sample library, finally in order. Free, for Linux and macOS.">
+  <meta property="og:image" content="https://samplz.app/images/hero-1440.webp">
+  <meta property="og:url" content="https://samplz.app/">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="matomo.js" defer></script>
+  <script src="download.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="samplz, home">
+      <img src="images/icon.svg" alt="" width="22" height="22">samplz
+    </a>
+    <nav aria-label="Site">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/nd-/samplz">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="led">v1.0.0 · Free · Linux &amp; macOS</p>
+      <h1 id="hero-title">Stop digging through sample folders.</h1>
+      <p class="subtitle">Your sample library, finally in order.</p>
+      <p class="lede">An audio sample manager for musicians whose sample packs pile up on their disks. Free and open source.</p>
+      <p class="actions">
+        <a class="button primary" id="hero-download" href="#download">Download samplz</a>
+        <a class="button" href="#features">See what it does</a>
+      </p>
+      <p class="hint" id="hero-hint">macOS 11 or later, and Linux</p>
+      <figure class="frame">
+        <img src="images/hero.webp" srcset="images/hero-1440.webp 1440w, images/hero.webp 2880w" sizes="(min-width: 1240px) 1180px, 100vw"
+          width="2880" height="1720" fetchpriority="high"
+          alt="The samplz window: the left column with the library, collections, folders and types; the list of samples with their waveform, length, tempo, key, type and tags; the selected bass loop's details on the right; its waveform and the transpose, tempo and volume knobs at the bottom.">
+      </figure>
+    </section>
+
+    <section id="features" class="bento" aria-labelledby="features-title">
+      <h2 id="features-title" class="visually-hidden">Features</h2>
+
+      <article class="tile s2 r2 tall">
+        <h3>Your folders, as they are</h3>
+        <p>Point samplz at your sample folders: it indexes them and follows them live. Your files never move unless you ask, so your DAW projects keep finding them, and an unplugged disk loses nothing.</p>
+        <img src="images/left-column.webp" width="362" height="880" loading="lazy"
+          alt="The left column: All samples, Favorites, Untagged, Duplicates; two collections; the folders, an unplugged one marked not found.">
+      </article>
+
+      <article class="tile s4">
+        <h3>Found in one search box</h3>
+        <p>Words in the names or the tags, and filters such as <code>bpm:118-124</code>, <code>key:Am</code>, <code>loop:yes</code>, <code>type:kick</code> or <code>ext:wav</code>. The same sound kept under several names shows under Duplicates.</p>
+        <img src="images/search-tags.webp" width="2800" height="216" loading="lazy"
+          alt="The search box with # typed: the tags warm, dry, punchy and dub offered, each with its count.">
+      </article>
+
+      <article class="tile s4">
+        <h3>Heard right away</h3>
+        <p>The arrow keys browse and play. Change the pitch and the tempo one without the other, to hear a loop in your track's key and tempo, or play just a region of it.</p>
+        <img src="images/regions.webp" width="2800" height="276" loading="lazy"
+          alt="The playback bar: a bass loop's waveform with a region chosen and playing, the Loop, Auto and Tape switches, and the transpose, tempo and volume knobs.">
+      </article>
+
+      <article class="tile s6">
+        <h3>One sound leads to another</h3>
+        <p>Press <kbd>S</kbd> on a sample: the list shows the samples that sound most like it, compared on their timbre. <kbd>S</kbd> on one of them starts again from it; <kbd>Shift</kbd>+<kbd>S</kbd> looks for sounds like several at once. Compare by… sets how much timbre, brightness, attack and length count.</p>
+        <img src="images/similar.webp" width="2800" height="860" loading="lazy"
+          alt="Samples like Kick 3.wav, ranked by match from 99 % down, with the Compare sounds by window and its Timbre, Brightness, Attack and Length sliders.">
+      </article>
+
+      <article class="tile s2 r2 tall">
+        <h3>Sorted your way</h3>
+        <p>Tags, favorites, collections gathered by hand, and colours. Select several samples to tag them or file them all at once.</p>
+        <img src="images/inspector.webp" width="640" height="760" loading="lazy"
+          alt="Four samples selected: their tags with how many carry each, tags to add, and the collections they are in.">
+      </article>
+
+      <article class="tile s4">
+        <h3>Worked out from your samples</h3>
+        <p>Tempo and key from the file names and the WAV files' ACID chunk; loop or one-shot; the kind of sound (Drums › Kick, Bass, Keys…); the length in bars, the loudness, and how dense or sparse the sound is. Nothing to fill in by hand.</p>
+        <p class="readout" aria-hidden="true"><span>120 BPM</span><span>Am</span><span>Loop</span><span>2 bars</span><span>−16 LUFS</span></p>
+      </article>
+
+      <article class="tile s4">
+        <h3>Used with your DAW</h3>
+        <p>Drag samples into it. Rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a tag's or a selection's samples to a folder.</p>
+      </article>
+
+      <article class="tile s2">
+        <p class="stat">8</p>
+        <h3>Formats</h3>
+        <p>WAV, AIFF, FLAC, MP3, OGG, M4A, CAF (Apple Loops), and ReCycle's REX and RX2 loops, with their slices.</p>
+      </article>
+
+      <article class="tile s2">
+        <p class="stat">AA</p>
+        <h3>Keyboard first</h3>
+        <p>Every action has its key: the whole interface works without a mouse, built to the WCAG 2.2 AA accessibility guidelines.</p>
+      </article>
+
+      <article class="tile s2">
+        <p class="stat">GPL</p>
+        <h3>Open source</h3>
+        <p>Under the GNU GPL v3. The code, the issues and every change are on <a href="https://github.com/nd-/samplz">GitHub</a>.</p>
+      </article>
+
+      <p class="more s6">Every feature is described in <a href="https://github.com/nd-/samplz/blob/main/docs/FEATURES.md">the feature guide</a>.</p>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Download</h2>
+      <p class="lede">Version 1.0.0, <a href="https://github.com/nd-/samplz/blob/main/CHANGELOG.md">what's new</a>. ffmpeg comes included, for conversions. Once installed, samplz tells you when a new version is out and installs it for you.</p>
+      <div class="downloads">
+        <div class="tile platform" data-platform="mac">
+          <h3>Mac</h3>
+          <p>Apple silicon and Intel, macOS 11 or later. Signed and notarised by Apple.</p>
+          <a class="button primary" href="https://github.com/nd-/samplz/releases/download/v1.0.0/samplz_1.0.0_universal.dmg">Download the .dmg</a>
+          <p class="hint">Open it and drag samplz into Applications.</p>
+        </div>
+        <div class="tile platform" data-platform="linux">
+          <h3>Linux</h3>
+          <p>64-bit Intel and AMD (x86_64).</p>
+          <a class="button primary" href="https://github.com/nd-/samplz/releases/download/v1.0.0/samplz_1.0.0_amd64.AppImage">Download the AppImage</a>
+          <p class="hint">Runs on most distributions: make it executable, then run it. Or the package for
+            <a href="https://github.com/nd-/samplz/releases/download/v1.0.0/samplz_1.0.0_amd64.deb">Debian and Ubuntu (.deb)</a> or
+            <a href="https://github.com/nd-/samplz/releases/download/v1.0.0/samplz-1.0.0-1.x86_64.rpm">Fedora (.rpm)</a>.</p>
+        </div>
+        <div class="tile support">
+          <p class="stat">€0</p>
+          <h3>Free, and will stay so</h3>
+          <p>If samplz is of use to you, you can support its making.</p>
+          <a class="button" href="https://ko-fi.com/nicod_">Support on Ko-fi</a>
+        </div>
+      </div>
+      <p class="hint">Windows is not supported yet. Every version, and the code to build it yourself: <a href="https://github.com/nd-/samplz/releases">GitHub Releases</a>.</p>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>samplz · <a href="legal.html">Legal notice and privacy</a> · <a href="https://github.com/nd-/samplz">GitHub</a> · <a class="support" href="https://ko-fi.com/nicod_"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"/></svg>Support on Ko-fi</a></p>
+  </footer>
+</body>
+</html>

@@ -707,8 +707,7 @@ The two formats:
     - Published by `.github/workflows/site.yml` on GitHub Pages at each push to `main` that
       changes `site/`; in the repository's settings, Pages takes its source from GitHub
       Actions, its custom domain `samplz.app`.
-    - Remaining: the publisher's name in `legal.html`, the domain bought and pointed at GitHub
-      Pages, `contact@samplz.app` forwarded.
+    - Remaining: `contact@samplz.app` forwarded.
 
 ## The interface (step 7)
 

@@ -1,6 +1,5 @@
 // The layout changed with the mouse and remembered: column widths, the
-// collections column folded or widened, the height shared between the
-// collections and the tags.
+// collections column folded or widened.
 const { test, expect, openFakeLibrary, reload } = require("./helpers");
 
 openFakeLibrary();

@@ -1,16 +1,11 @@
 // The cells of a row and their editing (tempo, key, loop, type), the type
 // picker, and the colour menus.
 
-// The palette, and the colours of the tags (by name).
+// The palette.
 let palette = [];
-let tagColorIds = new Map();
 
 function colorHex(id) {
   return palette.find((color) => color.id === id)?.hex ?? null;
-}
-
-function tagColor(tag) {
-  return colorHex(tagColorIds.get(tag) ?? null);
 }
 
 // Black or white text, whichever reads better on `hex` (perceived
@@ -516,69 +511,43 @@ function keyCell(sample) {
   return td;
 }
 
-// The names of collections, by `id`, in the order of the left column.
+// The paths of collections, by `id`, in the order of the left column.
 function collectionNames(ids) {
-  return collections.filter((c) => ids.includes(c.id)).map((c) => c.name);
+  return collectionsInOrder()
+    .filter((c) => ids.includes(c.id))
+    .map((c) => collectionLabel(c.id));
 }
 
-// The Collections cell of a row: each name after its colour's dot.
+// The Collections cell of a row: each name after its colour's dot, the
+// paths of those inside another in the tooltip.
 function collectionsCell(ids) {
   const td = cell("", "collections");
-  collections
-    .filter((collection) => ids.includes(collection.id))
-    .forEach((collection, i) => {
-      if (i > 0) td.append(", ");
-      const hex = colorHex(collection.color_id);
-      if (hex) td.append(dot(hex));
-      td.append(collection.name);
-    });
-  return td;
-}
-
-// The Tags cell of a row: coloured tags as chips, the others as text.
-// The Tags cell of a row: two chips at most, coloured like the tag when it
-// has a colour, then how many more; every tag in the tooltip.
-const tagsShown = 2;
-
-function tagsCell(tags) {
-  const td = cell("", "tags");
-  if (tags.length > 0) td.title = tags.join(" ");
-  tags.slice(0, tagsShown).forEach((tag, i) => {
-    if (i > 0) td.append(" ");
-    const chip = document.createElement("span");
-    chip.textContent = tag;
-    const hex = tagColor(tag);
-    chip.className = hex ? "chip tag-chip" : "tag-chip";
-    if (hex) paint(chip, hex);
-    td.append(chip);
+  const held = collectionsInOrder().filter((collection) => ids.includes(collection.id));
+  held.forEach((collection, i) => {
+    if (i > 0) td.append(", ");
+    const hex = colorHex(collection.color_id);
+    if (hex) td.append(dot(hex));
+    td.append(collection.name);
   });
-  if (tags.length > tagsShown) {
-    const more = document.createElement("span");
-    more.className = "more";
-    more.textContent = ` +${tags.length - tagsShown}`;
-    td.append(more);
-  }
+  if (held.length > 0) td.title = held.map((c) => collectionLabel(c.id)).join("\n");
   return td;
 }
 
 async function loadColors() {
   try {
-    const [colors, tagColors] = await Promise.all([invoke("colors"), invoke("tag_colors")]);
-    palette = colors;
-    tagColorIds = new Map(tagColors);
+    palette = await invoke("colors");
   } catch (error) {
     showError(error);
     return;
   }
   drawRows();
-  renderTags();
+  renderCollectionBar();
   renderCollections();
-  renderTagList();
 }
 
 // The palette's colours to choose from, plus "No colour"; `current` is
-// marked. Used for a tag and for a collection, whose own items (`first`:
-// "Export to…") come above.
+// marked. Used for a collection, whose own items (`first`: "Export to…")
+// come above.
 function openColorMenu(x, y, current, choose, first = []) {
   // Shares the menu with the rows: a row's menu still waiting for its answer
   // must not replace this one.
@@ -594,23 +563,27 @@ function openColorMenu(x, y, current, choose, first = []) {
   showMenu(items, x, y);
 }
 
-// The colour menu of a tag, in the tag bar or the Tags box.
-function openTagColorMenu(event, tag) {
-  event.preventDefault();
-  openColorMenu(
-    event.clientX,
-    event.clientY,
-    tagColorIds.get(tag) ?? null,
-    async (color) => {
-      await invoke("set_tag_color", { tag, color });
-      await loadColors();
-    },
-    [menuButton("Export to…", () => exportSamples(`#${tag}`, { query: `#${tag}` }))],
-  );
+// "Export to…" on a collection: all its samples, whatever the list shows,
+// those of the collections inside it in folders of their names.
+async function exportCollection(collection) {
+  if (collection.samples === 0) {
+    status.textContent = `${collection.name}: no sample to export.`;
+    return;
+  }
+  const folder = await window.__TAURI__.dialog.open({
+    directory: true,
+    title: `Export the ${collection.samples} sample(s) of ${collection.name} to…`,
+  });
+  if (folder === null) return;
+  status.textContent = `Exporting ${collection.name} to ${folder}…`;
+  try {
+    reportExport(await invoke("export_collection", { collection: collection.id, folder }), folder);
+  } catch (error) {
+    showError(error);
+  }
 }
 
-// "Export to…" on a collection or a tag: all its samples, whatever the list
-// shows.
+// "Export to…" on a folder: all its samples, whatever the list shows.
 async function exportSamples(what, filters) {
   let found;
   try {
@@ -636,12 +609,15 @@ async function exportPaths(what, paths) {
   if (folder === null) return;
   status.textContent = `Exporting ${paths.length} sample(s) to ${folder}…`;
   try {
-    const done = await invoke("export_samples", { paths, folder });
-    const already = done.already > 0 ? `, ${done.already} already there` : "";
-    const copied = `${done.copied} sample(s) copied to ${folder}${already}`;
-    if (done.failed > 0) showError(`${copied}; ${done.failed} could not be copied: ${done.first_failure}`);
-    else status.textContent = `${copied}.`;
+    reportExport(await invoke("export_samples", { paths, folder }), folder);
   } catch (error) {
     showError(error);
   }
+}
+
+function reportExport(done, folder) {
+  const already = done.already > 0 ? `, ${done.already} already there` : "";
+  const copied = `${done.copied} sample(s) copied to ${folder}${already}`;
+  if (done.failed > 0) showError(`${copied}; ${done.failed} could not be copied: ${done.first_failure}`);
+  else status.textContent = `${copied}.`;
 }

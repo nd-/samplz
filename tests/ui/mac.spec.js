@@ -47,10 +47,10 @@ test("Cmd does what Ctrl does elsewhere", async ({ page }) => {
   await expect(row(page, 2).locator("td.star")).toHaveText("★");
   // Cmd+A: every sample.
   await page.keyboard.press("Meta+a");
-  await expect(page.locator("#new-tags")).toHaveAttribute("placeholder", "Add tags to 50 samples");
-  // Cmd+T: the tag box.
+  await expect(page.locator("#collection-input")).toHaveAttribute("placeholder", "Add 50 samples to a collection");
+  // Cmd+T: the collection box.
   await page.keyboard.press("Meta+t");
-  await expect(page.locator("#new-tags")).toBeFocused();
+  await expect(page.locator("#collection-input")).toBeFocused();
   await page.keyboard.press("Escape");
   // Cmd+B and Cmd+I fold the side columns.
   await page.keyboard.press("Meta+b");

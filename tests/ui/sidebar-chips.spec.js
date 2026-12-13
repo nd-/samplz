@@ -8,21 +8,21 @@ openFakeLibrary();
 const chips = (page) => page.locator("#filter-chips .filter-chip");
 
 test("every choice of the left column shows as a chip in the bar", async ({ page }) => {
-  // Something in every section: a favorite, a collection, a tag, a type, a
-  // second format; the folders unfolded.
+  // Something in every section: a favorite, collections (one inside
+  // another), a type, a second format; the folders unfolded.
   await page.evaluate(async () => {
     const { invoke } = window.__TAURI__.core;
     await invoke("set_favorite", { paths: ["/lib/Drums/Kick 1.wav"], favorite: true });
     const id = await invoke("create_collection", { name: "keepers" });
     await invoke("add_to_collection", { collection: id, paths: ["/lib/Drums/Kick 1.wav"] });
-    window.__library.tag("/lib/Drums/Kick 1.wav", "dry");
+    window.__library.collect("/lib/Drums/Kick 1.wav", "keepers/dry");
     window.__library.add("/lib/Loops/Break.mp3");
     window.__library.set("/lib/Loops/Break.mp3", { sound_type: "bass" });
     await loadCollections();
     window.__emit("library-changed", null);
   });
   await page.locator("#folder-tree .twisty").first().click();
-  await expect(page.locator("#tag-list li")).toHaveCount(1);
+  await expect(page.locator("#collection-list li")).toHaveCount(2);
   await expect(page.locator("#format-list li")).toHaveCount(2);
 
   // Every choice the column offers: its buttons and its folders, but the

@@ -169,7 +169,7 @@ test("Tab goes through the page's controls, each one showing the focus, and come
   const reached = seen.map((state) => state.id);
   // Back to where it started: nothing held the focus (2.1.2).
   expect(await page.evaluate(() => document.activeElement.id)).toBe("search");
-  for (const id of ["show-folders", "show-settings", "toggle-collections", "add-collection", "toggle-folders", "type-filter", "new-tags", "inspect-play", "play", "previous", "next", "pitch", "fine", "bpm-knob", "tape", "loop", "autoplay", "volume"]) {
+  for (const id of ["show-folders", "show-settings", "toggle-collections", "add-collection", "toggle-folders", "type-filter", "collection-input", "inspect-play", "play", "previous", "next", "pitch", "fine", "bpm-knob", "tape", "loop", "autoplay", "volume"]) {
     expect.soft(reached, `Tab reaches #${id}`).toContain(id);
   }
   // The folders are one stop, the arrows moving inside (a tree).
@@ -177,6 +177,7 @@ test("Tab goes through the page's controls, each one showing the focus, and come
 });
 
 test("a pointer target is 24 px at least, or far enough from the next one", async ({ page }) => {
+  await nestedCollections(page);
   await name(page, 0).click();
   await page.locator("#folder-tree .twisty").first().click();
   // WCAG 2.5.8. Smaller, a target passes when a 24 px circle centred on it
@@ -270,21 +271,32 @@ function lowContrasts() {
   return [...failures.values()];
 }
 
+// Kick 1 in dry, punchy and kicks, inside drums: a tree of collections,
+// and chips in the inspector.
+async function nestedCollections(page) {
+  await page.evaluate(() => {
+    for (const collection of ["dry", "punchy", "drums/kicks"]) window.__library.collect("/lib/Drums/Kick 1.wav", collection);
+    window.__emit("library-changed", null);
+  });
+  await expect(page.locator("#collection-list li[data-id]")).toHaveCount(4);
+}
+
 for (const theme of ["dark", "light"]) {
   test(`text stands out from its background, ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.locator("#autoplay").uncheck();
-    await page.evaluate(() => {
-      for (const tag of ["dry", "punchy"]) window.__library.tag("/lib/Drums/Kick 1.wav", tag);
-      window.__emit("library-changed", null);
-    });
+    await nestedCollections(page);
     await name(page, 0).click();
     await page.locator("#folder-tree .twisty").first().click();
-    await expect(page.locator("#tagbar .tag")).toHaveCount(2);
+    await expect(page.locator("#collection-bar .held-chip")).toHaveCount(3);
     expect.soft(await page.evaluate(lowContrasts), "the page").toEqual([]);
-    // A search the type and the tags are not in: greyed, at 0.
+    // A collection searched, marked in the left column.
+    await page.locator("#search").fill("#dry");
+    await expect(page.locator("#collection-list li.searched")).toHaveCount(1);
+    expect.soft(await page.evaluate(lowContrasts), "a collection searched").toEqual([]);
+    // A search the type and the collections are not in: greyed, at 0.
     await page.locator("#search").fill("snare");
-    await expect(page.locator("#tag-list li.none")).toHaveCount(2);
+    await expect(page.locator("#collection-list li.none")).toHaveCount(4);
     await expect(page.locator("#type-list li.none")).toHaveCount(1);
     expect.soft(await page.evaluate(lowContrasts), "counts at 0").toEqual([]);
     // The type picker counting the list's types, some at 0.
@@ -331,19 +343,15 @@ for (const theme of ["dark", "light"]) {
   test(`axe finds nothing against WCAG A and AA, ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.locator("#autoplay").uncheck();
-    await page.evaluate(() => {
-      for (const tag of ["dry", "punchy"]) window.__library.tag("/lib/Drums/Kick 1.wav", tag);
-      window.__emit("library-changed", null);
-    });
-    await expect(page.locator("#tag-list li")).toHaveCount(2);
+    await nestedCollections(page);
     const found = [];
     found.push(...(await axeViolations(page, "at launch")));
 
     await name(page, 0).click();
     await page.locator("#folder-tree .twisty").first().click();
     await page.locator("#search").fill("#");
-    await expect(page.locator("#search-tags")).toBeVisible();
-    found.push(...(await axeViolations(page, "a sample selected, the folders unfolded, the tags listed")));
+    await expect(page.locator("#search-collections")).toBeVisible();
+    found.push(...(await axeViolations(page, "a sample selected, the folders unfolded, the collections listed")));
     await page.locator("#search").fill("");
     await expect(page.locator("#status")).toHaveText("50 sample(s)");
 
@@ -370,6 +378,16 @@ for (const theme of ["dark", "light"]) {
     await expect(page.locator("#context-menu")).toBeVisible();
     found.push(...(await axeViolations(page, "a row's menu")));
     await page.keyboard.press("Escape");
+    const kicks = page.locator("#collection-list li", { hasText: "kicks" });
+    await kicks.click({ button: "right" });
+    await expect(page.locator("#context-menu")).toBeVisible();
+    found.push(...(await axeViolations(page, "a collection's menu")));
+    await page.locator("#context-menu").getByRole("button", { name: "Move to…" }).click();
+    await expect(page.locator("#context-menu .nested")).not.toHaveCount(0);
+    found.push(...(await axeViolations(page, "a collection's Move to… menu")));
+    await page.keyboard.press("Escape");
+    await page.locator("#collection-list .fold", { hasText: "▾" }).click();
+    found.push(...(await axeViolations(page, "a collection folded")));
     await page.locator("#type-filter").click();
     await expect(page.locator("#type-picker")).toBeVisible();
     found.push(...(await axeViolations(page, "the type picker")));
@@ -444,20 +462,29 @@ test.describe("with the keys, what a pointer does", () => {
     await expect(page.locator("#samples td.key input")).toBeFocused();
   });
 
-  test("a view of the left column, a type and a tag are opened with Tab and Enter", async ({ page }) => {
+  test("a view of the left column and a collection are opened with Tab and Enter", async ({ page }) => {
     await page.evaluate(() => {
-      window.__library.tag("/lib/Drums/Kick 1.wav", "dry");
+      window.__library.collect("/lib/Drums/Kick 1.wav", "drums/kicks");
+      window.__library.collect("/lib/Drums/Kick 2.wav", "drums");
       window.__emit("library-changed", null);
     });
-    const untagged = page.locator("#library-list").getByRole("button", { name: /Untagged/ });
-    await untagged.focus();
+    const unsorted = page.locator("#library-list").getByRole("button", { name: /Unsorted/ });
+    await unsorted.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#status")).toHaveText("49 sample(s)");
+    await expect(page.locator("#status")).toHaveText("48 sample(s)");
     // The open view is told, not only lit.
-    await expect(untagged).toHaveAttribute("aria-pressed", "true");
-    await page.locator("#tag-list").getByRole("button", { name: /dry/ }).focus();
+    await expect(unsorted).toHaveAttribute("aria-pressed", "true");
+    const drums = page.locator('#collection-list li[data-id="1"]');
+    await drums.focus();
     await page.keyboard.press(" ");
-    await expect(page.locator("#search")).toHaveValue("#dry");
+    await expect(page.locator("#status")).toHaveText("2 sample(s)");
+    await expect(drums).toHaveAttribute("aria-pressed", "true");
+    // Folded with ←, as a tree's item, which says it.
+    await expect(drums).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator("#collection-list li[data-id]")).toHaveCount(1);
+    await expect(drums).toHaveAttribute("aria-expanded", "false");
+    await expect(drums).toBeFocused();
   });
 });
 
@@ -520,7 +547,7 @@ for (const theme of ["dark", "light"]) {
         }
         return [255, 255, 255];
       };
-      return ["#search", "#new-tags"].map((selector) => {
+      return ["#search", "#collection-input"].map((selector) => {
         const element = document.querySelector(selector);
         const [light, dark] = [luminance(rgb(getComputedStyle(element).borderTopColor)), luminance(opaque(element.parentElement))].sort((x, y) => y - x);
         return [selector, (light + 0.05) / (dark + 0.05)];

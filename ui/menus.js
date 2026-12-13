@@ -53,7 +53,9 @@ async function openContextMenu(x, y) {
   }
   if (opening !== menuOpening) return;
   const items = [menuLabel("Add to collection")];
-  for (const collection of collections) {
+  // In the left column's order, each indented under the one holding it.
+  for (const collection of collectionsInOrder()) {
+    const depth = collectionPath(collection.id).length - 1;
     if (holding.includes(collection.id)) {
       // Already there: the name cannot be clicked, a × next to it takes the
       // samples out.
@@ -64,42 +66,45 @@ async function openContextMenu(x, y) {
         colorHex(collection.color_id) ?? "",
       );
       already.disabled = true;
-      already.title = "Already in this collection";
+      already.title = `Already in ${collectionLabel(collection.id)}`;
       const remove = menuButton(
         "×",
         () => removeFromCollection(undefined, collection.id),
         true,
       );
       remove.className = "remove-from";
-      remove.title = `Remove from ${collection.name}`;
+      remove.title = `Remove from ${collectionLabel(collection.id)}`;
       const line = document.createElement("div");
-      line.className = "held";
+      line.className = "held nested";
+      line.style.setProperty("--depth", depth);
       line.append(already, remove);
       items.push(line);
     } else {
-      items.push(
-        menuButton(
-          collection.name,
-          () => addToCollection(collection),
-          true,
-          colorHex(collection.color_id) ?? "",
-        ),
+      const button = menuButton(
+        collection.name,
+        () => addToCollection(collection),
+        true,
+        colorHex(collection.color_id) ?? "",
       );
+      button.classList.add("nested");
+      button.style.setProperty("--depth", depth);
+      button.title = `Add to ${collectionLabel(collection.id)}`;
+      items.push(button);
     }
   }
-  // A new collection, named here, gets the sample at once.
+  // A new collection, named here, gets the sample at once ("track-12/drops"
+  // makes it inside another).
   const newName = document.createElement("input");
   newName.placeholder = "New collection…";
   newName.spellcheck = false;
+  newName.setAttribute("aria-label", "New collection: its name, then Enter");
   newName.addEventListener("keydown", async (event) => {
     // The keys typed here are for the name only: Enter must not also replay
     // the sample, nor the arrows browse the list.
     event.stopPropagation();
     if (event.key === "Escape") closeContextMenu();
     if (event.key !== "Enter" || newName.value.trim() === "") return;
-    const name = newName.value.trim();
-    const id = await createCollection(name);
-    if (id !== null) await addToCollection({ id, name });
+    await addToNamed([newName.value.trim()]);
     updateContextMenu();
   });
   items.push(newName);
@@ -483,14 +488,14 @@ convertDialog.addEventListener("close", async () => {
 closeOnPressOutside(convertDialog);
 
 // Sends the selected samples' files to the system's trash, after asking,
-// always: these are files, not links, and their tags and collections are
+// always: these are files, not links, and their collections are
 // lost, even if a file is put back. The Settings checkbox does not apply.
 async function trashChosen() {
   const paths = chosenPaths();
   const what = paths.length === 1 ? splitPath(paths[0]).name : `${paths.length} files`;
   const confirmed = await window.__TAURI__.dialog.ask(
     `Move ${what} to the trash?\n\n` +
-      "Their tags, collections and favorite are lost, even if put back from the trash.",
+      "Their collections and favorite are lost, even if put back from the trash.",
     { title: "Move to the trash", kind: "warning", okLabel: "Move to the trash", cancelLabel: "Cancel" },
   );
   if (!confirmed) return;

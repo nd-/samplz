@@ -350,7 +350,7 @@ async function setFolderEnabled(folder, enabled) {
 async function removeFolder(folder) {
   const confirmed = await confirmAction(
     `Remove ${folder.path} from the library?\n\n` +
-      `Its ${folder.samples} sample(s) leave the list. Their tags are kept, ` +
+      `Its ${folder.samples} sample(s) leave the list. They stay in their collections, ` +
       "and come back if the folder is added again. The audio files are not touched.",
     "Remove folder",
   );
@@ -411,9 +411,11 @@ async function refresh({ stopIfGone = true } = {}) {
     peaks = [];
     drawWaveform();
   }
-  renderTags();
-  // Changes on disk, a folder removed, files trashed: the counts change.
-  loadTagList();
+  renderCollectionBar();
+  // Changes on disk, a folder removed, files trashed, `samplz add` run in a
+  // terminal: the counts and the collections change.
+  loadCollections();
+  loadLibraryCounts();
 }
 
 // A change on disk, or the background pass telling its progress (every 5 s

@@ -21,12 +21,12 @@ const shortcutList = [
   ["Ctrl+click", "Add a sample to the selection, or take it out"],
   ["Shift+click, Shift+↑ ↓", "Select from the last sample clicked"],
   ["Ctrl+A", "Select every sample of the list"],
-  ["↑ ↓ → ←", "In the folders of the left column: from one to the next, unfold or fold; Enter opens"],
-  ["Shift+F10", "The menu of the current row, or of the header, folder, collection or tag the keyboard is on; ↑ ↓ in it"],
+  ["↑ ↓ → ←", "In the folders of the left column: from one to the next, unfold or fold; Enter opens. On a collection: ← folds it, → unfolds it"],
+  ["Shift+F10", "The menu of the current row, or of the header, folder or collection the keyboard is on; ↑ ↓ in it"],
   ["F2", "Edit the current row's tempo; Shift+F2 its key. On a collection: rename it"],
   ["Enter, Shift+← →", "On a column's header: sort by it, make it narrower or wider"],
-  ["Ctrl+T", "Go to the tag box: Enter adds the tags typed, Backspace on an empty box removes the last one"],
-  ["Tab", "Complete the tag being typed, in the tag box or after # in the search box; there, ← → choose another tag, Esc closes the list"],
+  ["Ctrl+T", "Go to the inspector's Collections box: Enter adds the selection to the collections typed, Backspace on an empty box takes it out of the last one"],
+  ["Tab", "Complete the collection being typed, in that box or after # in the search box; there, ← → choose another, Esc closes the list"],
   ["F, Ctrl+D", "Make the selection favorites, or no longer"],
   ["Ctrl+B", "Show or hide the collections"],
   ["Ctrl+I", "Show or hide the Info panel"],
@@ -131,12 +131,11 @@ function editColorName(name) {
 
 async function deleteColor(color) {
   try {
-    const [tags, collectionCount] = await invoke("color_usage", { id: color.id });
+    const collectionCount = await invoke("color_usage", { id: color.id });
     const usage =
-      tags + collectionCount > 0
-        ? `${tags} tag(s) and ${collectionCount} collection(s) use it; ` +
-          "they will be left without colour."
-        : "No tag or collection uses it.";
+      collectionCount > 0
+        ? `${collectionCount} collection(s) use it; they will be left without colour.`
+        : "No collection uses it.";
     const confirmed = await confirmAction(
       `Delete the colour ${color.name}?\n\n${usage}`,
       "Delete colour",

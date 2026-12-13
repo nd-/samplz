@@ -253,7 +253,7 @@ folderTree.addEventListener("contextmenu", (event) => {
   );
 });
 
-// The whole section folds, a long tree pushing the types and the tags out
+// The whole section folds, a long tree pushing the types and the formats out
 // of sight.
 function setFoldersFolded(folded) {
   folderTree.hidden = folded;

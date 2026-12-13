@@ -65,13 +65,14 @@ test("a refresh waits while a tempo is being edited", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText("49 sample(s)");
 });
 
-test("tags changed elsewhere show in the Tags box", async ({ page }) => {
-  await expect(page.locator("#tag-list")).toContainText("No tag yet");
-  // `samplz tag` run from a terminal.
-  await library(page, "tag", "/lib/Drums/Kick 1.wav", "punchy");
+test("collections changed elsewhere show in the left column", async ({ page }) => {
+  await expect(page.locator("#collection-list")).toContainText("None yet");
+  // `samplz add` run from a terminal.
+  await library(page, "collect", "/lib/Drums/Kick 1.wav", "drums/punchy");
   await emit(page, "library-changed");
-  await expect(page.locator("#tag-list li", { hasText: "punchy" }).locator(".count")).toHaveText("1");
-  await expect(row(page, 0).locator("td.tags")).toHaveText("punchy");
+  await expect(page.locator("#collection-list li", { hasText: "punchy" }).locator(".count")).toHaveText("1");
+  await expect(page.locator("#collection-list li", { hasText: "drums" }).first().locator(".count")).toHaveText("1");
+  await expect(row(page, 0).locator("td.collections")).toHaveText("punchy");
 });
 
 test("a slow answer coming last does not replace a newer search", async ({ page }) => {

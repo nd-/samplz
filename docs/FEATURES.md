@@ -13,47 +13,47 @@ once and drags it into your DAW, without ever moving your files unless you ask.
   Files stay where they are, so your DAW projects keep finding them.
 - **Worked out from your samples.** Tempo, key, loop or one-shot, the kind of sound, the length
   in bars and the loudness are read from names, file headers and the sound itself.
-- **One search box.** Words, tags and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or
+- **One search box.** Words, collections and filters such as `bpm:118-124`, `key:Am`, `loop:yes` or
   `type:kick`.
 - **Heard right away.** The arrow keys browse and play. Pitch and tempo can be changed
   separately, so you hear a loop in your track's key and tempo.
 - **One sound leads to another.** Similar lists the samples that sound most like the one you
   are listening to.
-- **Sorted your way.** Tags, favorites, collections and colours, kept in samplz's database and
-  never written into your audio files.
+- **Sorted your way.** Collections, one inside another as folders, favorites and colours,
+  kept in samplz's database and never written into your audio files.
 - **Made for your DAW.** Drag samples or parts of them into it, and rename, move, convert,
   export or trash files from samplz.
-- **A command line too.** Scanning, searching, tagging and Similar are also `samplz` commands,
+- **A command line too.** Scanning, searching, collections and Similar are also `samplz` commands,
   with JSON output for scripts.
 
 ## The window, part by part
 
 ![The samplz window, each part numbered from 1 to 17](images/interface.png)
 
-1. **Search box:** words, `#tags` and filters such as `bpm:120`. See *Searching*.
-2. **Library:** All samples, Favorites, Untagged and Duplicates, each with its count.
-3. **Collections:** samples gathered by hand. Rows of the list can be dropped on one.
+1. **Search box:** words, `#collections` and filters such as `bpm:120`. See *Searching*.
+2. **Library:** All samples, Favorites, Unsorted and Duplicates, each with its count.
+3. **Collections:** samples gathered by hand, one collection inside another as folders. Rows
+   of the list can be dropped on one.
 4. **Folders:** the scanned folders as a tree. A click on one lists its samples.
 5. **Type:** the kinds of sound the library holds. The "…" button opens every type.
 6. **Format:** the files' formats (WAV, MP3, REX…). A click shows one only.
-7. **Tags:** every tag with its count. A click searches for it.
-8. **The bar above the list:** the view open, how many samples it lists, and the filters in
+7. **The bar above the list:** the view open, how many samples it lists, and the filters in
    use, as chips.
-9. **Column headers:** click one to sort, drag its edge to resize it, right-click to show or
+8. **Column headers:** click one to sort, drag its edge to resize it, right-click to show or
    hide columns.
-10. **A row:** its play button, its small waveform, its name and its values. The selected row
+9. **A row:** its play button, its small waveform, its name and its values. The selected row
     is lit.
-11. **The inspector:** the selected sample's name, key, tempo, length and format, then
-    Favorite and Play, its tags, its collections and its details.
-12. **Transport:** previous, play or pause, next.
-13. **The waveform:** the time ruler above it, a dashed line before each attack, and the
+10. **The inspector:** the selected sample's name, key, tempo, length and format, then
+    Favorite and Play, its collections and its details.
+11. **Transport:** previous, play or pause, next.
+12. **The waveform:** the time ruler above it, a dashed line before each attack, and the
     playhead. See *Regions*.
-14. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
+13. **Play** (the LOOP, AUTO and TAPE switches) above **Transpose** (Pitch and Fine) and
     **Tempo** (BPM). See *Pitch and tempo*.
-15. **Volume** knob.
-16. **Folders…**, **Settings…** and **Support**, which opens samplz's Ko-fi page in your
+14. **Volume** knob.
+15. **Folders…**, **Settings…** and **Support**, which opens samplz's Ko-fi page in your
     browser.
-17. **Status line:** how many samples are listed, the sound playing, and the progress of the
+16. **Status line:** how many samples are listed, the sound playing, and the progress of the
     background measurements.
 
 ## Platforms and formats
@@ -98,11 +98,11 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 
 - While samplz is open, the scanned folders are followed: samples added, deleted, renamed or
   moved show up at once.
-- **A rename or a move keeps the sample's tags, collections and favorite**, for a file or a
+- **A rename or a move keeps the sample's collections and favorite**, for a file or a
   whole folder.
 - **Changes made while samplz was closed** are caught up with at the next launch.
-- **An unplugged disk loses nothing.** When a scanned folder disappears, its samples and their
-  tags stay in the library until it comes back.
+- **An unplugged disk loses nothing.** When a scanned folder disappears, its samples stay in the
+  library, in their collections, until it comes back.
 - **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's
   trash or the `._*` files macOS leaves on shared drives.
 
@@ -112,8 +112,8 @@ once and drags it into your DAW, without ever moving your files unless you ask.
   each with its number of samples, and "(not found)" when a folder is missing from the disk.
 - **Switch a folder off** with its box: its samples leave every list and search, but the folder
   is still followed. Tick it again and they are back at once, with nothing scanned again.
-- **Remove a folder:** its samples leave the library but keep their tags, which come back if
-  the folder is scanned again. The audio files are never touched.
+- **Remove a folder:** its samples leave the library but stay in their collections, and come
+  back if the folder is scanned again. The audio files are never touched.
 
 ### Measured in the background
 
@@ -229,17 +229,18 @@ pack's name), the artist, the genre, the comment, the copyright and the software
 
 ## Searching
 
-![The search box with "#" typed: the tags are listed under it, the first one
+![The search box with "#" typed: the collections are listed under it, the first one
 active](images/search-tags.png)
 
 - **One search box** at the top. Press `/` to reach it from anywhere.
-- **Every word must match,** in the file's path or in one of its tags. Case and accents are
+- **Every word must match,** in the file's path or in the name of a collection holding the
+  sample (or holding that collection). Case and accents are
   ignored.
 - **Filters**, which combine with each other and with words:
 
 | Filter                 | Finds                                                                                                                                                                |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `#kick`                | samples tagged exactly "kick"; type `#` and your tags are listed under the box: **← →** choose one, **Tab**, **Enter** or a click writes it, **Esc** closes the list |
+| `#kicks`               | the samples of the collection "kicks" and of those inside it; `#track-12/drops` when several are named "drops". Type `#` and your collections are listed under the box: **← →** choose one, **Tab**, **Enter** or a click writes it, **Esc** closes the list. Several combine: `#kicks #dark` lists the samples in both |
 | `bpm:120`              | a tempo of 120                                                                                                                                                       |
 | `bpm:118-124`          | a tempo between 118 and 124                                                                                                                                          |
 | `key:Am`               | the key of A minor, in any spelling (`key:bbm`) or in Camelot (`key:8A`)                                                                                             |
@@ -251,8 +252,9 @@ active](images/search-tags.png)
 | `ext:wav`              | files of one format, by their extension (`ext:mp3`, `ext:rx2`…)                                                                                                     |
 
 - **Left column:**
-    - **All samples**, **Favorites**, **Untagged** and **Duplicates**, each with its count;
-    - your **collections**;
+    - **All samples**, **Favorites**, **Unsorted** (in no collection) and **Duplicates**, each
+      with its count;
+    - your **collections**, as a tree (see *Collections*);
     - your **folders**, as a tree: the scanned folders and the folders below them, each with
       its count. Click a folder to list its samples and those of the folders below; the search
       box, the filters and Similar then work within it. Unfold a folder with its arrow, or with
@@ -261,17 +263,15 @@ active](images/search-tags.png)
     - the **types** your library holds, each with its colour and count: a click filters, a
       second click clears;
     - the **formats** your library holds (WAV, MP3, AIFF, REX…), by their extension, most
-      used first, each with its count: a click filters (`ext:wav`), a second click clears;
-    - your **tags** as chips, sorted by name or by count: a click adds `#tag` to the search, so
-      tags combine.
+      used first, each with its count: a click filters (`ext:wav`), a second click clears.
     - **Every count follows the list.** Click or type a filter, open a view, a collection or a
-      folder, and each view, collection, folder, type, format and tag counts the samples listed
+      folder, and each view, collection, folder, type and format counts the samples listed
       that are in it: with MP3 chosen, WAV counts none; with a collection open, the folders
       count its samples only. What would give nothing is greyed, without a count, and stays
       where it is.
-- **The bar above the list** names the view (All samples, Favorites, Untagged or Duplicates)
+- **The bar above the list** names the view (All samples, Favorites, Unsorted or Duplicates)
   and counts the samples listed. What narrows the list shows there as chips: Favorites,
-  Untagged or Duplicates, the open collection or folder, and each word of the search. A
+  Unsorted or Duplicates, the open collection or folder, and each word of the search. A
   chip's × takes it out, and **Clear** takes them all out.
 - **Sorting:** click any column header, and click again to reverse. The order is natural, so
   "kick 2" comes before "kick 10". Missing values always go last.
@@ -288,7 +288,7 @@ and short sounds are never cut.
   chose on the waveform, or the whole sample when none is chosen. **Esc** stops, selects
   nothing and forgets the regions chosen.
 - **Autoplay** (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so
-  you can tag or drag in silence.
+  you can sort or drag in silence.
 - **Loop** (the LOOP switch, or L) loops every sample played. Switching it never restarts the
   sound playing.
 - **Previous and next** buttons sit around the play button.
@@ -414,25 +414,13 @@ with its four sliders](images/similar.png)
 
 ### Selection
 
-![The inspector with four samples selected: Batch edit, a tag carried by some of them only
-shown dashed](images/inspector.png)
+![The inspector with four samples selected: Batch edit, a collection holding some of them
+only shown dashed](images/inspector.png)
 
 - **Click** selects one sample. **Ctrl+click** (⌘+click on Mac) adds or removes one.
   **Shift+click** or **Shift+↑ ↓** selects a range. **Ctrl+A** selects the whole list.
-- **Every action applies to the whole selection:** tags, favorites, collections, tempo, key,
+- **Every action applies to the whole selection:** collections, favorites, tempo, key,
   loop, type, and the file actions.
-
-### Tags
-
-- **Tagging** happens in the inspector on the right. **Ctrl+T** goes to the tag box:
-    - type one or more tags, separated by spaces;
-    - **Enter** adds them;
-    - **Backspace** in the empty box removes the last tag.
-- **Suggestions:** up to 8 of your tags, the most used first, filtered by what you type. A
-  click adds one, and **Tab** completes the word you are typing with the first one.
-- **Several samples selected:** a tag that only some of them carry is dashed, with how many
-  carry it ("2/4"). Its × removes it from them all.
-- **Tags are lowercase, without spaces.** A tag no sample carries any more disappears.
 
 ### Favorites
 
@@ -442,29 +430,52 @@ shown dashed](images/inspector.png)
 
 ### Collections
 
-- **Collections** are samples gathered by hand, for a project or a mood. A sample can be in any
-  number of them. They are not saved searches.
-- **Create one** with the "+" of the Collections section.
+- **Collections** are samples gathered by hand: what a sound is (`dark`, `vinyl`), where it
+  goes (a track, a live set), anything. A sample can be in any number of them. They are not
+  saved searches.
+- **One inside another, as folders, one level deep:** "Textures › Dark", "Track 12 › Drops".
+  A collection inside another holds none. Opening a collection lists its samples and those of
+  the collections inside it, and each counts them all, once.
+- **Names** are lowercase, a space becoming a dash: "Track 12" is `track-12`. Two collections
+  side by side cannot share a name; in different places they can.
+- **Create one** with the "+" of the Collections section, with "New collection inside…" in a
+  collection's right-click menu, or by typing a name that does not exist yet in the inspector's
+  box or the row menu (`track-12/drops` makes both, one inside the other).
 - **Add samples** by:
-    - the row menu;
-    - the boxes in the inspector;
+    - the inspector's box: **Ctrl+T** goes to it; type one or more names, separated by spaces,
+      then **Enter**. Up to 8 suggestions, the fullest first, filtered by what you type: a click
+      adds one, and **Tab** completes the word you are typing with the first one;
+    - the row menu, where the collections are listed as in the left column;
     - dragging rows onto a collection;
     - dropping files from your file manager.
 
   A toast confirms "Added 3 samples to keepers".
-- **Take samples out** with the row's ×, Del, or the inspector's box. The samples stay in the
-  library.
-- **Rename a collection** with "Rename…" in its right-click menu, or F2 on it: type the new
-  name, Enter. Its samples and its colour stay; a name another collection has is refused.
-- **Open a collection:** the search box then searches inside it.
-- The **Collections column** of the list shows each sample's collections.
+- **Take samples out** with the row's × in an open collection, Del, the × of a collection in
+  the inspector, or **Backspace** in its empty box (the last collection). The samples stay in
+  the library.
+- **Several samples selected:** a collection holding only some of them is dashed in the
+  inspector, with how many it holds ("2/4"). Its × takes them all out.
+- **Right-click a collection** (or Shift+F10 on it) for its menu:
+    - **Export to…**;
+    - **Rename…** (or F2 on it): its samples, its colour and the collections inside it stay;
+    - **New collection inside…**, for a collection at the top;
+    - **Move to…**, for a collection holding none: the top, or another collection at the top;
+    - **Add to the search**: `#name` in the search box, to combine it with others;
+    - its colour.
+- **Move a collection** by dragging it onto another at the top, or onto the section's title
+  to bring it back to the top. With the keys: "Move to…" in its menu.
+- **Fold and unfold** a collection with its arrow, or ← and → on it. Remembered.
+- **Delete a collection** with its × or "Delete…" in its menu, confirmed: those inside it go
+  with it, the samples stay in the library.
+- The **Collections column** of the list shows each sample's collections, their paths in the
+  tooltip.
 
 ### Colours
 
 - **A palette of colours,** editable in Settings: add, rename, change, delete. A new colour
   gets a name after its hue ("Dark teal").
-- **Right-click a tag or a collection** to give it a colour. Tags show as coloured chips,
-  collections with a coloured dot.
+- **Right-click a collection** to give it a colour: a dot before its name, and its chip in the
+  inspector coloured.
 
 ## Working with files
 
@@ -473,22 +484,23 @@ samplz never moves, renames or deletes a file unless you ask for it.
 - **Drag into your DAW** or a file manager: the selection is offered as copies, never moved.
   Dragging a single row that is not selected drags that row alone.
 - **Rename** a file, from the inspector's name box or the row menu. The extension is kept, and
-  so are the tags.
-- **Move to a folder** inside your scanned folders. Tags, collections and favorite follow, even
+  so are the collections.
+- **Move to a folder** inside your scanned folders. Collections and favorite follow, even
   across disks.
 - **Move to the trash**, always confirmed. The file goes to the system's trash and can be put
-  back, but its tags and collections are lost.
+  back, but its collections are lost.
 - **Show in Finder** or in the file manager.
 - **Copy path:** the selection's file paths go to the clipboard, one per line.
-- **Export** a collection, a tag or the selection to a folder:
-    - files are copied, flat, and the originals stay where they are;
+- **Export** a collection, a folder or the selection to a folder:
+    - files are copied, and the originals stay where they are;
+    - flat, except a collection's: those inside it go into folders of their names;
     - nothing is overwritten: a different file with the same name gets a number, an identical
       one is left;
     - exporting again copies nothing twice.
 - **Convert** to WAV, AIFF, FLAC, MP3 or OGG:
     - with the bit depth, bit rate or quality, and an optional mixdown to mono;
     - the copy is written next to the original, which is kept;
-    - the copy keeps the original's tags and collections.
+    - the copy goes into the original's collections.
 
   The packages bundle their own ffmpeg, which writes every format. Built from the code,
   samplz needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the
@@ -496,7 +508,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
 
 ## The interface
 
-![The left column: Library, Collections, Folders, Type, Format and Tags](images/left-column.png)
+![The left column: Library, Collections, Folders, Type and Format](images/left-column.png)
 
 ![Settings, the Display tab: theme, accent, rows, keys and scale](images/settings.png)
 
@@ -515,17 +527,17 @@ samplz never moves, renames or deletes a file unless you ask for it.
     - Channels, Codec, sample Rate, Bits and Size;
     - Added, the day the sample joined the library: sort by it to find the last packs you
       added;
-    - Collections, Tags and Folder;
+    - Collections and Folder;
     - Favorite.
 
-  At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Tags and
-  Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a
+  At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Collections
+  and Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a
   column, and double-click the edge to fit the column to its content.
 - **The inspector:**
     - one sample: its type, its name (editable, which renames the file), key, tempo, length,
       format and folder, then the details and the file's own metadata;
     - several samples: "Batch edit" and how many;
-    - always: Favorite, Play, tags and collections.
+    - always: Favorite, Play and collections.
 
   Fold it with Ctrl+I. Fold the left column with Ctrl+B, or drag its edge to widen it.
 - **Themes:** light, dark, or System, which follows the computer. Contrast is checked against
@@ -545,7 +557,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
 - **Updates:** at each launch samplz asks GitHub whether a newer version is out. When one is,
   an **Update to 1.1.0** button appears in the header; it opens a window saying what changes,
   where **Install and restart** downloads the new version, checks its signature, installs it
-  in place of this one and starts samplz again. Your library, tags and settings stay as they
+  in place of this one and starts samplz again. Your library, collections and settings stay as they
   are. It works with every package: the Mac's `.dmg`, the AppImage, and the `.deb` and `.rpm`,
   which ask for your password to install. Settings › Options switches the check at launch
   off; Settings › About › Check for updates still looks when asked. Not tried yet on a real
@@ -560,10 +572,10 @@ samplz aims at WCAG 2.2 level AA, and at an interface that can be used wholly wi
 keyboard. This is a rule of the project: every new part of the interface is built and tested
 for it.
 
-- **Keyboard:** browsing, playing, searching, tagging, the regions of the waveform, the folders
+- **Keyboard:** browsing, playing, searching, sorting into collections, the regions of the waveform, the folders
   and the windows all have their keys (see *Keyboard shortcuts*). The focus is shown by a line
   in the accent colour, and Esc closes what was opened.
-- **Screen readers:** the tags listed under the search box, the folders tree, the settings'
+- **Screen readers:** the collections listed under the search box, the folders tree, the settings'
   tabs and the windows say what they are and what state they are in.
 - **Seeing:** text contrast is checked on both themes, with any accent colour; a state is never
   shown by colour alone; the whole interface scales from 50 % to 200 %.
@@ -571,7 +583,7 @@ for it.
   back, Tab reaches the controls and shows where it is, and Enter or Space presses the button
   it is on.
 - **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or
-  of the header, folder, collection or tag the keyboard is on; Enter on a column's header sorts
+  of the header, folder or collection the keyboard is on; Enter on a column's header sorts
   by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo,
   Shift+F2 its key, and renames the collection the keyboard is on.
 - **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they
@@ -602,10 +614,11 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range                                          |
 | Shift+F10                          | The menu of the current row, or of what the keyboard is on                    |
 | F2, Shift+F2                       | Edit the current row's tempo, its key; on a collection, rename it             |
-| Ctrl+T                             | Go to the tag box                                                             |
-| Tab                                | Complete the tag being typed, in the tag box or after `#` in the search box   |
-| ← →, Enter, Esc                    | In the tags listed under the search box: choose one, write it, close the list |
+| Ctrl+T                             | Go to the inspector's Collections box                                         |
+| Tab                                | Complete the collection being typed, in that box or after `#` in the search   |
+| ← →, Enter, Esc                    | In the collections listed under the search box: choose, write, close the list |
 | ↑ ↓, → ←, Enter                    | In the folders of the left column: move, unfold or fold, open                 |
+| → ←                                | On a collection: unfold or fold it                                            |
 | Ctrl+B                             | Show or hide the left column                                                  |
 | Ctrl+I                             | Show or hide the inspector                                                    |
 | Del                                | Take the selection out of the open collection                                 |
@@ -621,10 +634,11 @@ or to scan a large disk from a terminal.
 | Command                             | What it does                                        |
 |-------------------------------------|-----------------------------------------------------|
 | `samplz scan <folder>`              | Add a folder's samples to the library               |
-| `samplz list`                       | List the samples, with their tags                   |
+| `samplz list`                       | List the samples, with their collections            |
 | `samplz search <words> [--fav]`     | Search, with the same words and filters as the app  |
-| `samplz tag <file> <tag>…`, `untag` | Add or remove tags                                  |
-| `samplz tags`                       | The tags and how many samples carry each            |
+| `samplz add <file> <collection>…`   | Put a sample in collections, made when missing      |
+| `samplz remove <file> <collection>…`| Take a sample out of collections                    |
+| `samplz collections`                | The collections, indented, and their sample counts  |
 | `samplz fav <file>…`, `unfav`       | Mark favorites                                      |
 | `samplz folders`                    | The scanned folders and their sample counts         |
 | `samplz remove-folder <folder>`     | Stop following a folder, its samples hidden         |
@@ -648,7 +662,7 @@ or to scan a large disk from a terminal.
   to install it. The request carries nothing about you or your library; it can be switched off
   in Settings › Options. The Support button and the links of Settings › About open their page
   in your browser, only when you press them.
-- **Tags, collections, favorites and the values set by hand** live in a SQLite database:
+- **Collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplz/samplz.db` on Linux, `~/Library/Application Support/samplz/samplz.db`
   on Mac. They are never written into your audio files.
 - **Licence:** samplz is free software, under the GNU General Public License, version 3 or any

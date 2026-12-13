@@ -268,7 +268,7 @@ header {
 	display: none;
 }
 
-#search-tags {
+#search-collections {
 	position: absolute;
 	z-index: 10;
 	inset-block-start: calc(100% + var(--space-3));
@@ -284,11 +284,11 @@ header {
 	box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
-#search-tags[hidden] {
+#search-collections[hidden] {
 	display: none;
 }
 
-#search-tags [role="option"] {
+#search-collections [role="option"] {
 	box-sizing: border-box;
 	block-size: 24px;
 	padding: 0 var(--space-6);
@@ -301,16 +301,20 @@ header {
 	cursor: pointer;
 }
 
-#search-tags [aria-selected="true"] {
+#search-collections [aria-selected="true"] {
 	border-color: var(--wave);
 	background: var(--selected);
 }
 
-#search-tags [role="option"]:hover {
+#search-collections [aria-selected="true"] span {
+	color: var(--fg);
+}
+
+#search-collections [role="option"]:hover {
 	background: var(--hover);
 }
 
-#search-tags span {
+#search-collections span {
 	margin-inline-start: var(--space-4);
 	color: var(--muted);
 	font: 10px var(--font-mono);
@@ -789,21 +793,21 @@ dialog::backdrop {
 	color: var(--wave);
 }
 
-#tagbar {
+#collection-bar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 }
 
-#tag-suggestions {
+#collection-suggestions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 5px;
 	margin-block-start: 8px;
 }
 
-#tag-suggestions button {
+#collection-suggestions button {
 	block-size: 22px;
 	padding: 0 7px;
 	border: 1px dashed color-mix(in srgb, var(--fg) 22%, var(--surface));
@@ -814,61 +818,18 @@ dialog::backdrop {
 	cursor: pointer;
 }
 
-#tag-suggestions button:hover {
+#collection-suggestions button:hover {
 	color: var(--fg);
 	border-color: var(--muted);
 }
 
-#tag-suggestions button.completion {
+#collection-suggestions button.completion {
 	color: var(--fg);
 	border-color: var(--wave);
 }
 
-#tag-new-hint {
+#collection-new-hint {
 	margin-block-start: 6px;
-}
-
-#inspect-collection-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-#inspect-collection-list li {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-block-size: 24px;
-	cursor: pointer;
-}
-
-#inspect-collection-list li.hint {
-	cursor: default;
-}
-
-#inspect-collection-list .check-box {
-	display: grid;
-	place-items: center;
-	flex: none;
-	inline-size: 15px;
-	block-size: 15px;
-	padding: 0;
-	border: 1px solid color-mix(in srgb, var(--fg) 30%, var(--surface));
-	border-radius: 3px;
-	background: none;
-	color: var(--surface);
-	font: 600 11px var(--font);
-	line-height: 1;
-	cursor: pointer;
-}
-
-#inspect-collection-list .check-box.all,
-#inspect-collection-list .check-box.some {
-	border-color: var(--wave);
-	background: var(--wave);
 }
 
 #toggle-info,
@@ -1104,29 +1065,6 @@ dialog::backdrop {
 	color: var(--wave);
 }
 
-#tag-sort {
-	display: flex;
-	gap: var(--space-2);
-	margin-inline-start: auto;
-	text-transform: none;
-	letter-spacing: 0;
-}
-
-#tag-sort button {
-	border: none;
-	border-radius: 3px;
-	background: none;
-	color: var(--muted);
-	font: 10.5px var(--font-mono);
-	cursor: pointer;
-	padding: 0 var(--space-3);
-}
-
-#tag-sort button[aria-pressed="true"] {
-	background: var(--selected);
-	color: var(--fg);
-}
-
 #toggle-collections {
 	position: absolute;
 	inset-block-start: 10px;
@@ -1180,10 +1118,6 @@ dialog::backdrop {
 .side-list li.none:not(.active),
 .folder-row.none:not([aria-selected="true"]) {
 	color: var(--muted);
-}
-
-#tag-list li.none:not(.active) {
-	color: color-mix(in srgb, var(--fg) 68%, var(--field));
 }
 
 .side-list .name {
@@ -1275,21 +1209,54 @@ dialog::backdrop {
 	cursor: default;
 }
 
-#collection-list button {
+#collection-list .remove {
 	opacity: 0;
+	padding-inline: var(--space-4);
 	border: none;
 	background: none;
 	color: var(--muted);
 	cursor: pointer;
 }
 
-#collection-list li:hover button,
-#collection-list button:focus-visible {
+#collection-list li:hover .remove {
 	opacity: 1;
 }
 
-#collection-list button:hover {
+#collection-list .remove:hover {
 	color: var(--fg);
+}
+
+#collection-list li {
+	padding-inline-start: calc(var(--space-2) + var(--depth, 0) * var(--space-12));
+}
+
+#collection-list .fold {
+	flex: none;
+	inline-size: 1.2rem;
+	color: var(--muted);
+	text-align: center;
+}
+
+#collection-list .fold:hover {
+	color: var(--fg);
+}
+
+#collection-list .fold.leaf {
+	visibility: hidden;
+}
+
+#collection-list li.searched .name {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+#collection-list li.dragged {
+	opacity: 0.6;
+}
+
+#collections-title.drop-target {
+	outline: 1px dashed var(--signal);
+	outline-offset: -1px;
 }
 
 .type-dot {
@@ -1311,57 +1278,6 @@ dialog::backdrop {
 	background: var(--field);
 	color: var(--fg);
 	font: inherit;
-}
-
-#tag-list {
-	list-style: none;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	margin: 0;
-	padding: 0 8px;
-}
-
-#tag-list li {
-	display: flex;
-	align-items: center;
-	gap: 5px;
-	block-size: 22px;
-	padding: 0 7px;
-	border-radius: 4px;
-	background: var(--field);
-	color: color-mix(in srgb, var(--fg) 75%, var(--bg));
-	font-size: 12px;
-	cursor: pointer;
-}
-
-#tag-list li:hover {
-	color: var(--fg);
-}
-
-#tag-list li.active {
-	background: color-mix(in srgb, var(--wave) 18%, var(--bg));
-	color: var(--fg);
-}
-
-#tag-list .count {
-	color: color-mix(in srgb, var(--fg) 68%, var(--field));
-	font: 10px var(--font-mono);
-}
-
-#tag-list li.active .count {
-	color: var(--wave);
-}
-
-#tag-list .empty {
-	background: none;
-	padding: 0;
-	color: var(--muted);
-	cursor: default;
-}
-
-#tag-list .dot {
-	margin-inline-end: 0;
 }
 
 #context-menu {
@@ -1402,6 +1318,14 @@ dialog::backdrop {
 
 #context-menu .held {
 	display: flex;
+}
+
+#context-menu .nested {
+	padding-inline-start: calc(var(--space-4) + var(--depth, 0) * var(--space-12));
+}
+
+#context-menu .held.nested {
+	padding-inline-start: calc(var(--depth, 0) * var(--space-12));
 }
 
 #context-menu .remove-from {
@@ -2004,7 +1928,7 @@ dialog::backdrop {
 	pointer-events: none;
 }
 
-.tag {
+.held-chip {
 	display: inline-flex;
 	align-items: center;
 	block-size: 24px;
@@ -2016,18 +1940,18 @@ dialog::backdrop {
 	font-size: 12px;
 }
 
-.tag.partial {
+.held-chip.partial {
 	border: 1px dashed color-mix(in srgb, var(--fg) 30%, var(--surface));
 	background: none;
 }
 
-.tag .share {
+.held-chip .share {
 	margin-inline-start: 4px;
 	color: var(--muted);
 	font: 10.5px var(--font-mono);
 }
 
-.tag button {
+.held-chip button {
 	border: none;
 	background: none;
 	color: inherit;
@@ -2036,7 +1960,7 @@ dialog::backdrop {
 	padding: 0 var(--space-3);
 }
 
-#new-tags {
+#collection-input {
 	flex: 1 1 100%;
 	min-inline-size: 0;
 	block-size: 30px;
@@ -2335,21 +2259,6 @@ td.wave .played {
 	clip-path: inset(0 var(--played, 100%) 0 var(--played-from, 0%));
 }
 
-.tag-chip {
-	display: inline-block;
-	padding: 0 6px;
-	border-radius: 3px;
-	background: var(--field);
-	color: color-mix(in srgb, var(--fg) 78%, var(--bg));
-	font-size: 11px;
-	line-height: 18px;
-}
-
-td.tags .more {
-	color: var(--muted);
-	font: 11px var(--font-mono);
-}
-
 td.type .type-dot {
 	display: inline-block;
 	inline-size: 6px;
@@ -2437,7 +2346,7 @@ td.remove button:hover {
 	color: inherit;
 }
 
-.folder, .tags, .collections, .codec {
+.folder, .collections, .codec {
 	color: var(--muted);
 }
 
@@ -2928,7 +2837,7 @@ kbd {
 	font-size: 0.9em;
 }
 
-#search, #new-tags {
+#search, #collection-input {
 	border-color: color-mix(in srgb, var(--fg) 55%, var(--bg));
 }
 

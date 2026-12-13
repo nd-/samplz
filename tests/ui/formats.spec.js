@@ -62,8 +62,9 @@ test("a format is chosen with the keys", async ({ page }) => {
 
 test("the counts follow the list, a section's own filter included", async ({ page }) => {
   await page.evaluate(() => {
-    window.__library.tag("/lib/Loops/Break 1.mp3", "dusty");
-    window.__library.tag("/lib/Drums/Kick 1.wav", "dusty");
+    // dusty inside fx, which counts its samples too.
+    window.__library.collect("/lib/Loops/Break 1.mp3", "fx/dusty");
+    window.__library.collect("/lib/Drums/Kick 1.wav", "dusty");
     // Added as copies of a kick: their type taken off, but one.
     window.__library.set("/lib/Loops/Break 1.mp3", { sound_type: "drums/break" });
     window.__library.set("/lib/Loops/Break 2.MP3", { sound_type: null });
@@ -71,16 +72,17 @@ test("the counts follow the list, a section's own filter included", async ({ pag
     window.__emit("library-changed", null);
   });
   const types = page.locator("#type-list li");
-  const tags = page.locator("#tag-list li");
+  const kept = page.locator("#collection-list li");
   await expect(types.locator(".count")).toHaveText(["13"]);
-  await expect(tags.locator(".count")).toHaveText(["2"]);
+  await expect(kept.locator(".name")).toHaveText(["fx", "dusty"]);
+  await expect(kept.locator(".count")).toHaveText(["2", "2"]);
 
   // MP3 only: every count among the MP3, the other formats' too, greyed
   // with a dash (NO_COUNT), still listed, in the order of their counts.
   await page.getByRole("button", { name: /^MP3/ }).click();
   await expect(page.locator("#status")).toHaveText("2 sample(s)");
   await expect(types.locator(".count")).toHaveText(["1"]);
-  await expect(tags.locator(".count")).toHaveText(["1"]);
+  await expect(kept.locator(".count")).toHaveText(["1", "1"]);
   await expect(formats(page).locator(".name")).toHaveText(["MP3", "RX2", "WAV"]);
   await expect(formats(page).locator(".count")).toHaveText(["2", NO_COUNT, NO_COUNT]);
   await expect(page.getByRole("button", { name: /^WAV/ })).toHaveClass(/none/);
@@ -100,7 +102,7 @@ test("the counts follow the list, a section's own filter included", async ({ pag
   await types.filter({ hasText: "Bass" }).click();
   await expect(types.locator(".count")).toHaveText([NO_COUNT, "1"]);
 
-  // A tag searched: every count among the samples carrying it.
+  // A collection searched: every count among the samples in it.
   await page.locator("#search").fill("#dusty");
   await expect(formats(page).locator(".count")).toHaveText(["1", "1", NO_COUNT]);
   await expect(types.locator(".count")).toHaveText(["2", NO_COUNT]);
@@ -113,11 +115,11 @@ test("the counts follow the list, a section's own filter included", async ({ pag
 
 test("the counts follow the Library's view and the open folder", async ({ page }) => {
   await page.evaluate(() => {
-    window.__library.tag("/lib/Loops/Break 1.mp3", "dusty");
+    window.__library.collect("/lib/Loops/Break 1.mp3", "dusty");
     window.__emit("library-changed", null);
   });
-  // Untagged: the tagged MP3 left out.
-  await page.locator("#library-list li", { hasText: "Untagged" }).click();
+  // Unsorted: the MP3 in a collection left out.
+  await page.locator("#library-list li", { hasText: "Unsorted" }).click();
   await expect(formats(page).locator(".count")).toHaveText(["50", "1", "1"]);
   // A folder: the formats in it only.
   await page.locator("#library-list li", { hasText: "All samples" }).click();

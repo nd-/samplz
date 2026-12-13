@@ -1,5 +1,4 @@
-// Favorites, collections, the Tags box, and the left column's layout and
-// drops.
+// Favorites, collections, and the left column's layout and drops.
 
 // With the filter on, a sample no longer a favorite stays in the list until
 // the next search: the list does not jump, and its sound keeps playing.
@@ -23,7 +22,7 @@ async function setFavorite(chosen, favorite) {
     return;
   }
   // The Favorites count of the left column.
-  loadTagList();
+  loadLibraryCounts();
   const indexes = new Map(samples.map((sample, index) => [sample, index]));
   for (const sample of chosen) {
     sample.favorite = favorite;
@@ -35,8 +34,9 @@ async function setFavorite(chosen, favorite) {
   }
 }
 
-// Collections: samples gathered by hand. `currentCollection` is the one
-// open in the list, `null` for the whole library.
+// Collections: samples gathered by hand, one inside another as folders.
+// `currentCollection` is the one open in the list (with those inside it),
+// `null` for the whole library.
 const collectionList = document.getElementById("collection-list");
 const collectionForm = document.getElementById("new-collection");
 const collectionName = document.getElementById("collection-name");
@@ -57,25 +57,80 @@ async function loadCollections() {
     openView("all");
   }
   renderCollections();
-  // Names and colours of the Collections column, and the inspector's boxes.
+  // Names and colours of the Collections column, and the inspector's chips.
   drawRows();
-  renderInfo();
+  renderCollectionBar();
 }
 
-// The Tags box, under the collections: every tag with its number of
-// samples. A click puts `#tag` in the search box, or takes it out, so that
-// tags can be combined; those in the search are marked.
-const tagList = document.getElementById("tag-list");
-let tagCounts = [];
+// The tree of the collections, from `collections` (each one's
+// `parent_id`). Siblings by name, in the list's natural order.
+function childrenOf(parentId) {
+  return collections
+    .filter((collection) => (collection.parent_id ?? null) === parentId)
+    .sort((a, b) => collator.compare(a.name, b.name));
+}
 
-async function loadTagList() {
+// Every collection, each followed by those inside it: the left column's order.
+function collectionsInOrder() {
+  const ordered = [];
+  const walk = (parentId) => {
+    for (const collection of childrenOf(parentId)) {
+      ordered.push(collection);
+      walk(collection.id);
+    }
+  };
+  walk(null);
+  return ordered;
+}
+
+// The names from the top down to the collection `id`.
+function collectionPath(id) {
+  const names = [];
+  const seen = new Set();
+  let collection = collections.find((c) => c.id === id);
+  while (collection && !seen.has(collection.id)) {
+    seen.add(collection.id);
+    names.unshift(collection.name);
+    collection = collections.find((c) => c.id === collection.parent_id);
+  }
+  return names;
+}
+
+// "track-12 › drops": a collection as the inspector and the menus show it.
+function collectionLabel(id) {
+  return collectionPath(id).join(" › ");
+}
+
+// How the search box names a collection after `#`: its name when no other
+// has it, else as much of its path as tells it apart ("track-12/drops").
+function searchName(id) {
+  const path = collectionPath(id);
+  const paths = collections.map((c) => collectionPath(c.id).join("/"));
+  for (let size = 1; size <= path.length; size += 1) {
+    const end = path.slice(-size).join("/");
+    if (paths.filter((other) => other === end || other.endsWith(`/${end}`)).length === 1) return end;
+  }
+  return path.join("/");
+}
+
+// The collection `id` and every one inside it, at any depth.
+function collectionAndInside(id) {
+  const found = [id];
+  for (let at = 0; at < found.length; at += 1) {
+    for (const child of childrenOf(found[at])) found.push(child.id);
+  }
+  return found;
+}
+
+// The left column's counts: the views of the Library, the types and the
+// formats, the folders, then what follows the list (`refreshFacets`).
+async function loadLibraryCounts() {
   try {
-    [tagCounts, libraryCounts] = await Promise.all([invoke("tags"), invoke("library_counts")]);
+    libraryCounts = await invoke("library_counts");
   } catch (error) {
     showError(error);
     return;
   }
-  renderTagList();
   renderLibrary();
   renderTypes();
   renderFormats();
@@ -83,12 +138,12 @@ async function loadTagList() {
   refreshFacets();
 }
 
-// The Library section: the whole library, its favorites, the samples
-// without a tag. One of them, or a collection, is open in the list.
+// The Library section: the whole library, its favorites, the samples in no
+// collection. One of them, or a collection, is open in the list.
 const libraryList = document.getElementById("library-list");
-let libraryCounts = { all: 0, favorites: 0, untagged: 0, duplicates: 0, families: [], extensions: [] };
+let libraryCounts = { all: 0, favorites: 0, unsorted: 0, duplicates: 0, families: [], extensions: [] };
 // What the left column counts, from `facets`: each view, collection,
-// folder, family, extension and tag, and how many of the samples listed
+// folder, family and extension, and how many of the samples listed
 // now are in it, every filter in use applied (with `ext:mp3`, WAV counts
 // none). `null` until the first search answers: the whole library's counts
 // meanwhile. The items stay those of the whole library, in their order,
@@ -100,7 +155,7 @@ function countsNow(key, whole) {
   return new Map(facets === null ? whole : facets[key]);
 }
 
-// "all", "favorites", "untagged" or "duplicates"; "all" while a collection
+// "all", "favorites", "unsorted" or "duplicates"; "all" while a collection
 // is open.
 let libraryView = "all";
 
@@ -109,7 +164,7 @@ function renderLibrary() {
   const views = [
     ["all", "All samples", counts.all],
     ["favorites", "Favorites", counts.favorites],
-    ["untagged", "Untagged", counts.untagged],
+    ["unsorted", "Unsorted", counts.unsorted],
     ["duplicates", "Duplicates", counts.duplicates],
   ];
   libraryList.replaceChildren(
@@ -212,7 +267,7 @@ function searchFormat(value) {
 
 // The bar above the list (after the design): the Library's view, how many
 // samples are listed, then what narrows them as chips, each taken out by its
-// ×, all of them by Clear: the Library's view (Favorites, Untagged,
+// ×, all of them by Clear: the Library's view (Favorites, Unsorted,
 // Duplicates), the open collection or folder, and the search box's words. The words are shown as typed ("bpm:120", "#kick"):
 // the chips then teach the search box's own writing.
 const viewTitle = document.getElementById("view-title");
@@ -243,7 +298,7 @@ function filterChip(label, title, remove, hex = null) {
 }
 
 function renderContextBar() {
-  const views = { all: "All samples", favorites: "Favorites", untagged: "Untagged", duplicates: "Duplicates" };
+  const views = { all: "All samples", favorites: "Favorites", unsorted: "Unsorted", duplicates: "Duplicates" };
   viewTitle.textContent = views[libraryView];
   viewCount.textContent = `${samples.length} ${samples.length === 1 ? "sample" : "samples"}`;
   const chips = [];
@@ -254,7 +309,7 @@ function renderContextBar() {
   }
   const collection = collections.find((each) => each.id === currentCollection);
   if (collection) {
-    const chip = filterChip(collection.name, "Close the collection", () => openCollection(null), colorHex(collection.color_id));
+    const chip = filterChip(collectionLabel(collection.id), "Close the collection", () => openCollection(null), colorHex(collection.color_id));
     chip.classList.add("collection");
     chips.push(chip);
   }
@@ -295,73 +350,21 @@ function searchType(value) {
   search();
 }
 
-// The `#tag` words of the search box, lowercase.
-function searchedTags() {
-  return searchBox.value
-    .split(/\s+/)
+// The `#name` words of the search box, lowercase and without their `#`.
+function searchedCollections() {
+  return searchWords()
     .filter((word) => word.startsWith("#") && word.length > 1)
     .map((word) => word.slice(1).toLowerCase());
 }
 
-// The Tags box's order: "name", or "count" (most used first, then by name).
-// Remembered on this computer.
-let tagSortOrder = stored("tagSort") === "count" ? "count" : "name";
-const tagSortButtons = document.querySelectorAll("#tag-sort button");
-
-for (const button of tagSortButtons) {
-  button.addEventListener("click", () => {
-    tagSortOrder = button.dataset.sort;
-    store("tagSort", tagSortOrder);
-    renderTagList();
-  });
-}
-
-function renderTagList() {
-  for (const button of tagSortButtons) {
-    button.setAttribute("aria-pressed", String(button.dataset.sort === tagSortOrder));
-  }
-  const searched = searchedTags();
-  // Names in the list's natural order ("kick 2" before "kick 10").
-  const byName = (a, b) => collator.compare(a[0], b[0]);
-  const now = countsNow("tags", tagCounts);
-  const sorted = tagCounts.map(([name]) => [name, now.get(name) ?? 0]).sort(
-    tagSortOrder === "count" ? (a, b) => b[1] - a[1] || byName(a, b) : byName,
-  );
-  const items = sorted.map(([name, count]) => {
-    const item = document.createElement("li");
-    item.classList.toggle("active", searched.includes(name));
-    item.classList.toggle("none", count === 0);
-    item.title = `#${name}`;
-    const hex = tagColor(name);
-    if (hex) item.append(dot(hex));
-    const label = document.createElement("span");
-    label.className = "name";
-    label.textContent = name;
-    const number = document.createElement("span");
-    number.className = "count";
-    number.textContent = countText(count);
-    item.append(label, number);
-    asButton(item);
-    item.addEventListener("click", () => toggleSearchedTag(name));
-    item.addEventListener("contextmenu", (event) => openTagColorMenu(event, name));
-    return item;
-  });
-  if (items.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.setAttribute("role", "none");
-    empty.textContent = "No tag yet";
-    items.push(empty);
-  }
-  tagList.replaceChildren(...items);
-}
-
-function toggleSearchedTag(name) {
-  const words = searchBox.value.split(/\s+/).filter((word) => word !== "");
-  const kept = words.filter((word) => word.toLowerCase() !== `#${name}`);
-  if (kept.length === words.length) kept.push(`#${name}`);
-  searchBox.value = kept.join(" ");
-  search();
+// `#name` in the search box, or out of it: collections combine there, the
+// samples in all of them listed.
+function toggleSearchedCollection(id) {
+  const name = `#${searchName(id)}`;
+  const words = searchWords();
+  const kept = words.filter((word) => word.toLowerCase() !== name);
+  if (kept.length === words.length) kept.push(name);
+  setSearchWords(kept);
 }
 
 // An item of the left column: its name (with a dot of `hex`, an empty one
@@ -383,7 +386,7 @@ function sideItem(label, count, active, open, id, hex = null) {
   name.append(label);
   item.addEventListener("click", (event) => {
     // A collection's × deletes it, nothing more.
-    if (event.target.closest("button")) return;
+    if (event.target.closest("button, .remove")) return;
     open();
   });
   item.append(name);
@@ -396,6 +399,18 @@ function sideItem(label, count, active, open, id, hex = null) {
   return item;
 }
 
+// The collections folded, their own inside them hidden, by `id`.
+// Remembered on this computer.
+const foldedCollections = new Set(storedJson("foldedCollections", []));
+
+function setCollectionFolded(id, folded) {
+  if (folded) foldedCollections.add(id);
+  else foldedCollections.delete(id);
+  store("foldedCollections", JSON.stringify([...foldedCollections]));
+  renderCollections();
+  collectionItem(id)?.focus();
+}
+
 function renderCollections() {
   const items = [];
   if (collections.length === 0) {
@@ -406,54 +421,244 @@ function renderCollections() {
     items.push(empty);
   }
   const now = facets === null ? null : new Map(facets.collections);
-  for (const collection of collections) {
-    const item = sideItem(
-      collection.name,
-      now === null ? collection.samples : (now.get(collection.id) ?? 0),
-      collection.id === currentCollection,
-      () => openCollection(collection.id),
-      collection.id,
-      colorHex(collection.color_id) ?? "",
-    );
-    item.title = "Right-click to rename it, give it a colour or export its samples; F2 to rename it";
-    item.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      openColorMenu(
-        event.clientX,
-        event.clientY,
-        collection.color_id,
-        async (color) => {
-          await invoke("set_collection_color", { collection: collection.id, color });
-          await loadCollections();
-        },
-        [
-          menuButton("Export to…", () => exportSamples(collection.name, { collection: collection.id })),
-          collectionRenameButton(collection),
-        ],
-      );
+  const searched = searchedCollections();
+  const draw = (parentId, depth) => {
+    for (const collection of childrenOf(parentId)) {
+      items.push(collectionItemFor(collection, depth, now, searched));
+      if (!foldedCollections.has(collection.id)) draw(collection.id, depth + 1);
+    }
+  };
+  draw(null, 0);
+  // Drawn again under the keyboard (a refresh after a move): the focus
+  // stays on the same collection rather than falling to the page.
+  const focused = collectionList.contains(document.activeElement)
+    ? document.activeElement.closest("li[data-id]")?.dataset.id
+    : undefined;
+  collectionList.replaceChildren(...items);
+  if (focused !== undefined) collectionItem(focused)?.focus();
+  // The open collection's chip follows its name and its colour.
+  renderContextBar();
+}
+
+function collectionItemFor(collection, depth, now, searched) {
+  const item = sideItem(
+    collection.name,
+    now === null ? collection.samples : (now.get(collection.id) ?? 0),
+    collection.id === currentCollection,
+    () => openCollection(collection.id),
+    collection.id,
+    colorHex(collection.color_id) ?? "",
+  );
+  item.style.setProperty("--depth", depth);
+  // Its `#name` in the search box: marked, as a type or a format searched.
+  if (searched.includes(searchName(collection.id))) item.classList.add("searched");
+  const path = collectionLabel(collection.id);
+  item.title =
+    `${path}\nRight-click to rename it, move it, make one inside it, give it a colour or export its samples; ` +
+    "F2 to rename it; drag it onto another to put it inside";
+  const inside = childrenOf(collection.id).length > 0;
+  // Not a button: a control inside the item, itself a button, would be
+  // nested (WCAG 4.1.2). The item says it (`aria-expanded`) and ← → fold
+  // it, as the folders' tree does.
+  const fold = document.createElement("span");
+  fold.className = "fold";
+  fold.setAttribute("aria-hidden", "true");
+  if (inside) {
+    const folded = foldedCollections.has(collection.id);
+    fold.textContent = folded ? "▸" : "▾";
+    fold.title = `${folded ? "Unfold" : "Fold"} ${collection.name}`;
+    item.setAttribute("aria-expanded", String(!folded));
+    fold.addEventListener("click", (event) => {
+      // Not the item's click, which opens the collection.
+      event.stopPropagation();
+      setCollectionFolded(collection.id, !folded);
     });
+  } else {
+    // Keeps the names aligned; nothing to press.
+    fold.classList.add("leaf");
+  }
+  item.prepend(fold);
+  item.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    openCollectionMenu(collection, event.clientX, event.clientY);
+  });
+  item.addEventListener("keydown", (event) => {
+    if (event.target !== item) return;
     // F2 renames, as for a file in a file manager: the menu opens on its
     // name's box. Stopped here, or the list would edit its row's tempo.
-    item.addEventListener("keydown", (event) => {
-      if (event.target !== item || event.key !== "F2") return;
+    if (event.key === "F2") {
       event.preventDefault();
       event.stopPropagation();
       const box = item.getBoundingClientRect();
-      item.dispatchEvent(
-        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: box.left + 16, clientY: box.bottom }),
-      );
+      openCollectionMenu(collection, box.left + 16, box.bottom);
       contextMenu.querySelector(".rename-collection")?.click();
-    });
-    const remove = document.createElement("button");
-    remove.textContent = "×";
-    remove.title = `Delete the collection ${collection.name} (its samples stay in the library)`;
-    remove.addEventListener("click", () => deleteCollection(collection));
-    item.append(remove);
-    items.push(item);
+    }
+    // ← folds, → unfolds, as in the folders' tree.
+    if (inside && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      event.stopPropagation();
+      setCollectionFolded(collection.id, event.key === "ArrowLeft");
+    }
+  });
+  dragToNest(item, collection);
+  // For the pointer only: a button inside the line, itself pressed as a
+  // button, is a control in a control (axe's nested-interactive). The keys
+  // delete through the menu's "Delete…".
+  const remove = document.createElement("span");
+  remove.className = "remove";
+  remove.textContent = "×";
+  remove.setAttribute("aria-hidden", "true");
+  remove.title = `Delete the collection ${collection.name} (its samples stay in the library)`;
+  remove.addEventListener("click", () => deleteCollection(collection));
+  item.append(remove);
+  return item;
+}
+
+// One level only under a collection at the top (see `db::Tree::can_hold`):
+// `place` holds `collection` if it is at the top and `collection` holds none.
+function canGoInside(collection, place) {
+  return (
+    place.id !== collection.id &&
+    (place.parent_id ?? null) === null &&
+    childrenOf(collection.id).length === 0
+  );
+}
+
+// A collection's right-click menu (Shift+F10 too).
+function openCollectionMenu(collection, x, y) {
+  const atTop = (collection.parent_id ?? null) === null;
+  const holdsSome = childrenOf(collection.id).length > 0;
+  const searched = searchedCollections().includes(searchName(collection.id));
+  openColorMenu(
+    x,
+    y,
+    collection.color_id,
+    async (color) => {
+      await invoke("set_collection_color", { collection: collection.id, color });
+      await loadCollections();
+    },
+    [
+      menuButton("Export to…", () => exportCollection(collection)),
+      collectionRenameButton(collection),
+      ...(atTop ? [newInsideButton(collection)] : []),
+      ...(holdsSome ? [] : [menuButton("Move to…", () => openMoveMenu(collection, x, y))]),
+      menuButton(searched ? "Take out of the search" : "Add to the search", () =>
+        toggleSearchedCollection(collection.id),
+      ),
+      menuButton("Delete…", () => deleteCollection(collection)),
+    ],
+  );
+}
+
+// "Move to…": the places a collection can go, the top or a collection at the
+// top other than itself.
+function openMoveMenu(collection, x, y) {
+  menuOpening += 1;
+  const items = [menuLabel(`Move ${collection.name} to`)];
+  const top = menuButton("The top", () => moveCollection(collection, null));
+  if ((collection.parent_id ?? null) === null) top.disabled = true;
+  items.push(top);
+  for (const place of collectionsInOrder()) {
+    if (!canGoInside(collection, place)) continue;
+    const button = menuButton(place.name, () => moveCollection(collection, place.id), false, colorHex(place.color_id) ?? "");
+    button.style.setProperty("--depth", collectionPath(place.id).length);
+    button.classList.add("nested");
+    button.title = collectionLabel(place.id);
+    if (place.id === collection.parent_id) button.disabled = true;
+    items.push(button);
   }
-  collectionList.replaceChildren(...items);
-  // The open collection's chip follows its name and its colour.
-  renderContextBar();
+  showMenu(items, x, y);
+}
+
+async function moveCollection(collection, parent) {
+  closeContextMenu();
+  try {
+    await invoke("move_collection", { collection: collection.id, parent });
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  // Shown where it went.
+  if (parent !== null) foldedCollections.delete(parent);
+  await loadCollections();
+  await refresh({ stopIfGone: false });
+  collectionItem(collection.id)?.focus();
+}
+
+// A collection pressed and dragged onto another goes inside it, onto the
+// section's title back to the top (the keys: "Move to…" in its menu). Moved
+// 5 px at least, so that a click still opens it; the pointer's own drag,
+// within the page: rows dragged to the DAW go through the system instead.
+function dragToNest(item, collection) {
+  item.addEventListener("pointerdown", (press) => {
+    if (press.button !== 0 || press.target.closest("button, .fold, .remove")) return;
+    let dragging = false;
+    let target = null;
+    const placeUnder = (event) => {
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const onItem = under?.closest("#collection-list li[data-id]");
+      const onTitle = under?.closest("#collections-title");
+      const id = onItem ? Number(onItem.dataset.id) : null;
+      const place = collections.find((c) => c.id === id);
+      const allowed = onItem ? place !== undefined && canGoInside(collection, place) : Boolean(onTitle);
+      target = allowed ? { element: onItem ?? onTitle, parent: id } : null;
+      setDropTarget(target?.element ?? null);
+    };
+    const move = (event) => {
+      if (!dragging && Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < 5) return;
+      dragging = true;
+      item.classList.add("dragged");
+      placeUnder(event);
+    };
+    const end = (event) => {
+      item.removeEventListener("pointermove", move);
+      item.removeEventListener("pointerup", end);
+      item.removeEventListener("pointercancel", end);
+      item.classList.remove("dragged");
+      setDropTarget(null);
+      if (!dragging) return;
+      // The click that follows the release would open the collection.
+      item.addEventListener("click", (click) => click.stopImmediatePropagation(), { capture: true, once: true });
+      if (event.type === "pointerup" && target !== null) moveCollection(collection, target.parent);
+    };
+    item.setPointerCapture(press.pointerId);
+    item.addEventListener("pointermove", move);
+    item.addEventListener("pointerup", end);
+    item.addEventListener("pointercancel", end);
+  });
+}
+
+// "New collection inside…": the button turns into a box; Enter makes the
+// collection inside this one, Esc closes the menu.
+function newInsideButton(collection) {
+  const button = document.createElement("button");
+  button.className = "new-inside";
+  button.textContent = "New collection inside…";
+  button.addEventListener("click", () => {
+    const input = document.createElement("input");
+    input.spellcheck = false;
+    input.placeholder = "Name";
+    input.setAttribute("aria-label", `Name of the new collection inside ${collection.name}`);
+    input.addEventListener("keydown", async (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        closeContextMenu();
+        collectionItem(collection.id)?.focus();
+      }
+      if (event.key !== "Enter" || input.value.trim() === "") return;
+      const id = await createCollection(input.value, collection.id);
+      if (id === null) {
+        input.select();
+        return;
+      }
+      closeContextMenu();
+      if (foldedCollections.has(collection.id)) setCollectionFolded(collection.id, false);
+      collectionItem(id)?.focus();
+    });
+    button.replaceWith(input);
+    input.focus();
+  });
+  return button;
 }
 
 // "Rename…" in a collection's menu: the button turns into a box holding its
@@ -512,11 +717,14 @@ function openCollection(id) {
   search();
 }
 
-// Deleting a whole collection loses the gathering: it is confirmed (unless
-// turned off in Settings), unlike taking a few samples out of it.
+// Deleting a whole collection loses the gathering, and those inside it: it
+// is confirmed (unless turned off in Settings), unlike taking a few samples
+// out of it.
 async function deleteCollection(collection) {
+  const inside = collectionAndInside(collection.id).length - 1;
+  const also = inside > 0 ? ` with the ${inside} collection(s) inside it` : "";
   const confirmed = await confirmAction(
-    `Delete the collection ${collection.name}?\n\n` +
+    `Delete the collection ${collection.name}${also}?\n\n` +
       `Its ${collection.samples} sample(s) stay in the library.`,
     "Delete collection",
   );
@@ -532,9 +740,10 @@ async function deleteCollection(collection) {
 }
 
 // Returns the new collection's id, or `null` if it could not be created.
-async function createCollection(name) {
+// `parent`: the one it goes inside, `null` at the top.
+async function createCollection(name, parent = null) {
   try {
-    const id = await invoke("create_collection", { name });
+    const id = await invoke("create_collection", { name, parent });
     await loadCollections();
     return id;
   } catch (error) {
@@ -626,11 +835,32 @@ async function addToCollection(collection, paths = chosenPaths()) {
   await loadCollections();
   await refresh({ stopIfGone: false });
   if (result.added > 0) {
-    flash([...rowsOf(paths), collectionList.querySelector(`li[data-id="${collection.id}"]`)]);
+    flash([...rowsOf(paths), collectionItem(collection.id)]);
   }
   const unknown = result.unknown > 0 ? ` (${result.unknown} not in the library, left out)` : "";
   status.textContent = `${result.added} sample(s) added to ${collection.name}${unknown}.`;
   showToast(`Added ${samplesCount(result.added)} to ${collection.name}${unknown}`);
+}
+
+// The samples put in collections named as typed (the inspector's box, the
+// row menu's "New collection…"): one named so is made. `paths`: by default
+// the selection. Returns whether it was done.
+async function addToNamed(names, paths = chosenPaths()) {
+  if (paths.length === 0 || names.length === 0) return false;
+  let ids;
+  try {
+    ids = await invoke("add_to_named", { paths, names });
+  } catch (error) {
+    showError(error);
+    return false;
+  }
+  await loadCollections();
+  await refresh({ stopIfGone: false });
+  flash([...rowsOf(paths), ...ids.map(collectionItem).filter(Boolean)]);
+  const where = ids.map(collectionLabel).join(", ");
+  status.textContent = `${samplesCount(paths.length)} in ${where}.`;
+  showToast(`Added ${samplesCount(paths.length)} to ${where}`);
+  return true;
 }
 
 function samplesCount(count) {

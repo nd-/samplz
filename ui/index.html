@@ -12,9 +12,9 @@
     <div id="similar-trail" hidden></div>
     <button id="show-weights" type="button" aria-haspopup="dialog" hidden>Compare by…</button>
     <div id="search-box">
-      <input id="search" type="search" placeholder="Search: words, #tag, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-tags" autocomplete="off">
+      <input id="search" type="search" placeholder="Search: words, #collection, bpm:120, key:Am" autofocus spellcheck="false" title="Search (/)" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-collections" autocomplete="off">
       <kbd>/</kbd>
-      <div id="search-tags" role="listbox" aria-label="Tags" hidden></div>
+      <div id="search-collections" role="listbox" aria-label="Collections" hidden></div>
     </div>
     <button id="update" type="button" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.75v6M5.5 8.5 8 11l2.5-2.5"/></svg><span id="update-label">Update</span></button>
     <button id="show-folders" type="button" title="The scanned folders"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.5 1.5h5.8a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg>Folders…</button>
@@ -30,7 +30,7 @@
         <ul id="library-list" class="side-list" role="group" aria-label="Library"></ul>
       </section>
       <section>
-        <h2>Collections <button id="add-collection" type="button" title="New collection">+</button></h2>
+        <h2 id="collections-title">Collections <button id="add-collection" type="button" title="New collection">+</button></h2>
         <form id="new-collection" hidden>
           <input id="collection-name" type="text" placeholder="Name, then Enter" spellcheck="false" required>
         </form>
@@ -48,15 +48,6 @@
         <h2 title="The files' formats, by their extension: click one to show it only, again to show them all">Format</h2>
         <ul id="format-list" class="side-list" role="group" aria-label="Formats"></ul>
       </section>
-      <section>
-        <h2 id="tags-title" title="Click a tag to search for it, again to take it out of the search; right-click to give it a colour">Tags
-          <span id="tag-sort">
-            <button type="button" data-sort="name" title="Sort the tags by name" aria-pressed="true">Name</button>
-            <button type="button" data-sort="count" title="Sort the tags by number of samples, most first" aria-pressed="false">Count</button>
-          </span>
-        </h2>
-        <ul id="tag-list" role="group" aria-label="Tags"></ul>
-      </section>
     </div>
     <span id="collections-resizer" class="resizer" title="Drag to widen; double-click for the default width"></span>
   </aside>
@@ -70,10 +61,10 @@
   <div id="list-head">
     <table>
       <colgroup>
-        <col class="col-play" data-col="play"><col class="col-wave" data-col="wave"><col data-col="name"><col data-col="distance"><col data-col="length"><col data-col="bpm"><col data-col="key"><col data-col="loop"><col data-col="type"><col data-col="lufs"><col data-col="rms"><col data-col="crest"><col data-col="channels"><col data-col="codec"><col data-col="rate"><col data-col="bits"><col data-col="size"><col data-col="added"><col data-col="collections"><col data-col="tags"><col data-col="folder"><col class="col-star" data-col="favorite"><col class="col-remove">
+        <col class="col-play" data-col="play"><col class="col-wave" data-col="wave"><col data-col="name"><col data-col="distance"><col data-col="length"><col data-col="bpm"><col data-col="key"><col data-col="loop"><col data-col="type"><col data-col="lufs"><col data-col="rms"><col data-col="crest"><col data-col="channels"><col data-col="codec"><col data-col="rate"><col data-col="bits"><col data-col="size"><col data-col="added"><col data-col="collections"><col data-col="folder"><col class="col-star" data-col="favorite"><col class="col-remove">
       </colgroup>
       <thead>
-        <tr><th class="play" data-col="play"></th><th class="wave" data-col="wave" title="The sound's shape, from its waveform measured in the background">Waveform</th><th data-sort="name">Name<span class="resizer" data-col="name"></span></th><th data-sort="distance" title="How much each sound is like the reference (S), by its timbre, against the farthest one listed" hidden>Match<span class="resizer" data-col="distance"></span></th><th class="number" data-sort="length">Length<span class="resizer" data-col="length"></span></th><th class="number" data-sort="bpm" title="Tempo, from the file name or the file, or ≈ estimated (from a loop's sound, else its length). Double-click a cell to set it. Search with bpm:120 or bpm:118-124">BPM<span class="resizer" data-col="bpm"></span></th><th data-sort="key" title="Key, from the file name. Double-click a cell to set it. Search with key:Am">Key<span class="resizer" data-col="key"></span></th><th data-sort="loop" title="Loop or one-shot: from the file's ACID chunk, else the words of its name and folders (loop, one shot, hits, fx, fills…), else a loop when it has a tempo (greyed: a guess). Double-click a cell to change it. Search with loop:yes or loop:no">Loop<span class="resizer" data-col="loop"></span></th><th data-sort="type" title="Kind of sound, after Splice's categories: a family (drums, bass, brass…) and sometimes a subtype (drums · kick). From the words of the file name, then of its folders (greyed: worked out). Double-click a cell to change it. Search with type:drums or type:kick">Type<span class="resizer" data-col="type"></span></th><th class="number" data-sort="lufs" title="Loudness, integrated over the whole sound (EBU R128), in LUFS; the peak is in the cell's tooltip. Measured with the waveform; none for a sound shorter than 0.4 s">LUFS<span class="resizer" data-col="lufs"></span></th><th class="number" data-sort="rms" title="RMS level, in dBFS: the average power of the whole sound (a full-scale sine is -3). Measured with the waveform">RMS<span class="resizer" data-col="rms"></span></th><th class="number" data-sort="crest" title="Crest factor, in dB: how far the peak stands above the RMS level. High for a sparse, punchy sound (a dry hit), low for a dense or compressed one (a pad, a squashed loop)">Crest<span class="resizer" data-col="crest"></span></th><th class="number" data-sort="channels" title="Channels: 1 mono, 2 stereo">Ch<span class="resizer" data-col="channels"></span></th><th data-sort="codec" title="Codec, as symphonia names it: pcm_s16le and pcm_s24le are 16 and 24-bit WAV or AIFF">Codec<span class="resizer" data-col="codec"></span></th><th class="number" data-sort="rate" title="Sample rate, in kHz">Rate<span class="resizer" data-col="rate"></span></th><th class="number" data-sort="bits" title="Bit depth; none for a lossy format (MP3, OGG)">Bits<span class="resizer" data-col="bits"></span></th><th class="number" data-sort="size" title="The file's size, known once its waveform is measured">Size<span class="resizer" data-col="size"></span></th><th class="number" data-sort="added" title="The day the sample joined the library. Sorted downwards: the last packs added first">Added<span class="resizer" data-col="added"></span></th><th data-sort="collections">Collections<span class="resizer" data-col="collections"></span></th><th data-sort="tags">Tags<span class="resizer" data-col="tags"></span></th><th data-sort="folder">Folder<span class="resizer" data-col="folder"></span></th><th class="star" data-sort="favorite" title="Favorite (Ctrl+D). Click to sort">★</th><th class="remove" hidden></th></tr>
+        <tr><th class="play" data-col="play"></th><th class="wave" data-col="wave" title="The sound's shape, from its waveform measured in the background">Waveform</th><th data-sort="name">Name<span class="resizer" data-col="name"></span></th><th data-sort="distance" title="How much each sound is like the reference (S), by its timbre, against the farthest one listed" hidden>Match<span class="resizer" data-col="distance"></span></th><th class="number" data-sort="length">Length<span class="resizer" data-col="length"></span></th><th class="number" data-sort="bpm" title="Tempo, from the file name or the file, or ≈ estimated (from a loop's sound, else its length). Double-click a cell to set it. Search with bpm:120 or bpm:118-124">BPM<span class="resizer" data-col="bpm"></span></th><th data-sort="key" title="Key, from the file name. Double-click a cell to set it. Search with key:Am">Key<span class="resizer" data-col="key"></span></th><th data-sort="loop" title="Loop or one-shot: from the file's ACID chunk, else the words of its name and folders (loop, one shot, hits, fx, fills…), else a loop when it has a tempo (greyed: a guess). Double-click a cell to change it. Search with loop:yes or loop:no">Loop<span class="resizer" data-col="loop"></span></th><th data-sort="type" title="Kind of sound, after Splice's categories: a family (drums, bass, brass…) and sometimes a subtype (drums · kick). From the words of the file name, then of its folders (greyed: worked out). Double-click a cell to change it. Search with type:drums or type:kick">Type<span class="resizer" data-col="type"></span></th><th class="number" data-sort="lufs" title="Loudness, integrated over the whole sound (EBU R128), in LUFS; the peak is in the cell's tooltip. Measured with the waveform; none for a sound shorter than 0.4 s">LUFS<span class="resizer" data-col="lufs"></span></th><th class="number" data-sort="rms" title="RMS level, in dBFS: the average power of the whole sound (a full-scale sine is -3). Measured with the waveform">RMS<span class="resizer" data-col="rms"></span></th><th class="number" data-sort="crest" title="Crest factor, in dB: how far the peak stands above the RMS level. High for a sparse, punchy sound (a dry hit), low for a dense or compressed one (a pad, a squashed loop)">Crest<span class="resizer" data-col="crest"></span></th><th class="number" data-sort="channels" title="Channels: 1 mono, 2 stereo">Ch<span class="resizer" data-col="channels"></span></th><th data-sort="codec" title="Codec, as symphonia names it: pcm_s16le and pcm_s24le are 16 and 24-bit WAV or AIFF">Codec<span class="resizer" data-col="codec"></span></th><th class="number" data-sort="rate" title="Sample rate, in kHz">Rate<span class="resizer" data-col="rate"></span></th><th class="number" data-sort="bits" title="Bit depth; none for a lossy format (MP3, OGG)">Bits<span class="resizer" data-col="bits"></span></th><th class="number" data-sort="size" title="The file's size, known once its waveform is measured">Size<span class="resizer" data-col="size"></span></th><th class="number" data-sort="added" title="The day the sample joined the library. Sorted downwards: the last packs added first">Added<span class="resizer" data-col="added"></span></th><th data-sort="collections">Collections<span class="resizer" data-col="collections"></span></th><th data-sort="folder">Folder<span class="resizer" data-col="folder"></span></th><th class="star" data-sort="favorite" title="Favorite (Ctrl+D). Click to sort">★</th><th class="remove" hidden></th></tr>
       </thead>
     </table>
   </div>
@@ -106,17 +97,13 @@
         <button id="inspect-favorite" type="button" title="Favorite (Ctrl+D)">☆ Favorite</button>
         <button id="inspect-play" type="button" title="Play the whole sample">Play</button>
       </div>
-      <section id="inspect-tags" hidden>
-        <h3>Tags</h3>
-        <div id="tagbar">
-          <input id="new-tags" type="text" placeholder="Add tag and press Enter" spellcheck="false" disabled title="Ctrl+T to come here">
-        </div>
-        <p id="tag-new-hint" class="hint" hidden></p>
-        <div id="tag-suggestions"></div>
-      </section>
       <section id="inspect-collections" hidden>
-        <h3>In collections</h3>
-        <ul id="inspect-collection-list"></ul>
+        <h3>Collections</h3>
+        <div id="collection-bar">
+          <input id="collection-input" type="text" placeholder="Add to a collection and press Enter" spellcheck="false" disabled title="Ctrl+T to come here" aria-label="Add to collections: their names, separated by spaces, then Enter">
+        </div>
+        <p id="collection-new-hint" class="hint" hidden></p>
+        <div id="collection-suggestions"></div>
       </section>
       <section id="inspect-details" hidden>
         <h3>Details</h3>
@@ -231,7 +218,7 @@
       <form method="dialog"><button class="close" title="Close (Esc)" aria-label="Close">×</button></form>
     </div>
     <ul id="folder-list"></ul>
-    <p class="hint">Untick a folder to leave its samples out of the list for a while: it stays here, and is still followed. Removing a folder takes its samples out of the list too; their tags are kept, and come back if the folder is added again. The audio files are never touched.</p>
+    <p class="hint">Untick a folder to leave its samples out of the list for a while: it stays here, and is still followed. Removing a folder takes its samples out of the list too; they stay in their collections, and come back if the folder is added again. The audio files are never touched.</p>
     <div class="dialog-buttons">
       <span id="folders-status" class="hint" role="status"></span>
       <button id="detect-folders" type="button" title="Splice, Ableton Live, FL Studio, Logic Pro, GarageBand, Apple Loops, Native Instruments, Akai MPC, Loopcloud: the folders where they keep their sounds">Detect sample folders</button>
@@ -296,7 +283,7 @@
         </select>
       </div>
       <label id="convert-mono-box" class="check"><input id="convert-mono" type="checkbox"> Mix down to mono</label>
-      <p class="hint">A copy is written next to each original and added to the library with its tags and collection.</p>
+      <p class="hint">A copy is written next to each original and added to the library in its collections.</p>
       <div class="dialog-buttons">
         <button value="cancel">Cancel</button>
         <button id="convert-go" value="convert">Convert</button>
@@ -366,7 +353,7 @@
         </div>
       </section>
       <section id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden>
-        <p class="hint">For tags and collections: right-click on one to give it a colour.</p>
+        <p class="hint">For collections: right-click on one to give it a colour.</p>
         <ul id="color-list"></ul>
         <button id="add-color" type="button">+ Add colour</button>
       </section>
@@ -381,7 +368,7 @@
       </section>
       <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
         <p id="about-name">samplz <span id="about-version"></span></p>
-        <p>A sample manager to listen to, tag and organise your samples, alongside your DAW.</p>
+        <p>A sample manager to listen to, gather and organise your samples, alongside your DAW.</p>
         <p>samplz is free, and will stay so. If it is of use to you, you can support its making.</p>
         <p><button id="about-support" class="support" type="button" title="Opens in your browser"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"/></svg>Support samplz on Ko-fi</button></p>
         <p id="about-updates"><button id="about-check" type="button">Check for updates</button> <span id="about-update" role="status"></span></p>
@@ -400,7 +387,7 @@
         <h3 id="update-notes-title">What changes</h3>
         <div id="update-notes-text"></div>
       </section>
-      <p class="hint">samplz downloads the new version from GitHub, checks its signature, installs it in place of this one and starts again. Your library, tags and settings stay as they are. On Linux, a .deb or .rpm package asks for your password.</p>
+      <p class="hint">samplz downloads the new version from GitHub, checks its signature, installs it in place of this one and starts again. Your library, collections and settings stay as they are. On Linux, a .deb or .rpm package asks for your password.</p>
       <progress id="update-progress" aria-label="Downloading the new version" hidden></progress>
       <p id="update-status" role="status"></p>
       <div class="dialog-buttons">

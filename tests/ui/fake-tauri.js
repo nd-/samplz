@@ -46,7 +46,6 @@
       sample_rate: 44100,
       channels: i % 3 === 0 ? 1 : 2,
       bits: 24,
-      tags: [],
       favorite: false,
       collections: [],
       bpm: loop ? 120 : null,
@@ -113,8 +112,81 @@
   const shown = () =>
     kept().filter((sample) => !folders.some((folder) => !folder.enabled && under(folder.path, sample)));
 
-  // Tag name → colour id.
-  const tagColors = new Map();
+  // The tree of the collections, as `db.rs` reads it.
+  const pathOf = (id) => {
+    const names = [];
+    let at = collections.find((c) => c.id === id);
+    while (at) {
+      names.unshift(at.name);
+      at = collections.find((c) => c.id === at.parent_id);
+    }
+    return names;
+  };
+  const withInside = (ids) => {
+    const found = [...ids];
+    for (let at = 0; at < found.length; at += 1) {
+      for (const c of collections) if (c.parent_id === found[at] && !found.includes(c.id)) found.push(c.id);
+    }
+    return found;
+  };
+  const normalize = (name) => name.trim().split(/\s+/).join("-").toLowerCase();
+  // `drops` every collection named so, `track-12/drops` those whose path
+  // ends so.
+  const named = (text) => {
+    const wanted = text.split("/").filter((part) => part.trim() !== "").map(normalize);
+    if (wanted.length === 0) return [];
+    return collections
+      .filter((c) => pathOf(c.id).slice(-wanted.length).join("/") === wanted.join("/") && pathOf(c.id).length >= wanted.length)
+      .map((c) => c.id);
+  };
+  const checkName = (typed) => {
+    const name = normalize(typed);
+    if (!name) throw "a collection needs a name";
+    if (name.includes("/")) throw `a collection's name cannot hold "/": "${name}"`;
+    return name;
+  };
+  const sibling = (parent, name) => collections.find((c) => c.parent_id === parent && c.name === name);
+  // One level only under a collection at the top, as `db::Tree::can_hold`.
+  const canHold = (parent) => {
+    const place = collections.find((c) => c.id === parent);
+    if (!place) throw "this collection no longer exists";
+    if ((place.parent_id ?? null) !== null) throw "a collection inside another cannot hold any";
+  };
+  function createCollection(typed, parent) {
+    const name = checkName(typed);
+    if (parent !== null) canHold(parent);
+    if (sibling(parent, name)) throw `a collection named "${name}" is already there`;
+    const id = Math.max(0, ...collections.map((c) => c.id)) + 1;
+    collections.push({ id, name, parent_id: parent, color_id: null });
+    return id;
+  }
+  function collectionByName(typed) {
+    const text = typed.trim().replace(/^#+/, "");
+    if (text.split("/").filter((p) => p.trim() !== "").length > 2) throw `one level only inside a collection: "${text}"`;
+    const found = named(text);
+    if (found.length === 1) return found[0];
+    if (found.length > 1) throw `several collections are named "${text}": write one of ${found.map((id) => pathOf(id).join("/")).join(", ")}`;
+    let parent = null;
+    for (const part of text.split("/").filter((p) => p.trim() !== "")) {
+      const name = checkName(part);
+      parent = sibling(parent, name)?.id ?? createCollection(name, parent);
+    }
+    if (parent === null) throw "a collection needs a name";
+    return parent;
+  }
+  const holdingUp = (sample) => withInsideUp(sample.collections);
+  // A sample's collections and those holding them, each once.
+  function withInsideUp(ids) {
+    const found = new Set();
+    for (const id of ids) {
+      let at = collections.find((c) => c.id === id);
+      while (at && !found.has(at.id)) {
+        found.add(at.id);
+        at = collections.find((c) => c.id === at.parent_id);
+      }
+    }
+    return [...found];
+  }
 
   function color(id) {
     const found = palette.find((c) => c.id === id);
@@ -142,15 +214,8 @@
     byPath.set(to, sample);
   }
 
-  function tagCounts() {
-    const counts = new Map();
-    for (const sample of shown()) {
-      for (const tag of sample.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    }
-    return [...counts].sort(([a], [b]) => a.localeCompare(b));
-  }
-
-  // Words in the path or a tag, `#tag` exact, `type:` a family or a subtype,
+  // Words in the path or a collection's name (or one holding it), `#name`
+  // a collection (or one inside it), `type:` a family or a subtype,
   // `ext:` the file's extension;
   // the other filters (bpm:, key:…) belong to the Rust side and are not
   // imitated.
@@ -159,7 +224,7 @@
     return shown()
       .filter((sample) => folder === null || under(folder, sample))
       .filter((sample) => !favorites || sample.favorite)
-      .filter((sample) => collection === null || sample.collections.includes(collection))
+      .filter((sample) => collection === null || sample.collections.some((id) => withInside([collection]).includes(id)))
       .filter((sample) =>
         words.every((word) =>
           word.startsWith("type:")
@@ -167,9 +232,9 @@
             : word.startsWith("ext:")
             ? extensionOf(sample.path) === word.slice(4).replace(/^\./, "")
             : word.startsWith("#")
-            ? sample.tags.includes(word.slice(1))
+            ? sample.collections.some((id) => withInside(named(word.slice(1))).includes(id))
             : sample.path.toLowerCase().includes(word) ||
-              sample.tags.some((tag) => tag.includes(word)),
+              holdingUp(sample).some((id) => collections.find((c) => c.id === id).name.includes(word)),
         ),
       )
       .map((sample) => structuredClone(sample));
@@ -237,14 +302,14 @@
         unmeasured: kept.length - compared.length,
       };
     },
-    // Sorted by name, case ignored, as the database does.
+    // Sorted by name, as the database does; each counts the samples of
+    // those inside it too.
     collections: () =>
-      [...collections].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((c) => ({
+      [...collections].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({
         ...c,
-        samples: shown().filter((s) => s.collections.includes(c.id)).length,
+        samples: shown().filter((s) => s.collections.some((id) => withInside([c.id]).includes(id))).length,
       })),
     colors: () => palette,
-    tag_colors: () => [...tagColors],
     add_color: ({ name, hex }) => {
       const id = Math.max(0, ...palette.map((c) => c.id)) + 1;
       palette.push({ id, name: name.trim(), hex: checkHex(hex) });
@@ -254,26 +319,16 @@
       Object.assign(color(id), { name: name.trim(), hex: checkHex(hex) });
       return null;
     },
-    color_usage: ({ id }) => [
-      [...tagColors.values()].filter((c) => c === id).length,
-      collections.filter((c) => c.color_id === id).length,
-    ],
+    color_usage: ({ id }) => collections.filter((c) => c.color_id === id).length,
     delete_color: ({ id }) => {
       palette.splice(palette.indexOf(color(id)), 1);
-      for (const [tag, c] of tagColors) if (c === id) tagColors.delete(tag);
       for (const collection of collections) if (collection.color_id === id) collection.color_id = null;
-      return null;
-    },
-    set_tag_color: ({ tag, color }) => {
-      if (color === null) tagColors.delete(tag);
-      else tagColors.set(tag, color);
       return null;
     },
     set_collection_color: ({ collection, color }) => {
       collections.find((c) => c.id === collection).color_id = color;
       return null;
     },
-    tags: () => tagCounts(),
     // Those already followed left out, as Rust does.
     library_counts: () => {
       const all = shown();
@@ -288,18 +343,18 @@
       return {
         all: all.length,
         favorites: all.filter((sample) => sample.favorite).length,
-        untagged: all.filter((sample) => sample.tags.length === 0).length,
+        unsorted: all.filter((sample) => sample.collections.length === 0).length,
         duplicates: all.filter((sample) => sample.duplicate !== null).length,
         families: [...families],
         extensions: [...extensions].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)),
       };
     },
     // What the left column counts: each view, collection, folder, family,
-    // extension and tag among the samples listed now, every filter applied,
+    // and extension among the samples listed now, every filter applied,
     // as Rust does.
     facets: ({ query, favorites, collection, folder = null, view }) => {
       const inView = (sample) =>
-        view === "untagged" ? sample.tags.length === 0 : view === "duplicates" ? sample.duplicate !== null : true;
+        view === "unsorted" ? sample.collections.length === 0 : view === "duplicates" ? sample.duplicate !== null : true;
       const listed = search({ query, favorites, collection, folder }).filter(inView);
       const count = (keyOf) => {
         const counts = new Map();
@@ -316,14 +371,13 @@
         families: count((sample) => (sample.sound_type ? [sample.sound_type.split("/")[0]] : [])),
         types: count((sample) => (sample.sound_type ? [sample.sound_type] : [])),
         extensions: count((sample) => [extensionOf(sample.path)].filter(Boolean)),
-        tags: count((sample) => sample.tags),
         library: {
           all: listed.length,
           favorites: listed.filter((sample) => sample.favorite).length,
-          untagged: listed.filter((sample) => sample.tags.length === 0).length,
+          unsorted: listed.filter((sample) => sample.collections.length === 0).length,
           duplicates: listed.filter((sample) => sample.duplicate !== null).length,
         },
-        collections: count((sample) => sample.collections),
+        collections: count(holdingUp),
         folders: count(folders),
       };
     },
@@ -360,14 +414,13 @@
       for (const sample of chosen(paths)) window.__library.remove(sample.path);
       return paths.length;
     },
-    // A copy next to each original, with its tags and collections.
+    // A copy next to each original, in its collections.
     convert_samples: ({ paths, options }) =>
       chosen(paths).map((sample) => {
         const mono = options.mono && sample.channels !== 1 ? " mono" : "";
         const copy = `${sample.path.slice(0, sample.path.lastIndexOf("."))}${mono}.${options.format}`;
         window.__library.add(copy);
         Object.assign(byPath.get(copy), {
-          tags: [...sample.tags],
           collections: [...sample.collections],
         });
         return copy;
@@ -489,20 +542,15 @@
       for (const sample of chosen(paths)) sample.favorite = favorite;
       return null;
     },
-    add_tags: ({ paths, tags }) =>
-      chosen(paths).map((sample) => {
-        for (const tag of tags) {
-          const name = tag.trim().toLowerCase();
-          if (name && !sample.tags.includes(name)) sample.tags.push(name);
-        }
-        sample.tags.sort();
-        return sample.tags;
-      }),
-    remove_tag: ({ paths, tag }) =>
-      chosen(paths).map((sample) => {
-        sample.tags = sample.tags.filter((t) => t !== tag);
-        return sample.tags;
-      }),
+    // Inside one transaction in Rust: a name refused adds nothing.
+    add_to_named: ({ paths, names }) => {
+      const held = chosen(paths);
+      const ids = names.map(collectionByName);
+      for (const sample of held) {
+        for (const id of ids) if (!sample.collections.includes(id)) sample.collections.push(id);
+      }
+      return ids;
+    },
     set_tempo: ({ paths, value }) => {
       const text = value.trim();
       // As Rust's `tempo_value`, a `u32`: "1e2" or "120.0" is no tempo.
@@ -551,32 +599,42 @@
       }
       return null;
     },
-    // Lowercase, as tags: "Drums" and "drums" are the same collection.
-    create_collection: ({ name: typed }) => {
-      const name = typed.trim().toLowerCase();
-      if (collections.some((c) => c.name === name)) {
-        throw `a collection named "${name}" already exists`;
-      }
-      const id = Math.max(0, ...collections.map((c) => c.id)) + 1;
-      collections.push({ id, name, color_id: null });
-      return id;
-    },
+    // Lowercase, spaces made dashes: "Track 12" is `track-12`.
+    create_collection: ({ name, parent = null }) => createCollection(name, parent),
     rename_collection: ({ collection, name: typed }) => {
-      const name = typed.trim().toLowerCase();
-      if (!name) throw "a collection needs a name";
-      if (collections.some((c) => c.name === name && c.id !== collection)) {
-        throw `a collection named "${name}" already exists`;
-      }
-      collections.find((c) => c.id === collection).name = name;
+      const name = checkName(typed);
+      const self = collections.find((c) => c.id === collection);
+      const other = sibling(self.parent_id, name);
+      if (other && other.id !== collection) throw `a collection named "${name}" is already there`;
+      self.name = name;
       return name;
     },
-    delete_collection: ({ collection }) => {
-      collections.splice(collections.findIndex((c) => c.id === collection), 1);
-      for (const sample of samples) {
-        sample.collections = sample.collections.filter((id) => id !== collection);
+    move_collection: ({ collection, parent }) => {
+      const self = collections.find((c) => c.id === collection);
+      if (parent !== null) {
+        if (parent === collection) throw "a collection cannot go inside itself";
+        canHold(parent);
+        if (collections.some((c) => c.parent_id === collection)) throw "a collection holding others cannot go inside one";
       }
+      const other = sibling(parent, self.name);
+      if (other && other.id !== collection) throw `a collection named "${self.name}" is already there`;
+      self.parent_id = parent;
       return null;
     },
+    delete_collection: ({ collection }) => {
+      const gone = withInside([collection]);
+      for (const id of gone) collections.splice(collections.findIndex((c) => c.id === id), 1);
+      for (const sample of samples) {
+        sample.collections = sample.collections.filter((id) => !gone.includes(id));
+      }
+      return gone.length;
+    },
+    export_collection: ({ collection }) => ({
+      copied: shown().filter((s) => s.collections.some((id) => withInside([collection]).includes(id))).length,
+      already: 0,
+      failed: 0,
+      first_failure: null,
+    }),
     remove_from_collection: ({ collection, paths }) => {
       let removed = 0;
       for (const sample of chosen(paths)) {
@@ -604,7 +662,7 @@
   window.__library = {
     add(path) {
       const sample = structuredClone(samples[0]);
-      Object.assign(sample, { path, tags: [], favorite: false, collections: [] });
+      Object.assign(sample, { path, favorite: false, collections: [] });
       samples.push(sample);
       byPath.set(path, sample);
     },
@@ -612,8 +670,12 @@
       samples.splice(samples.indexOf(byPath.get(path)), 1);
       byPath.delete(path);
     },
-    tag(path, tag) {
-      byPath.get(path).tags.push(tag);
+    // Puts a sample in the collection `name`, made when missing
+    // ("drums/kicks" inside another).
+    collect(path, name) {
+      const id = collectionByName(name);
+      const sample = byPath.get(path);
+      if (!sample.collections.includes(id)) sample.collections.push(id);
     },
     set(path, fields) {
       Object.assign(byPath.get(path), fields);

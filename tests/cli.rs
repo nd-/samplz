@@ -183,29 +183,32 @@ fn scan_then_list() {
 }
 
 #[test]
-fn tags_are_added_searched_and_removed() {
+fn collections_are_filled_searched_and_emptied() {
     let library = Library::new();
     let kick = library.add("kick.wav");
     library.add("snare.wav");
     library.scan();
 
-    let tagged = library.json(&["tag", text(&kick), "Drums", "dry"]);
-    assert_eq!(tagged["added"], 2);
+    let added = library.json(&["add", text(&kick), "Drums/Kicks", "dry"]);
+    assert_eq!(added["added"], 2);
     let found = library.json(&["search", "drums"]);
     assert_eq!(names(&found), ["kick.wav"]);
-    assert_eq!(found[0]["tags"], serde_json::json!(["drums", "dry"]));
+    assert_eq!(found[0]["collections"].as_array().unwrap().len(), 2);
     assert_eq!(
-        library.json(&["tags"]),
-        serde_json::json!([{ "name": "drums", "count": 1 }, { "name": "dry", "count": 1 }])
+        library.json(&["collections"]),
+        serde_json::json!([
+            { "name": "drums", "path": "drums", "count": 1 },
+            { "name": "dry", "path": "dry", "count": 1 },
+            { "name": "kicks", "path": "drums/kicks", "count": 1 }
+        ])
     );
+    assert_eq!(names(&library.json(&["search", "#drums"])), ["kick.wav"]);
 
-    let untagged = library.json(&["untag", text(&kick), "DRUMS"]);
-    assert_eq!(untagged["removed"], 1);
-    // No sample carries "drums" any more: the tag is gone.
-    assert_eq!(
-        library.json(&["tags"]),
-        serde_json::json!([{ "name": "dry", "count": 1 }])
-    );
+    let removed = library.json(&["remove", text(&kick), "KICKS"]);
+    assert_eq!(removed["removed"], 1);
+    // The collection stays, empty.
+    assert_eq!(library.json(&["collections"])[2]["count"], 0);
+    assert!(names(&library.json(&["search", "#drums"])).is_empty());
 }
 
 #[test]
@@ -215,7 +218,7 @@ fn search_reads_the_interface_syntax() {
     library.add("Loops/Pad 90BPM Am.wav");
     let kick = library.add("Drums/Kick_01.wav");
     library.scan();
-    library.json(&["tag", text(&kick), "dry"]);
+    library.json(&["add", text(&kick), "dry"]);
 
     assert_eq!(names(&library.json(&["search", "#dry"])), ["Kick_01.wav"]);
     assert_eq!(
@@ -251,24 +254,24 @@ fn favorites() {
 }
 
 #[test]
-fn scanning_again_keeps_the_tags_without_duplicates() {
+fn scanning_again_keeps_the_collections_without_duplicates() {
     let library = Library::new();
     let kick = library.add("kick.wav");
     library.scan();
-    library.json(&["tag", text(&kick), "drums"]);
+    library.json(&["add", text(&kick), "drums"]);
 
     library.scan();
     let list = library.json(&["list"]);
     assert_eq!(names(&list), ["kick.wav"]);
-    assert_eq!(list[0]["tags"], serde_json::json!(["drums"]));
+    assert_eq!(names(&library.json(&["search", "#drums"])), ["kick.wav"]);
 }
 
 #[test]
-fn a_removed_folder_comes_back_with_its_tags() {
+fn a_removed_folder_comes_back_in_its_collections() {
     let library = Library::new();
     let kick = library.add("kick.wav");
     library.scan();
-    library.json(&["tag", text(&kick), "drums"]);
+    library.json(&["add", text(&kick), "drums"]);
     let folder = text(&library.samples()).to_string();
 
     let removed = library.json(&["remove-folder", &folder]);
@@ -282,10 +285,7 @@ fn a_removed_folder_comes_back_with_its_tags() {
         folders,
         serde_json::json!([{ "path": folder, "samples": 1, "found": true, "enabled": true }])
     );
-    assert_eq!(
-        library.json(&["list"])[0]["tags"],
-        serde_json::json!(["drums"])
-    );
+    assert_eq!(names(&library.json(&["search", "#drums"])), ["kick.wav"]);
 }
 
 #[test]
@@ -317,7 +317,7 @@ fn errors_go_to_stderr_with_exit_code_1() {
     let outside = library.add("kick.wav");
 
     for args in [
-        vec!["untag", text(&outside), "drums"],
+        vec!["remove", text(&outside), "drums"],
         vec!["unfav", text(&outside)],
     ] {
         let output = library.run(&args);
@@ -365,27 +365,27 @@ fn a_closed_pipe_ends_quietly() {
 }
 
 #[test]
-fn tag_and_fav_add_a_file_not_yet_scanned() {
+fn add_and_fav_add_a_file_not_yet_scanned() {
     let library = Library::new();
     let kick = library.add("kick.wav");
     let snare = library.add("snare.wav");
 
-    library.json(&["tag", text(&kick), "drums"]);
+    library.json(&["add", text(&kick), "drums"]);
     library.json(&["fav", text(&snare)]);
     let list = library.json(&["list"]);
     assert_eq!(names(&list), ["kick.wav", "snare.wav"]);
-    assert_eq!(list[0]["tags"], serde_json::json!(["drums"]));
+    assert_eq!(list[0]["collections"].as_array().unwrap().len(), 1);
     assert_eq!(list[1]["favorite"], true);
     // Known to the database, but its folder is not followed.
     assert_eq!(library.json(&["folders"]), serde_json::json!([]));
 }
 
 #[test]
-fn only_audio_files_are_tagged() {
+fn only_audio_files_are_added() {
     let library = Library::new();
     let notes = library.samples().join("notes.txt");
     fs::write(&notes, "not a sound").unwrap();
-    let output = library.run(&["tag", text(&notes), "drums"]);
+    let output = library.run(&["add", text(&notes), "drums"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("is not a known audio file"));
 }
@@ -600,7 +600,7 @@ fn odd_file_names_through_the_command_line() {
     );
 
     let boom = library.samples().join("🥁 kits/boom.wav");
-    assert_eq!(library.json(&["tag", text(&boom), "ÉTÉ"])["added"], 1);
+    assert_eq!(library.json(&["add", text(&boom), "ÉTÉ"])["added"], 1);
     assert_eq!(names(&library.json(&["search", "#été"])), ["boom.wav"]);
     assert_eq!(names(&library.json(&["search", "🥁"])), ["boom.wav"]);
     assert_eq!(names(&library.json(&["search", "キック"])), ["キック.wav"]);
@@ -613,8 +613,8 @@ fn odd_file_names_through_the_command_line() {
         ["it's \"loud\".wav"]
     );
     assert_eq!(
-        library.json(&["tags"]),
-        serde_json::json!([{ "name": "été", "count": 1 }])
+        library.json(&["collections"]),
+        serde_json::json!([{ "name": "été", "path": "été", "count": 1 }])
     );
 
     let removed = library.json(&["remove-folder", text(&library.samples())]);
@@ -647,7 +647,7 @@ fn an_unplugged_folder_keeps_its_samples() {
     let library = Library::new();
     let kick = library.add("kick.wav");
     library.scan();
-    library.json(&["tag", text(&kick), "kept"]);
+    library.json(&["add", text(&kick), "kept"]);
     let folder = text(&library.samples()).to_string();
     let away = library.dir.0.join("unplugged");
     fs::rename(library.samples(), &away).unwrap();
@@ -656,12 +656,9 @@ fn an_unplugged_folder_keeps_its_samples() {
         library.json(&["folders"]),
         serde_json::json!([{ "path": folder, "samples": 1, "found": false, "enabled": true }])
     );
-    // Nothing forgotten: plugged back, the tags are there.
+    // Nothing forgotten: plugged back, still in its collection.
     fs::rename(&away, library.samples()).unwrap();
-    assert_eq!(
-        library.json(&["list"])[0]["tags"],
-        serde_json::json!(["kept"])
-    );
+    assert_eq!(names(&library.json(&["search", "#kept"])), ["kick.wav"]);
 }
 
 #[test]

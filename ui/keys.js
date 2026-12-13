@@ -37,8 +37,7 @@ async function fetchSamples() {
   return request === searchRequest ? inView(found) : null;
 }
 
-// The counts of the left column's Type, Format and Tags for the list as it
-// is now (see `facets` in collections.js), asked with each search beside
+// The counts of the left column for the list as it is now (see `facets` in collections.js), asked with each search beside
 // the samples; an answer overtaken by a newer search is dropped.
 function loadFacets(request, filters) {
   invoke("facets", { ...filters, view: libraryView })
@@ -50,23 +49,22 @@ function loadFacets(request, filters) {
       renderFolderTree();
       renderTypes();
       renderFormats();
-      renderTagList();
     })
     .catch(showError);
 }
 
 // The left column's counts asked again for the list as it is, the library
-// having changed under it (a favorite, a tag, a collection's samples) without
+// having changed under it (a favorite, a collection's samples) without
 // a new search; a search started meanwhile wins.
 function refreshFacets() {
   loadFacets(searchRequest, listFilters());
 }
 
-// The views of the left column's Library the page filters itself: Untagged,
-// the samples without a tag; Duplicates, those that are the same sound as
+// The views of the left column's Library the page filters itself: Unsorted,
+// the samples in no collection; Duplicates, those that are the same sound as
 // another one (`duplicate`, a key the same sounds share).
 const viewFilters = {
-  untagged: (sample) => sample.tags.length === 0,
+  unsorted: (sample) => sample.collections.length === 0,
   duplicates: (sample) => sample.duplicate !== null && sample.duplicate !== undefined,
 };
 
@@ -107,9 +105,9 @@ function showResults(found) {
   peaks = [];
   drawWaveform();
   render();
-  renderTags();
-  // The `#tag` words typed or clicked are marked in the Tags box.
-  renderTagList();
+  renderCollectionBar();
+  // The `#name` words typed are marked in the Collections section.
+  renderCollections();
 }
 
 // Searching on every keystroke would query the database for each letter:
@@ -120,43 +118,44 @@ searchBox.addEventListener("input", () => {
   searchTimer = setTimeout(search, 150);
 });
 
-// Tags completed in the search box: while the word at the caret starts
-// with "#", the tags holding what follows are listed under the box, the
+// Collections completed in the search box: while the word at the caret
+// starts with "#", the collections holding what follows are listed under
+// the box, the
 // first one active; ← and → move to another, Tab or Enter writes the active
 // one, a click any of them, Esc closes the list. To assistive technology
 // the box is a combobox and the list its listbox: the focus stays in the
 // box, which names the active option (`aria-activedescendant`).
-const searchTags = document.getElementById("search-tags");
-// The tags listed, and which one is active.
-let searchTagNames = [];
-let activeSearchTag = 0;
+const searchCollectionList = document.getElementById("search-collections");
+// The names listed, and which one is active.
+let searchCollectionNames = [];
+let activeSearchCollection = 0;
 // Closed with Esc: stays closed until the text changes.
-let searchTagsDismissed = false;
+let searchCollectionsDismissed = false;
 
-// Where the word at the caret starts, when it is a "#tag" being typed.
-function tagWordStart() {
+// Where the word at the caret starts, when it is a "#name" being typed.
+function nameWordStart() {
   const caret = searchBox.selectionStart ?? searchBox.value.length;
   const start = searchBox.value.slice(0, caret).search(/\S*$/);
   return searchBox.value[start] === "#" ? start : -1;
 }
 
-function renderSearchTags() {
-  const start = tagWordStart();
+function renderSearchCollections() {
+  const start = nameWordStart();
   const found =
-    start < 0 || searchTagsDismissed || document.activeElement !== searchBox
+    start < 0 || searchCollectionsDismissed || document.activeElement !== searchBox
       ? []
-      : matchingTags(searchBox.value.slice(start + 1, searchBox.selectionStart).toLowerCase());
-  const names = found.map(([name]) => name);
-  // The same tags as before (the caret moved, a key released): the active
+      : matchingCollections(searchBox.value.slice(start + 1, searchBox.selectionStart).toLowerCase());
+  const names = found.map(({ name }) => name);
+  // The same names as before (the caret moved, a key released): the active
   // one stays.
-  if (names.join(" ") !== searchTagNames.join(" ")) activeSearchTag = 0;
-  searchTagNames = names;
-  searchTags.hidden = found.length === 0;
+  if (names.join(" ") !== searchCollectionNames.join(" ")) activeSearchCollection = 0;
+  searchCollectionNames = names;
+  searchCollectionList.hidden = found.length === 0;
   searchBox.setAttribute("aria-expanded", String(found.length > 0));
-  searchTags.replaceChildren(
-    ...found.map(([name, count], index) => {
+  searchCollectionList.replaceChildren(
+    ...found.map(({ name, samples: count }, index) => {
       const option = document.createElement("div");
-      option.id = `search-tag-${index}`;
+      option.id = `search-collection-${index}`;
       option.setAttribute("role", "option");
       // Named by what it shows, "#dry 2": the visible text must be in the
       // name (WCAG 2.5.3), which an `aria-label` worded otherwise broke.
@@ -165,46 +164,46 @@ function renderSearchTags() {
       option.append(`#${name}`, " ", number, forReaders(count === 1 ? " sample" : " samples"));
       // The press must not take the focus from the box.
       option.addEventListener("mousedown", (event) => event.preventDefault());
-      option.addEventListener("click", () => completeSearchTag(name));
+      option.addEventListener("click", () => completeSearchCollection(name));
       return option;
     }),
   );
-  markActiveSearchTag();
+  markActiveSearchCollection();
 }
 
-function markActiveSearchTag() {
-  [...searchTags.children].forEach((option, index) => {
-    option.setAttribute("aria-selected", String(index === activeSearchTag));
+function markActiveSearchCollection() {
+  [...searchCollectionList.children].forEach((option, index) => {
+    option.setAttribute("aria-selected", String(index === activeSearchCollection));
   });
-  if (searchTagNames.length > 0) searchBox.setAttribute("aria-activedescendant", `search-tag-${activeSearchTag}`);
+  if (searchCollectionNames.length > 0) searchBox.setAttribute("aria-activedescendant", `search-collection-${activeSearchCollection}`);
   else searchBox.removeAttribute("aria-activedescendant");
 }
 
 // The word at the caret replaced by `#name` and a space, ready for the
 // next word.
-function completeSearchTag(name) {
-  const start = tagWordStart();
+function completeSearchCollection(name) {
+  const start = nameWordStart();
   if (start < 0) return;
   const before = `${searchBox.value.slice(0, start)}#${name} `;
   searchBox.value = before + searchBox.value.slice(searchBox.selectionStart).trimStart();
   searchBox.setSelectionRange(before.length, before.length);
-  renderSearchTags();
+  renderSearchCollections();
   clearTimeout(searchTimer);
   search();
 }
 
 // The list's own keys, while it is open; `false` for any other key.
-function searchTagsKey(event) {
-  if (searchTags.hidden || event.ctrlKey || event.metaKey || event.altKey) return false;
+function searchCollectionsKey(event) {
+  if (searchCollectionList.hidden || event.ctrlKey || event.metaKey || event.altKey) return false;
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (step !== undefined && !event.shiftKey) {
-    activeSearchTag = (activeSearchTag + step + searchTagNames.length) % searchTagNames.length;
-    markActiveSearchTag();
+    activeSearchCollection = (activeSearchCollection + step + searchCollectionNames.length) % searchCollectionNames.length;
+    markActiveSearchCollection();
   } else if ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter") {
-    completeSearchTag(searchTagNames[activeSearchTag]);
+    completeSearchCollection(searchCollectionNames[activeSearchCollection]);
   } else if (event.key === "Escape") {
-    searchTagsDismissed = true;
-    renderSearchTags();
+    searchCollectionsDismissed = true;
+    renderSearchCollections();
   } else {
     return false;
   }
@@ -212,10 +211,10 @@ function searchTagsKey(event) {
 }
 
 searchBox.addEventListener("input", () => {
-  searchTagsDismissed = false;
+  searchCollectionsDismissed = false;
 });
 for (const type of ["input", "focus", "blur", "click", "keyup"]) {
-  searchBox.addEventListener(type, renderSearchTags);
+  searchBox.addEventListener(type, renderSearchCollections);
 }
 
 // A control the keyboard is on (its focus shown, `:focus-visible`) keeps
@@ -238,7 +237,7 @@ function keepsItsKey(event) {
   return false;
 }
 
-// A box where keys type text: search, tags, a tempo… not a slider or a
+// A box where keys type text: search, collections, a tempo… not a slider or a
 // checkbox.
 function isTextEntry(element) {
   return (
@@ -272,7 +271,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   // Shift+F10 or the Menu key: the menu a right-click opens, for what has
-  // the focus (a header, a folder, a collection, a tag), else for the
+  // the focus (a header, a folder, a collection), else for the
   // current row.
   if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !isTextEntry(event.target)) {
     const onControl = event.target instanceof Element && event.target.matches("[tabindex], button") && event.target !== listBox;
@@ -305,27 +304,34 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  // In the tag box, Enter adds the tags typed, Backspace on an empty box
-  // removes the last tag, and Esc goes back to the search box.
-  if (event.target === searchBox && searchTagsKey(event)) {
+  // In the inspector's box, Enter adds the selection to the collections
+  // typed, Backspace on an empty box takes it out of the last one, and Esc
+  // goes back to the search box.
+  if (event.target === searchBox && searchCollectionsKey(event)) {
     event.preventDefault();
     return;
   }
-  if (event.target === tagInput) {
-    if (event.key === "Tab" && !event.shiftKey && completeTag()) {
+  if (event.target === collectionInput) {
+    if (event.key === "Tab" && !event.shiftKey && completeCollection()) {
       event.preventDefault();
       return;
     }
     if (event.key === "Enter") {
-      addTags();
+      addTypedCollections();
       event.preventDefault();
       return;
     }
-    if (event.key === "Backspace" && tagInput.value === "") {
-      // The last chip of the bar: a tag of the whole selection, not one of
+    if (event.key === "Backspace" && collectionInput.value === "") {
+      // The last chip of the bar holding the whole selection, not one of
       // the current row only (which may not even be selected any more).
-      const tags = commonTags(selectedSamples());
-      if (tags.length > 0) removeTag(tags[tags.length - 1]);
+      const common = new Set(commonCollections(selectedSamples()));
+      const last = collectionsInOrder().findLast((collection) => common.has(collection.id));
+      if (last) {
+        removeFromCollection(
+          selectedSamples().map((sample) => sample.path),
+          last.id,
+        );
+      }
       event.preventDefault();
       return;
     }
@@ -361,10 +367,10 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  // Ctrl+T, or Cmd+T on Mac, to tag the selected sample.
+  // Ctrl+T, or Cmd+T on Mac, to put the selection in collections.
   if ((event.ctrlKey || event.metaKey) && event.key === "t") {
     if (infoColumn.classList.contains("collapsed")) setInfoFolded(false);
-    if (!tagInput.disabled) tagInput.focus();
+    if (!collectionInput.disabled) collectionInput.focus();
     event.preventDefault();
     return;
   }

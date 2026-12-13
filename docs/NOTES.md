@@ -7,7 +7,7 @@ rather than here.
 ## The project
 
 Desktop audio sample manager for **Linux and macOS** (and Windows, maybe, someday): listen to,
-tag and organise samples (for musicians, alongside a DAW). Windows is not built nor tested yet
+gather and organise samples (for musicians, alongside a DAW). Windows is not built nor tested yet
 (see "Known limitations").
 
 ## How we work
@@ -94,7 +94,7 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
       `src-tauri/icons/icon-samplz.svg` at its head and in its footer, printed to A4 by the
       interface tests' Chromium (`page.pdf`).
     - Its captures, in `docs/images/`, are taken in that Chromium on the fake library, dressed
-      with tags, collections and colours: the whole window with numbered badges, explained one
+      with collections and colours: the whole window with numbered badges, explained one
       by one in "The window, part by part", and parts of it.
     - The scripts are not kept in the repository. After a change of the interface, make both
       again and check the list's numbers against the badges.
@@ -118,7 +118,7 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
     (`:focus-visible`, see Focus), and nothing traps the focus: Esc closes what was opened. A
     gesture of the pointer (a drag, a right-click, a double-click) has a way with the keys too.
   - Native elements first (`<button>`, `<input>`, `<dialog>` through `openDialog`). A composite
-    one follows its WAI-ARIA pattern, roles, states and keys together: the tags under the
+    one follows its WAI-ARIA pattern, roles, states and keys together: the collections under the
     search box a combobox and its listbox, the folders a tree, the settings' tabs a tablist.
   - Names:
     - an element whose content is no name (an arrow, a ×, a glyph) gets an `aria-label`;
@@ -130,7 +130,7 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
     target is 24 px at least.
   - Tests:
     - A new element is tested by its role and its name (`getByRole`) and by its keys, as
-      `tags.spec.js` and `tree.spec.js` do.
+      `collection-box.spec.js` and `tree.spec.js` do.
     - `tests/ui/accessibility.spec.js` checks the whole page with Playwright: every control
       shown has a name, every window has a name, takes the focus, keeps it and gives it back,
       Tab goes round the page's controls showing the focus, pointer targets are 24 px or spaced
@@ -144,7 +144,7 @@ tag and organise samples (for musicians, alongside a DAW). Windows is not built 
       the current row (`menuFromKeys`: the menu takes the focus, ↑ ↓ go through it, Esc gives
       the focus back);
     - F2 edits the current row's tempo, Shift+F2 its key;
-    - the left column's lines and the tags pressed with Enter or Space (`asButton` in
+    - the left column's lines pressed with Enter or Space (`asButton` in
       `base.js`: `role="button"`, a tab stop, their `<ul>` a `group`);
     - Enter and Space press a button reached with Tab (`keepsItsKey`);
     - the status line a `role="status"`;
@@ -262,7 +262,8 @@ not exist on Linux.
 - `samplz scan <folder>`: lists the audio files (wav, aif, aiff, flac, mp3, ogg, m4a, caf:
   Apple Loops, rex and rx2: ReCycle) with length, sample rate, bits and channels, and saves
   them to the database.
-  - Absolute paths; a new scan updates without duplicates and keeps the `id`, hence the tags.
+  - Absolute paths; a new scan updates without duplicates and keeps the `id`, hence the
+    collections.
   - Unreadable files are counted, without crashing; a file whose codec symphonia names but
     cannot decode counts as one (`read_info` makes the decoder, which reads no sound).
   - AppleDouble `._*` files are ignored, and so is anything hidden below a scanned folder
@@ -272,35 +273,43 @@ not exist on Linux.
   - A file moved into a hidden folder is forgotten like a deleted one, and "Move file(s) to
     folder…" refuses a hidden folder.
   - A scanned folder may itself be hidden: only what lies below it counts.
-- `samplz list`: shows the samples in the database, with their tags between brackets. Output
+- `samplz list`: shows the samples in the database, with the paths of their collections between
+  brackets. Output
   goes through `writeln!` rather than `println!`, so that a closed pipe (`| head`) ends quietly
   and `scan` runs to the end even if its output is cut off.
-- `samplz tag <file> <tag>...` / `samplz untag <file> <tag>...`: adds or removes tags. `tag`
-  reads the file again and adds it to the database if it was not there.
-- `samplz tags`: the tags and how many samples carry each.
+- `samplz add <file> <collection>...` / `samplz remove <file> <collection>...`: puts a sample in
+  collections or takes it out. A collection is named as in the inspector's box (its name, or its
+  path when several share it, `track-12/drops`); `add` makes those missing (`db::collection_by_name`)
+  and reads the file again, adding it to the database if it was not there; `remove` makes
+  nothing.
+- `samplz collections`: the collections, each indented under the one holding it, and how many
+  samples each holds with those inside it.
 - `samplz fav <file>...` / `samplz unfav <file>...`: marks samples as favorites or no longer
-  (`fav` adds a file to the database if needed, like `tag`). `samplz search --fav` keeps only
+  (`fav` adds a file to the database if needed, like `add`). `samplz search --fav` keeps only
   the favorites; `list` and `search` show a ★ before a favorite.
 - `samplz folders`: the scanned folders and how many samples each holds.
 - `samplz remove-folder <folder>`: the folder is no longer followed and its samples are
   **hidden**, not deleted.
-  - They leave the list (search, `list`, `tags`, waveform computing) but keep their row and
-    their tags, which come back if the folder is scanned again (`db::save` sets `hidden` back
+  - They leave the list (search, `list`, `collections`' counts, waveform computing) but keep
+    their row and their collections, which come back if the folder is scanned again (`db::save` sets `hidden` back
     to 0).
   - Their waveforms are deleted.
   - A sample still inside another scanned folder stays shown.
   - The audio files are never touched.
 - `samplz watch`: first catches up with the changes made while it was not running (vanished
   samples removed, new ones added), then follows the scanned folders live until Ctrl+C.
-  - A rename or a move, of a file or a folder, keeps the `id` hence the tags.
+  - A rename or a move, of a file or a folder, keeps the `id` hence the collections.
   - A scanned folder inside another one is watched only once.
   - As in the app, a folder that cannot be watched is reported on stderr and left out, the
     others still followed.
 - `samplz search [word]... [--fav]`: the interface's search box (`samplz::query`,
   `src/query.rs`, shared by both).
-  - Each word must be in the path or in one of the tags (case-insensitive, accents included,
+  - Each word must be in the path or in the name of a collection holding the sample, or holding
+    that one (case-insensitive, accents included,
     `_` taken literally).
-  - `#tag` an exact tag (quoted in a shell, where `#` starts a comment).
+  - `#name` the samples of a collection and of those inside it, `#parent/name` when several
+    share the name (`Tree::named`: the paths ending so; quoted in a shell, where `#` starts a
+    comment); several combine.
   - The filters `bpm:`, `key:`, `loop:`, `type:`, `dup:`, `ext:` (the file's extension, any
     case, a dot before it allowed, one of `AUDIO_EXTENSIONS` or it filters nothing, as a word
     still being typed).
@@ -310,8 +319,8 @@ not exist on Linux.
   on stdout, for scripts.
   - `list` and `search`: the samples as the interface gets them (`SampleInfo`: tempo and its
     origin, key, loop, type, LUFS…).
-  - `tags`, `folders`: arrays of objects.
-  - `scan`, `remove-folder`, `tag`, `untag`, `fav`, `unfav`, `waveforms`, `play`: what they
+  - `collections` (name, path, count), `folders`: arrays of objects.
+  - `scan`, `remove-folder`, `add`, `remove`, `fav`, `unfav`, `waveforms`, `play`: what they
     did.
   - `similar`: the samples as `search` gives them, each with its `distance`.
   - `wave`: the 1024 cached peaks (`--width` only concerns the drawing).
@@ -346,20 +355,27 @@ Tables:
     keep it; NULL for samples older than the migration, shown empty and sorted last (the Added
     column, the time in its tooltip).
   - The Size column is `waveforms.size`, empty until measured.
-- `tags`, `file_tags`.
 - `folders`: the folders given to `scan`, followed by `watch`; `enabled` (migration 16), 0 for
   one switched off in the Folders window.
 - `waveforms`.
-- `collections` and `collection_files`: samples gathered by hand, names lowercase as tags' are
-  (`Drums` and `drums` are one collection); a sample forgotten by the database leaves its
+- `collections` and `collection_files`: samples gathered by hand (migration 23 made them again,
+  with `parent_id`, and dropped the tags; the tags and collections of before were not carried
+  over).
+  - `parent_id` the collection holding it, NULL at the top, `ON DELETE CASCADE`: deleting one
+    deletes those inside it. A unique index on `(COALESCE(parent_id, 0), name)`: siblings never
+    share a name, collections in different places may.
+  - Names lowercase, runs of spaces made a dash, `/` refused (`db::normalize_name`), so that
+    `#name` reads in the search and the inspector's box takes names separated by spaces.
+  - The tree is read whole by `db::Tree` (the collections are few) to work out paths, those
+    inside one and the `#name`s; `db::search` then names the `id`s in its query.
+  - a sample forgotten by the database leaves its
   collections, a hidden one stays in them and comes back with its folder.
-- `colors`: the palette (name, `#rrggbb`, position; 10 colours from migration 4). `tags` and
-  `collections` have a `color_id` (`ON DELETE SET NULL`). A tag deleted because no sample
-  carries it any more loses its colour.
+- `colors`: the palette (name, `#rrggbb`, position; 10 colours from migration 4).
+  `collections` have a `color_id` (`ON DELETE SET NULL`).
 
 Schema changes:
 
-- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 22 so
+- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 23 so
   far), each step runs once, under `BEGIN IMMEDIATE` so that the app and a command opening the
   database together do not both run it.
 - A new database goes through every step too (the `CREATE TABLE`s are version 0): add a column
@@ -396,14 +412,14 @@ Waveforms:
 - Peaks are built on the fly by merging buckets two by two, so memory use does not depend on
   the file length, which is not always known in advance (some MP3s).
 
-Tags are stored lowercase, without spaces; a tag no longer used by any sample is deleted.
 
 ### Unplugged disks
 
 Only a proven absence forgets (`try_exists`).
 
 - If the scanned folder itself has disappeared, nothing is removed from the database, at
-  startup or live, so that unplugging an external disk never erases its samples' tags.
+  startup or live, so that unplugging an external disk never takes its samples out of their
+  collections.
 - The same for a scanned folder inside another scanned one (a disk mounted there) and for a
   file that cannot be reached (a folder without permission).
 - Catching up also takes a scanned folder found empty while the database knows samples in it
@@ -500,9 +516,9 @@ The two formats:
 
 1. ✅ Scan a folder and list the samples.
 2. ✅ Preview: `play` tested on Linux and on the Mac. Volume: in the interface only (step 7).
-3. ✅ **SQLite** database (`rusqlite`): files, tags and link tables. Tags stay in the database,
+3. ✅ **SQLite** database (`rusqlite`): files, collections and link tables. They stay in the database,
    never in the audio files.
-4. ✅ CLI commands to tag and search, with `clap`.
+4. ✅ CLI commands to search and fill collections, with `clap`.
 5. ✅ Folder watching (`samplz watch`, and the interface while it is open).
    - Tested on Linux only. Remaining: test it on the Mac (renames).
    - Removing a folder: `samplz remove-folder` and the interface's Folders window.
@@ -525,9 +541,13 @@ The two formats:
    - The plugin's JavaScript API is `window.__TAURI__.drag` (global API script, no npm),
      allowed by `drag:default` in `src-tauri/capabilities/default.json`.
 9. ✅ Favorites, collections, tempo and key.
-   - Favorites: a `favorite` column, not a tag (a decision taken).
+   - Favorites: a `favorite` column, not a collection (a decision taken).
    - Collections: samples gathered by hand (not saved searches: a decision taken), with
      multiple selection and dragging rows onto a collection.
+   - Tags merged into collections, which nest (December 2026, a decision taken): users could not
+     tell tags from collections, both gathering samples by hand; one concept, a collection, can
+     describe a sound (`dark`) or file it for a use (`track-12`), and holds others as folders,
+     one level deep (a decision taken: a collection inside another holds none).
    - Tempo and key: from the file name and the length, or set by hand.
 10. ✅ Settings panel ("Settings…" button).
     - Five tabs down its left side (`#settings-tabs`, `showSettingsTab` in `settings.js`:
@@ -684,7 +704,7 @@ The two formats:
   session avoids the short-sample problems listed above.
 - Sub-steps, all done: 7a library + CLI + workspace, then a first Tauri window; 7b sample list,
   search, keyboard navigation, preview played by Rust; 7c waveform from the cached peaks; 7d
-  tags from the interface.
+  tags from the interface (since merged into collections).
 - Decisions taken: plain HTML, CSS and JavaScript in `ui/`, no build tool and no Node
   (`withGlobalTauri` exposes the API as `window.__TAURI__`); waveform drawn on a `<canvas>`
   from the cached peaks, no wavesurfer.js.
@@ -699,10 +719,10 @@ The two formats:
     are made by `cargo tauri icon icons/icon.png -o <a scratch folder>`, those five copied into
     `src-tauri/icons/` (the Android, iOS and Windows Store ones not kept).
 
-### Search and tags
+### Search and the collections' box
 
 - 7b, search and preview:
-  - One search box (each word in the path or a tag; `#tag` that exact tag), the list of
+  - One search box (each word in the path or a collection's name; `#name` a collection), the list of
     results, ↑ ↓ to move and play, Enter to replay, Esc to stop, close a menu and select
     nothing (`deselect`, the arrows starting again from the top), a click plays.
   - An audio thread opens the output once for the session and gets the sounds through a
@@ -710,28 +730,34 @@ The two formats:
   - The file is opened by the `play` command, so an unreadable file is reported to the page.
   - Every query of the list goes through `fetchSamples` (`search` for a new search, `refresh`
     after a change): requests are numbered and an answer overtaken by a newer one is dropped.
-- 7d, tags (`#tagbar`, `#new-tags`, `completeTag`, `#search-tags`):
-  - The selection's tags are edited in the inspector, each with a × (`#tagbar` and `#new-tags`
-    kept as names).
-  - Ctrl+T (Cmd+T) moves to the tag box, unfolding the inspector; there Enter adds the tags
-    typed (space-separated), Backspace on an empty box removes the last tag the whole selection
-    carries (`commonTags`), Esc goes back to the search box.
-  - `add_tags` and `remove_tag` return the tags after the change.
-  - Completion: Tab writes the first suggestion in place of the word (`completeTag`,
-    `tagCompletion` in `list.js`; outlined in the accent, `.completion`); nothing typed, or the
-    word already a tag, leaves Tab to move the focus; Enter still adds.
-  - In the search box, while the word at the caret starts with `#`, matching tags are listed
-    under it (`#search-tags`, `renderSearchTags` in `keys.js`, each with its count;
-    `matchingTags`, shared: those starting with the text first, then most used, 8 at most), the
-    first active:
-    - ← → move round (`searchTagsKey`; the caret stays, ↑ ↓ remain the list's);
+- The inspector's box (`#collection-bar`, `#collection-input`, `renderCollectionBar` and
+  `completeCollection` in `list.js`, `addTypedCollections` in `details.js`):
+  - The collections holding the selection, as chips named by their path ("drums › kicks",
+    `collectionLabel`), each with a ×; one holding some of the samples only dashed, with how
+    many, "2/4", its × taking them all out; a right-click opens the collection's menu.
+  - Ctrl+T (Cmd+T) moves to the box, unfolding the inspector; there Enter puts the selection in
+    the collections typed (space-separated, `add_to_named` → `db::collection_by_name` for each,
+    in one transaction: the only one named so, or the one at that path; none, it is made with
+    the collections of its path; several, refused asking for the path), Backspace on an empty
+    box takes the selection out of the last collection holding it all (`commonCollections`),
+    Esc goes back to the search box.
+  - Suggestions: up to 8 collections not holding the whole selection, those starting with the
+    text first, then the fullest (`matchingCollections`, shared with the search box), each by
+    its `searchName`; Tab writes the first in place of the word (`collectionCompletion`,
+    outlined in the accent, `.completion`); nothing typed, or the word already that name, leaves
+    Tab to move the focus. "Enter creates the new collection …" when no collection has the name.
+- `#` in the search box (`#search-collections`, `renderSearchCollections` in `keys.js`):
+  - While the word at the caret starts with `#`, matching collections are listed under it, each
+    with its count, the first active; each written as `searchName` (`collections.js`: its name,
+    or as much of its path as tells it apart, `track-12/drops`):
+    - ← → move round (`searchCollectionsKey`; the caret stays, ↑ ↓ remain the list's);
     - Tab or Enter writes the active one, a click any, followed by a space, and the search
       runs;
     - Esc closes the list only, which stays closed until the text changes
-      (`searchTagsDismissed`).
+      (`searchCollectionsDismissed`).
   - ARIA combobox pattern: the box a `combobox` (`aria-autocomplete="list"`, `aria-expanded`,
-    `aria-controls`), the list a `listbox` named "Tags", each tag an `option` named by what it
-    shows ("#dry 2 samples", the last word for screen readers only), no tab stop; the focus
+    `aria-controls`), the list a `listbox` named "Collections", each an `option` named by what
+    it shows ("#dry 2 samples", the last word for screen readers only), no tab stop; the focus
     stays in the box (`aria-activedescendant`, `aria-selected`).
   - The active option is outlined, options 24 px high (WCAG 2.5.8). The list has its own
     `[hidden]` rule, as every element given a `display` in the stylesheet.
@@ -1031,7 +1057,7 @@ The two formats:
     in CAF, unreadable here. Splice's tempo, key and tags stay in its app: the window says so.
 - Live following (`src/watch.rs`, `src-tauri/src/library.rs`, `Library`):
   - While the app is open, the scanned folders are followed like `samplz watch` (catch-up at
-    startup, then live; renames keep the tags; an unplugged disk is left alone).
+    startup, then live; renames keep the collections; an unplugged disk is left alone).
   - Shared code in `src/watch.rs` (`roots`, `new_watcher`, `catch_up`, `handle_event`),
     reporting through a callback; the app (`src-tauri/src/library.rs`) sends `library-changed`
     after each batch, and the page searches again, keeping the selection and the sound playing.
@@ -1049,7 +1075,7 @@ The two formats:
   - The scanned folders with their sample count, "(not found)" when missing, a box each
     (`setFolderEnabled` → `set_folder_enabled`).
   - Unticked, the folder stays listed, greyed and dimmed (`--muted`, `opacity: 0.8`), its
-    samples still counted and followed on disk, but left out of every list, search, tags,
+    samples still counted and followed on disk, but left out of every list, search,
     collections' counts, Similar, the background pass, `samplz list`; ticked again they are
     back at once, nothing scanned again.
   - `db::shown` is the condition every query of samples shares: not hidden with a removed
@@ -1090,9 +1116,9 @@ The two formats:
     each row carrying `data-index`.
 - Context bar (`#context-bar`, above the list's header; `renderContextBar` in `collections.js`,
   called by `render`):
-  - The Library's view (All samples, Favorites, Untagged, Duplicates; All samples while a
+  - The Library's view (All samples, Favorites, Unsorted, Duplicates; All samples while a
     collection or a folder is open), then the count of the samples listed ("12 samples").
-  - Then what narrows the list as chips (`filterChip`): the view (Favorites, Untagged,
+  - Then what narrows the list as chips (`filterChip`): the view (Favorites, Unsorted,
     Duplicates: the first chip, its × back to All samples, `openView("all")`,
     `.filter-chip.view`); the open collection after its colour's dot, its × closing it
     (`openCollection(null)`; redrawn with the collections); each word of the search box written
@@ -1130,7 +1156,7 @@ The two formats:
     in the accent at 18 % with a 3 px bar at their left edge, the current one at 30 %
     (`tr.focus`); the pointer over a row lightens it.
   - The header in small capitals of the mono face, the column sorted in the text's colour.
-  - At the first launch only Play, Waveform, Name, Length, BPM, Key, Type, Added, Tags and ★
+  - At the first launch only Play, Waveform, Name, Length, BPM, Key, Type, Added, Collections and ★
     are shown (`defaultHidden`), Name taking the rest, at least 160 px; the others are a
     right-click on the header away (the interface's tests show them all but Rate, Bits, Size
     and Added, `helpers.js`, so that the table fits the tests' window; `columns.spec.js` shows
@@ -1139,13 +1165,13 @@ The two formats:
   `<col>` elements.
   - Columns in this order: play button and waveform (fixed widths), Name, Match (Similar only),
     Length, BPM, Key, Loop, Type, LUFS, RMS, Crest, Ch (channels), Codec, Rate ("44.1 kHz"),
-    Bits, Size, Added, Collections, Tags, Folder, ★, then the × in a collection.
+    Bits, Size, Added, Collections, Folder, ★, then the × in a collection.
   - A handle on the right edge of every header changes the width by dragging (pointer capture;
     a click on it does not sort).
   - A double-click fits the column to its widest content, header included (`contentWidth`:
     every sample's cell of that column built in an out-of-sight table, `table.measure`, laid
     out once with automatic widths, each cell keeping the line between columns; capped at 1000
-    px, `maxFittedWidth`; the defaults, Tags 200 px, are only first widths).
+    px, `maxFittedWidth`; the defaults, Collections 200 px, are only first widths).
   - Folder takes the rest, at least its own width (its handle sets that least width, never
     under 120 px, `minFolderWidth`; widened past the list's edge, the list scrolls sideways); ★
     and × have fixed widths; Tags is narrowed like any other column, its tags ending with an
@@ -1177,7 +1203,7 @@ The two formats:
   - The last header shown gets the class `last` (no line after it): `:last-child` is the hidden
     × header.
 - Visual feedback: after adding samples to a collection (menu or drop), their rows and the
-  collection flash; after adding tags, the rows and the tag bar (`flash` in `details.js`, a CSS
+  collection flash; after the inspector's box, the rows and its bar (`flash` in `details.js`, a CSS
   animation from the waveform colour back to the element's background).
   - Adding to or taking out of a collection is also told in a toast (`showToast` in `base.js`,
     `#toast`: "Added 3 samples to keepers", 2.2 s), in inverse video, sliding in, centred 2 rem
@@ -1192,13 +1218,13 @@ The two formats:
     text boxes and error messages excepted), so that Shift+click selects rows, not text.
   - The page keeps `selected` (the current row: played, waveform shown, outlined when several
     are selected), `selectedPaths` (paths, so that a refresh keeps the selection) and `anchor`.
-  - Tags (the tag bar shows the tags common to the selection), Ctrl+D (all become favorites,
+  - The inspector's collections (those holding some of the selection), Ctrl+D (all become favorites,
     unless all already are), the collection commands and Del act on the whole selection; a
     row's ★ and its × in a collection act on that row only.
   - Dragging a selected row drags the whole selection to the DAW (the drag image says how
     many); dragging a row outside the selection drags that row alone. A right-click inside the
     selection keeps it.
-  - `add_tags`, `remove_tag` and `set_favorite` take a list of paths and work in one
+  - `add_to_named` and `set_favorite` take a list of paths and work in one
     transaction.
 - Favorites: a ★/☆ column at the end of each row (a click toggles it without selecting nor
   playing), Ctrl+D / Cmd+D, or F (not in a text box), toggles the selected sample, and
@@ -1209,19 +1235,38 @@ The two formats:
 ### Left column
 
 - Left column (`#collections`, `#sidebar`: sections titled in small capitals of the mono face,
-  the whole column scrolling): Library, Collections, Folders (see Folders tree), Type, Format,
-  Tags.
-  - Library (`renderLibrary`, `openView`): All samples, Favorites, Untagged and Duplicates (see
+  the whole column scrolling): Library, Collections, Folders (see Folders tree), Type, Format.
+  - Library (`renderLibrary`, `openView`): All samples, Favorites, Unsorted and Duplicates (see
     Duplicates), each with its count (`library_counts` command → `samplz::query::counts`: the
-    samples shown, the favorites, those without a tag, those of each family; asked with the
-    tags, `loadTagList`, and after a favorite changes).
+    samples shown, the favorites, those in no collection, those of each family;
+    `loadLibraryCounts`, after a favorite or a collection changes).
     - One of them or a collection is open in the list, never two (`libraryView`,
       `currentCollection`: the favorites' filter does not apply within a collection).
-    - Untagged is filtered in the page, after `search` or `similar` (`untaggedOnly`; Similar's
+    - Unsorted is filtered in the page, after `search` or `similar` (`viewFilters`; Similar's
       references kept at the head).
     - Not done: the design's Recently played.
-  - Collections: each with its number of samples; a click opens one in the list (the search box
-    applies within it).
+  - Collections: a tree, each with its number of samples, those inside it counted once; a click
+    opens one in the list with those inside it (the search box applies within it).
+    - Drawn by `renderCollections` (`childrenOf`, `collectionsInOrder` in `collections.js`, from
+      each one's `parent_id`): siblings by name, each `li` indented by `--depth`, a fold button
+      first (`button.fold`, `aria-expanded`; `.leaf`, hidden and out of the tab order, keeps
+      the names aligned), folded ones kept in `localStorage` (`foldedCollections`); ← and →
+      on a collection fold and unfold it. Not the ARIA tree pattern of the folders: each line
+      stays a button of the `group`, Tab going through them.
+    - One whose `#name` is in the search box is underlined (`.searched`).
+    - Its menu (right-click, Shift+F10, `openCollectionMenu`): Export to…, Rename…, New
+      collection inside… (`newInsideButton`, a box as Rename's; at the top only), Move to…
+      (`openMoveMenu`, for a collection holding none: the top and the other collections at the
+      top, its place now greyed; `canGoInside`, as `db::Tree::can_hold`, which
+      `create_collection`, `move_collection` and `collection_by_name` go through), Add to the
+      search (`toggleSearchedCollection`: `#searchName` in the box, so that collections
+      combine), then the colours.
+    - Dragged with the pointer (`dragToNest`: pointer capture, 5 px before it counts, the click
+      after the release swallowed) onto another collection, it goes inside; onto the section's
+      title (`#collections-title`), back to the top; the same rule as Move to…. Within the
+      page: rows dragged to the DAW go through the system (`startDrag`), which a collection
+      does not.
+    - Deleting one asks first, saying how many go with it (`db::delete_collection` returns it).
     - The section's "+" opens a box to name a new one (`#new-collection`, hidden otherwise):
       Enter creates it, Esc gives up, leaving the box creates it if a name was typed (a name
       refused is not asked again on leaving).
@@ -1229,8 +1274,8 @@ The two formats:
       once; its × shows under the pointer.
     - Renaming: "Rename…" in its right-click menu, under "Export to…", turns into a box holding
       its name (`collectionRenameButton` in `collections.js`); Enter renames
-      (`rename_collection` → `db::rename_collection`: lowercase as at its creation, a name
-      another collection has refused, the box then kept; samples and colour stay), Esc closes
+      (`rename_collection` → `db::rename_collection`: normalised as at its creation, a name a
+      sibling has refused, the box then kept; samples, colour and those inside it stay), Esc closes
       the menu. F2 on a collection opens the menu on that box, stopped there so that the list's
       F2 does not edit its row's tempo; the focus comes back to the collection after.
   - Type (`renderTypes`): the families the library holds, each with its count and a dot of its
@@ -1250,18 +1295,19 @@ The two formats:
     - `facets` command → `query::facets`, asked by `fetchSamples` beside each search or Similar
       (`loadFacets` in `keys.js`, an answer overtaken by a newer search dropped; `facets` and
       `countsNow` in `collections.js`), and asked again when the library changes without a new
-      search (`refreshFacets`, from `loadTagList`: a favorite, a tag).
+      search (`refreshFacets`, from `loadLibraryCounts`: a favorite, a collection's samples).
     - Each view of the Library, collection, folder (with those below it), family, extension and
-      tag counts the samples listed now that are in it, every filter applied: the search box
-      with its `type:`, `ext:`, `#tag` and others, Favorites, the open view (`query::in_view`),
+      collection counts the samples listed now that are in it (a collection those of the ones
+      inside it too, once: `db::collections_up`), every filter applied: the search box
+      with its `type:`, `ext:`, `#name` and others, Favorites, the open view (`query::in_view`),
       collection or folder; with `ext:mp3`, WAV counts none, and with a collection open, the
       other collections and the folders count its samples only.
     - One query of the database, the filters it cannot apply then applied in Rust.
-    - The items stay those of the whole library (`library_counts`, `tags`, `collections`,
-      `folder_tree`), Type in its fixed order, Tags in theirs (by count, the counts now),
+    - The items stay those of the whole library (`library_counts`, `collections`,
+      `folder_tree`), Type in its fixed order,
       Format by its counts now.
     - One at 0 is greyed (`.none`: `--muted` in the sections and the tree, `.folder-row.none`,
-      the tags' count colour on a tag, 4.5:1 kept), its count shown as `NO_COUNT` (`base.js`,
+      4.5:1 kept), its count shown as `NO_COUNT` (`base.js`,
       through `countText`, now ""; every count of 0 in the left column, heard by screen readers
       as "no samples"; the tests read its value from `base.js`, `NO_COUNT` in `helpers.js`),
       and stays, so that nothing vanishes under the pointer.
@@ -1282,13 +1328,13 @@ The two formats:
     - "Move file(s) to the trash…" (the selection, always asked first, whatever the Settings
       checkbox says; `trash_samples` → `samplz::trash_sample`: the `trash` crate sends the file
       to the system's trash, with its original path to put it back; the row is forgotten, so
-      tags, collections and favorite are lost even if the file is put back).
+      collections and favorite are lost even if the file is put back).
     - "Move file(s) to folder…" (the selection, into a folder picked with the system's chooser,
       which must be inside a scanned folder, so that the samples stay followed; `move_samples`,
       stops at the first failure).
     - Both moves go through `samplz::move_sample`: never overwrites, copies then removes
       between two disks (`ErrorKind::CrossesDevices`), and moves the database row with
-      `db::rename`, keeping the `id` hence tags, collections, favorite and waveform; the folder
+      `db::rename`, keeping the `id` hence collections, favorite and waveform; the folder
       watcher then finds the row already moved. The page follows the new paths (`pathsChanged`:
       selection and sound playing kept).
   - Removing from a collection: Del (Backspace on a Mac keyboard), when the focus is not in a
@@ -1309,8 +1355,8 @@ The two formats:
   - The scanned folders and, below each, every folder holding samples shown, each with how many
     it and the folders below hold (`folder_tree` command → `samplz::folder_tree`: worked out
     from the samples' paths, nothing read on disk but whether the scanned folders are there; a
-    folder scanned inside another is a folder like the others there; asked with the tags,
-    `loadTagList`, hence after every change).
+    folder scanned inside another is a folder like the others there; asked with the counts,
+    `loadLibraryCounts`, hence after every change).
   - Folded at first, a folder's arrow unfolding it (`expandedFolders` in `localStorage`); a
     folder holding nothing but one folder shares its line ("Future Loops · Dub",
     `folderLines`), the line opening the deepest; a scanned folder not on disk says "not
@@ -1338,17 +1384,6 @@ The two formats:
     the next, → unfolds then goes in, ← folds then goes to the folder above, Home and End,
     Enter or Space opens; these keys stop in the tree (`stopPropagation`); the focus is drawn
     on the folder's line, which holds it.
-- Tags (`#tag-list`, the left column's last section): every tag as a chip with its number of
-  samples (`tags` command, `db::list_tags`), wrapping.
-  - Sorted by name (natural order) or by count, most used first then by name, with the "Name" /
-    "Count" buttons of its head; kept in `localStorage` (`tagSort`).
-  - A click puts `#tag` in the search box, or takes it out, so that tags combine; the tags of
-    the search, clicked or typed in any case, are marked. A right-click opens the colour menu,
-    as in the tag bar.
-  - Reloaded after tags change (`showTags`), after `refresh` (changes on disk, folder removed,
-    files trashed) and at startup; redrawn after colours change and after each search.
-  - Collections without colour get an empty dot, so that every name is aligned; a tag's chip
-    has a dot only when coloured.
 
 ### Files
 
@@ -1374,9 +1409,11 @@ The two formats:
     with `xdg-open` when nothing answers.
   - On Windows `explorer /select`, which selects the first file only.
   - No crate added: `tauri-plugin-opener` would do the same.
-- Export: "Export to…" at the top of a collection's or a tag's right-click menu (left column,
-  tag bar) copies all its samples, whatever the list shows (`exportSamples` asks `search` for
-  them: the collection alone, or `#tag`), and "Export file(s) to…" in the row menu the
+- Export: "Export to…" at the top of a collection's right-click menu (left column, inspector)
+  copies all its samples, whatever the list shows, those of the collections inside it into
+  folders of their names, made when missing (`export_collection` →
+  `samplz::export_collection`); a folder's (`exportSamples` asks `search` for them) and
+  "Export file(s) to…" in the row menu the
   selection (`exportPaths`), into a folder picked with the system's chooser.
   - `export_samples` (samples of the library only, as the other commands on files: any other
     path counts as not copied) → `samplz::export_samples`: copies, flat, the originals never
@@ -1388,7 +1425,7 @@ The two formats:
     shows a half-copied file.
   - A file that cannot be copied does not stop the others, and the first reason is shown with
     how many failed.
-  - The copies are plain files: tags and collections stay in the database, and a destination
+  - The copies are plain files: collections stay in the database, and a destination
     inside a scanned folder makes them new samples.
 - Conversion: "Convert file(s)…" in the row menu (the selection; greyed when ffmpeg is not
   found) opens a window (`#convert`).
@@ -1405,7 +1442,7 @@ The two formats:
   - The choices are remembered in `localStorage` (`convertOptions`).
   - `convert_samples` → `samplz::convert_sample` writes a copy next to each original, which is
     kept (same name, the new extension, " mono" when mixed down; never overwrites), and adds it
-    to the library with the original's tags and collections.
+    to the library in the original's collections.
   - The encoding is done by **ffmpeg**, a separate program (`src/convert.rs`: `SAMPLZ_FFMPEG`,
     else the `samplz-ffmpeg` bundled next to the app's program, else `ffmpeg` in the `PATH`,
     then in `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin`, since an app opened
@@ -1441,17 +1478,16 @@ The two formats:
   - A new colour takes the hue farthest from the palette's and a name after its hue and
     lightness (`colorName`: "Lime", "Dark teal", "Grey 2"); a name still automatic follows the
     colour when it changes (`isAutomaticName`), one typed by hand stays.
-  - Deleting a colour asks first (unless turned off in Settings), saying how many tags and
-    collections use it.
-  - A right-click on a tag of the tag bar or on a collection opens a menu of the palette's
-    colours plus "No colour" (`openColorMenu`, in `#context-menu`), under "Export to…".
-  - Shown as chips in the tag bar and in the list's Tags column (text black or white after the
-    colour's brightness, `textOn`) and a dot before collections (left column and the row menu).
-    No tint on whole rows: a sample with tags of several colours would show only one (a
-    decision taken).
-  - The page keeps `palette` and `tagColorIds` (tag name → colour id). Commands `colors`,
-    `add_color`, `update_color`, `color_usage`, `delete_color`, `tag_colors`, `set_tag_color`,
-    `set_collection_color`; `collections` gives each one's `color_id`.
+  - Deleting a colour asks first (unless turned off in Settings), saying how many collections
+    use it.
+  - A right-click on a collection (left column, inspector) opens its menu, the palette's colours
+    plus "No colour" under its own items (`openColorMenu`, in `#context-menu`).
+  - Shown as a chip's colour in the inspector (text black or white after the colour's
+    brightness, `textOn`) and a dot before a collection (left column, row menu, Collections
+    column). No tint on whole rows: a sample in collections of several colours would show only
+    one (a decision taken).
+  - The page keeps `palette`. Commands `colors`, `add_color`, `update_color`, `color_usage`,
+    `delete_color`, `set_collection_color`; `collections` gives each one's `color_id`.
   - While the Settings window is open, the list's keys are off.
 - Themes: every colour of `ui/style.css` comes from variables of `:root`, each written
   `light-dark(light, dark)`.
@@ -1468,7 +1504,7 @@ The two formats:
       a colour by painting a pixel, the computed value being `oklch(…)`, not `rgb(…)`; the logo
       keeps its amber.
   - `--signal` is the same accent, for what is switched on; `--selected` is the accent at 15 %
-    over the background (selection, open collection, tag chips); `--surface` the side columns
+    over the background (selection, open collection, the inspector's chips); `--surface` the side columns
     and windows, `--header` the header, the list's header and the playback bar, `--field` text
     boxes; `--hover`, `--stripe`, `--signal-soft`, `--button`, `--button-hover` derived with
     `color-mix`.
@@ -1512,7 +1548,7 @@ The two formats:
     no logical form the web views know; and the positions the scripts set (`style.left` of the
     playhead, the regions, the ruler's labels and a menu, `style.top` of a menu), which are
     places on the screen or along a time axis, not sides of a text.
-  - The tag bar's chips and its input are siblings in `#tagbar`, so that one gap separates them
+  - The inspector's chips and its input are siblings in `#collection-bar`, so that one gap separates them
     all; only the chips are replaced when the selection changes (moving the input would take
     the focus from it).
 
@@ -1585,7 +1621,7 @@ The two formats:
     count), else `None`. Searched with `dup:yes` / `dup:no` (`Query::duplicate`), counted by
     `library_counts` (`Counts::duplicates`).
   - In the page: Duplicates in the left column's Library, a view filtered in the page like
-    Untagged (`viewFilters`, `inView` in `keys.js`):
+    Unsorted (`viewFilters`, `inView` in `keys.js`):
     - The samples of one sound one under the other (in the order their first one came) with a
       line under the last of each (`group-end`, the references' line) while no column sorts the
       list.
@@ -1720,7 +1756,7 @@ The two formats:
 ### Inspector and Similar
 
 - Inspector (`#info`, on the right of the list; folds with its › button or Ctrl+I, remembered
-  in `localStorage`, `infoFolded`; `renderInfo` in `details.js`, called by `renderTags`, the
+  in `localStorage`, `infoFolded`; `renderInfo` in `details.js`, called by `renderCollectionBar`, the
   file read again only for another sample):
   - Nothing selected: a line saying what to do.
   - One sample (`drawOne`): its type (the family's dot, small capitals), its name without its
@@ -1731,14 +1767,7 @@ The two formats:
   - For the selection:
     - Favorite ("★ Favorited" when all are, a click as Ctrl+D) and Play (the whole sample, from
       its start; Stop while it plays, `renderActions`, kept up to date by `markPlayingRow`).
-    - Its tags (`renderTags`: every tag of the selection with its ×; one on some samples only
-      dashed, with how many carry it, "2/4", its × taking it off them all), the tag box, "Enter
-      creates the new tag …" when the word typed is no tag yet, and up to 8 suggestions
-      (`renderTagSuggestions`: the library's tags not on every sample selected, most used
-      first, holding the word typed; a click adds one to the selection).
-    - In collections (`renderInspectCollections`): a box per collection, ✓ when every sample
-      selected is in it, – when some are (from the samples' `collections`, nothing asked), a
-      click adding them all or, all in it, taking them all out.
+    - Its collections and their box (see "Search and the collections' box").
   - One sample also gets its Details (`drawInfo`, `#info-list`):
     - Its full name, size and modification date, tempo and where it comes from, loudness, loop
       and type with where they come from, then under "In the file" what the file says of itself
@@ -1811,7 +1840,7 @@ The two formats:
   missing, the rest having no code for one system only.
 - Path case: on Mac (by default) and on Windows, `Kick.wav` and `kick.wav` are the same file,
   but the database compares paths as case-sensitive text. A rename that only changes case, or a
-  path typed with another case in `tag`, may not find the sample. Needs a design decision.
+  path typed with another case in `add`, may not find the sample. Needs a design decision.
 - Unicode normalisation: on Mac, file names written by HFS+ (and some apps) are decomposed
   (NFD: "e" then a combining accent), while text typed in the search box is composed (NFC). A
   search for "été" may then miss "été" in such a name. Fix: normalise both to NFC
@@ -1828,7 +1857,7 @@ The two formats:
   - What keeps the old name on purpose: the signing files, out of the repository; the local
     clone's folder may still be called `samplr`.
 - **Never move audio files without an explicit user action**: DAW projects point to their
-  paths. Prefer virtual collections (tags, favourites, smart folders).
+  paths. Prefer virtual collections (collections, favourites, smart folders).
 - App data in the system's standard folder (`~/.local/share` on Linux,
   `~/Library/Application Support` on Mac), through the `dirs` crate.
 - **Accessible to everyone**: WCAG 2.2 level AA, the whole interface with the keyboard, ARIA

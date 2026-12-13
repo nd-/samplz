@@ -24,7 +24,7 @@ async function select(page, index) {
 
 test("without a selection, the panel says what to do", async ({ page }) => {
   await expect(page.locator("#inspect-empty")).toHaveText(/^Select a sample to see its details\./);
-  await expect(page.locator("#inspect-tags")).toBeHidden();
+  await expect(page.locator("#inspect-collections")).toBeHidden();
 });
 
 test("a sample's details and where they come from", async ({ page }) => {
@@ -107,24 +107,28 @@ test("Favorite and Play act on the selection and the whole sample", async ({ pag
   await expect(play).toHaveText("Play");
 });
 
-test("a box per collection: ✓ all of the selection, – some, a click adds or takes out", async ({ page }) => {
+test("the Collections section: a chip per collection, dashed for some of the selection, a suggestion adds, × takes out", async ({ page }) => {
   await page.locator("#add-collection").click();
   await page.locator("#collection-name").fill("Set");
   await page.locator("#collection-name").press("Enter");
   await select(page, KICK);
-  const box = page.locator("#inspect-collection-list li", { hasText: "set" }).locator(".check-box");
-  await expect(box).toHaveAttribute("aria-checked", "false");
-  await box.click();
-  await expect(box).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("heading", { name: "Collections", level: 3 })).toBeVisible();
+  const chip = page.locator("#collection-bar .held-chip");
+  const suggestion = page.locator("#collection-suggestions button", { hasText: "+ set" });
+  await expect(chip).toHaveCount(0);
+  await suggestion.click();
+  await expect(chip).toHaveText("set×");
+  await expect(suggestion).toHaveCount(0);
   await name(page, KICK + 1).click({ modifiers: ["Shift"] });
-  await expect(box).toHaveAttribute("aria-checked", "mixed");
-  await expect(box).toHaveText("–");
-  // Some: a click adds them all.
-  await box.click();
-  await expect(box).toHaveAttribute("aria-checked", "true");
-  // All: a click takes them all out.
-  await box.click();
-  await expect(box).toHaveAttribute("aria-checked", "false");
+  await expect(chip).toHaveText("set 1/2×");
+  await expect(chip).toHaveClass(/partial/);
+  // Some: the suggestion adds them all.
+  await suggestion.click();
+  await expect(chip).toHaveText("set×");
+  await expect(chip).not.toHaveClass(/partial/);
+  // All: × takes them all out.
+  await chip.getByRole("button", { name: "×" }).click();
+  await expect(chip).toHaveCount(0);
   expect((await calls(page, "remove_from_collection")).at(-1).paths).toHaveLength(2);
 });
 

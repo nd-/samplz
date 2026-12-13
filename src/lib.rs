@@ -48,8 +48,6 @@ pub struct SampleInfo {
     pub sample_rate: Option<u32>,
     pub channels: Option<u32>,
     pub bits: Option<u32>,
-    /// Empty until the sample is read back from the database.
-    pub tags: Vec<String>,
     /// `false` until the sample is read back from the database.
     pub favorite: bool,
     /// The `id`s of the collections holding the sample; empty until it is
@@ -104,7 +102,7 @@ pub struct SampleInfo {
 }
 
 /// Moves or renames a sample's file to `new` and its database row with it,
-/// keeping its `id` (tags, collections, favorite, waveform). Never
+/// keeping its `id` (collections, favorite, waveform). Never
 /// overwrites a file already at `new`. Between two disks, where the system
 /// cannot rename, the file is copied then the original removed.
 ///
@@ -127,7 +125,7 @@ pub fn move_sample(db: &Connection, old: &Path, new: &Path) -> Result<(), Box<dy
 }
 
 /// Sends a sample's file to the system's trash and forgets it in the
-/// database (tags, collections, waveform): put back from the trash, it comes
+/// database (collections, waveform): put back from the trash, it comes
 /// back as a new sample, without them.
 pub fn trash_sample(db: &Connection, path: &Path) -> Result<(), Box<dyn Error>> {
     trash::delete(path)?;
@@ -208,6 +206,33 @@ pub fn export_samples(paths: &[PathBuf], folder: &Path) -> Result<Exported, Box<
     Ok(exported)
 }
 
+/// Exports a collection's samples into `folder` as `export_samples` does,
+/// and those of each collection inside it into a folder of its name, made
+/// when missing, at any depth.
+pub fn export_collection(
+    db: &Connection,
+    collection_id: i64,
+    folder: &Path,
+) -> Result<Exported, Box<dyn Error>> {
+    let mut exported = export_samples(&db::collection_samples(db, collection_id)?, folder)?;
+    let inside: Vec<db::Collection> = db::collections(db)?
+        .into_iter()
+        .filter(|c| c.parent_id == Some(collection_id))
+        .collect();
+    for child in inside {
+        let below = folder.join(&child.name);
+        std::fs::create_dir_all(&below)?;
+        let more = export_collection(db, child.id, &below)?;
+        exported.copied += more.copied;
+        exported.already += more.already;
+        exported.failed += more.failed;
+        if exported.first_failure.is_none() {
+            exported.first_failure = more.first_failure;
+        }
+    }
+    Ok(exported)
+}
+
 /// Returns false when the file was already there.
 fn export_sample(path: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
     let size = std::fs::metadata(path)?.len();
@@ -249,7 +274,7 @@ fn export_sample(path: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
 }
 
 /// Converts a sample with ffmpeg (see `convert`), next to the original, and
-/// adds the copy to the library with the original's tags and collections.
+/// adds the copy to the library in the original's collections.
 /// Returns its path.
 pub fn convert_sample(
     db: &Connection,
@@ -265,10 +290,9 @@ pub fn convert_sample(
     }
     let converted = convert::convert(path, &options, original.bits)?;
     // Saved at once rather than left to the folder watcher, so that the copy
-    // gets the original's tags and collections now.
+    // gets the original's collections now.
     let file_id = db::save(db, &read_info(&converted)?)?;
     if let Some(original_id) = db::file_id(db, path)? {
-        db::add_tags(db, file_id, &db::tags_of(db, original_id)?)?;
         for collection in db::collections_holding(db, &[original_id])? {
             db::add_to_collection(db, collection, &[file_id])?;
         }
@@ -461,7 +485,7 @@ pub fn folder_tree(db: &Connection) -> Result<Vec<FolderNode>, Box<dyn Error>> {
 }
 
 /// Removes a scanned folder from the library (see `db::remove_folder`):
-/// no longer followed, its samples hidden but kept with their tags. Returns
+/// no longer followed, its samples hidden but kept in their collections. Returns
 /// the number of samples hidden. The audio files are not touched.
 pub fn remove_folder(db: &mut Connection, folder: &Path) -> Result<usize, Box<dyn Error>> {
     // Scanned folders are saved as absolute paths. An unplugged disk can no
@@ -747,7 +771,6 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         sample_rate,
         channels,
         bits,
-        tags: Vec::new(),
         favorite: false,
         collections: Vec::new(),
         bpm: None,
@@ -1243,11 +1266,13 @@ pub fn detailed_peaks(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{TempDir, encode, memory_db, write_sound, write_wav};
+    use crate::test_support::{
+        TempDir, collections_of, encode, memory_db, put_in, write_sound, write_wav,
+    };
     use std::fs;
 
     #[test]
-    fn moving_a_sample_keeps_its_id_and_tags() {
+    fn moving_a_sample_keeps_its_id_and_collections() {
         let dir = TempDir::new();
         let (old, new) = (
             dir.path().join("kick.wav"),
@@ -1257,13 +1282,13 @@ mod tests {
         fs::create_dir(new.parent().unwrap()).unwrap();
         let db = memory_db();
         let id = db::save(&db, &read_info(&old).unwrap()).unwrap();
-        db::add_tags(&db, id, &["drums".to_string()]).unwrap();
+        put_in(&db, id, "drums");
 
         move_sample(&db, &old, &new).unwrap();
         assert!(!old.exists() && new.is_file());
         assert_eq!(db::file_id(&db, &old).unwrap(), None);
         assert_eq!(db::file_id(&db, &new).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -1384,7 +1409,7 @@ mod tests {
     }
 
     #[test]
-    fn a_converted_copy_gets_the_tags_and_collections() {
+    fn a_converted_copy_gets_the_collections() {
         if convert::ffmpeg().is_none() {
             eprintln!("ffmpeg not found: conversion not tested");
             return;
@@ -1395,9 +1420,8 @@ mod tests {
         write_wav(&source);
         let db = memory_db();
         let id = db::save(&db, &read_info(&source).unwrap()).unwrap();
-        db::add_tags(&db, id, &["drums".to_string()]).unwrap();
-        let collection = db::create_collection(&db, "Set").unwrap();
-        db::add_to_collection(&db, collection, &[id]).unwrap();
+        put_in(&db, id, "drums");
+        put_in(&db, id, "set");
 
         let options = convert::Options {
             format: "flac".to_string(),
@@ -1409,11 +1433,7 @@ mod tests {
         let copy = convert_sample(&db, &source, &options).unwrap();
         assert_eq!(copy, dir.path().join("kick.flac"));
         let copy_id = db::file_id(&db, &copy).unwrap().unwrap();
-        assert_eq!(db::tags_of(&db, copy_id).unwrap(), ["drums"]);
-        assert_eq!(
-            db::collections_holding(&db, &[copy_id]).unwrap(),
-            [collection]
-        );
+        assert_eq!(collections_of(&db, copy_id), ["drums", "set"]);
     }
 
     /// A second in three slices, two beats at 120 (see `rex::tests`).
@@ -2077,7 +2097,7 @@ mod reading_tests {
 #[cfg(test)]
 mod edge_case_tests {
     use super::*;
-    use crate::test_support::{TempDir, memory_db, write_sound, write_wav};
+    use crate::test_support::{TempDir, collections_of, memory_db, put_in, write_sound, write_wav};
     use crate::timbre::{DIMENSIONS, Fingerprint};
     use std::fs;
 
@@ -2119,7 +2139,7 @@ mod edge_case_tests {
         for name in ODD_NAMES {
             let path = library.join(name);
             let id = db::require_file_id(&db, &path).unwrap();
-            db::add_tags(&db, id, &["odd".to_string()]).unwrap();
+            put_in(&db, id, "odd");
             let stem = path.file_stem().unwrap().to_str().unwrap();
             let found = db::search(&db, &[], &[stem], false, None).unwrap();
             assert!(found.iter().any(|s| s.path == path), "{name}");
@@ -2130,7 +2150,7 @@ mod edge_case_tests {
         let id = db::require_file_id(&db, &old).unwrap();
         move_sample(&db, &old, &new).unwrap();
         assert_eq!(db::file_id(&db, &new).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["odd"]);
+        assert_eq!(collections_of(&db, id), ["odd"]);
 
         // A second scan finds the same files and keeps every row.
         let again = scan_quietly(&mut db, &library);
@@ -2139,7 +2159,7 @@ mod edge_case_tests {
 
         assert_eq!(remove_folder(&mut db, &library).unwrap(), ODD_NAMES.len());
         assert!(shown(&db).is_empty());
-        assert_eq!(db::list_tags(&db).unwrap(), []);
+        assert_eq!(db::collections(&db).unwrap()[0].samples, 0);
     }
 
     fn write_many(folder: &Path, count: usize) {
@@ -2267,12 +2287,12 @@ mod edge_case_tests {
         let mut db = memory_db();
         scan_quietly(&mut db, &disk);
         let id = db::require_file_id(&db, &disk.join("kick.wav")).unwrap();
-        db::add_tags(&db, id, &["kept".to_string()]).unwrap();
+        put_in(&db, id, "kept");
         fs::rename(&disk, dir.path().join("elsewhere")).unwrap();
 
         let listed = folders(&db).unwrap();
         assert_eq!((listed[0].samples, listed[0].found), (1, false));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["kept"]);
+        assert_eq!(collections_of(&db, id), ["kept"]);
         // The waveform pass leaves it alone.
         assert!(matches!(
             update_waveform(&db, id, &disk.join("kick.wav")).unwrap(),
@@ -2329,7 +2349,7 @@ mod edge_case_tests {
         fs::create_dir(dir.path().join("sub")).unwrap();
         let db = memory_db();
         let id = db::save(&db, &read_info(&old).unwrap()).unwrap();
-        let drums = db::create_collection(&db, "drums").unwrap();
+        let drums = db::create_collection(&db, "drums", None).unwrap();
         db::add_to_collection(&db, drums, &[id]).unwrap();
         db::set_favorite(&db, id, true).unwrap();
         assert!(matches!(

@@ -68,18 +68,18 @@ test("Favorites in the left column shows the favorites only, counted", async ({ 
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
 });
 
-test("Untagged shows the samples without a tag, counted", async ({ page }) => {
-  await expect(view(page, "Untagged").locator(".count")).toHaveText("50");
+test("Unsorted shows the samples in no collection, counted", async ({ page }) => {
+  await expect(view(page, "Unsorted").locator(".count")).toHaveText("50");
   await page.locator("#autoplay").uncheck();
   await row(page, 0).locator("td.name").click();
-  await page.locator("#new-tags").fill("dry");
-  await page.locator("#new-tags").press("Enter");
-  await expect(view(page, "Untagged").locator(".count")).toHaveText("49");
-  await view(page, "Untagged").click();
+  await page.locator("#collection-input").fill("dry");
+  await page.locator("#collection-input").press("Enter");
+  await expect(view(page, "Unsorted").locator(".count")).toHaveText("49");
+  await view(page, "Unsorted").click();
   await expect(page.locator("#status")).toHaveText("49 sample(s)");
   // Favorites and a collection are views of their own: one at a time.
   await filter(page).click();
-  await expect(view(page, "Untagged")).not.toHaveClass(/active/);
+  await expect(view(page, "Unsorted")).not.toHaveClass(/active/);
   await expect(page.locator("#status")).toHaveText("0 sample(s)");
 });
 

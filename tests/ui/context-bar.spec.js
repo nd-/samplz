@@ -18,8 +18,8 @@ test("the bar names the view and counts its samples", async ({ page }) => {
   await expect(page.locator("#view-count")).toHaveText("0 samples");
 });
 
-test("Favorites, Untagged and Duplicates are a chip, closed by its × or by Clear", async ({ page }) => {
-  for (const view of ["Favorites", "Untagged", "Duplicates"]) {
+test("Favorites, Unsorted and Duplicates are a chip, closed by its × or by Clear", async ({ page }) => {
+  for (const view of ["Favorites", "Unsorted", "Duplicates"]) {
     await page.locator("#library-list li", { hasText: view }).click();
     await expect(chips(page)).toHaveText([`${view}×`]);
     await expect(chips(page).getByRole("button", { name: `Show all samples: ${view}` })).toBeVisible();
@@ -31,9 +31,9 @@ test("Favorites, Untagged and Duplicates are a chip, closed by its × or by Clea
   await expect(page.locator("#view-count")).toHaveText("50 samples");
 
   // With the search's words, before them; Clear takes everything out.
-  await page.locator("#library-list li", { hasText: "Untagged" }).click();
+  await page.locator("#library-list li", { hasText: "Unsorted" }).click();
   await search(page).fill("kick");
-  await expect(chips(page)).toHaveText(["Untagged×", "kick×"]);
+  await expect(chips(page)).toHaveText(["Unsorted×", "kick×"]);
   await page.locator("#clear-filters").click();
   await expect(chips(page)).toHaveCount(0);
   await expect(search(page)).toHaveValue("");

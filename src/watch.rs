@@ -56,7 +56,7 @@ pub fn catch_up(
     report: &mut dyn FnMut(String),
 ) -> Result<(), Box<dyn Error>> {
     // Unplugged disk: every sample would look vanished, and forgetting them
-    // would lose their tags.
+    // would lose their collections.
     if !root.is_dir() {
         report(format!("{}: not found, nothing changed", root.display()));
         return Ok(());
@@ -108,7 +108,7 @@ pub fn catch_up(
 /// its scanned folder (an older samplz may have imported a disk's trash, see
 /// `is_hidden_below`), turned into a folder, or proven gone. A file that
 /// cannot be reached (a folder without permission) or whose scanned folder
-/// is missing or empty (a disk unplugged) is kept with its tags.
+/// is missing or empty (a disk unplugged) is kept with its collections.
 fn no_longer_a_sample(path: &Path, folders: &[PathBuf]) -> bool {
     if is_hidden_below(path, folders) {
         return true;
@@ -138,7 +138,7 @@ pub fn handle_event(
 ) -> Result<(), Box<dyn Error>> {
     match event.kind {
         // A rename whose both ends are known: the existing row is moved to
-        // keep the tags.
+        // keep the collections.
         EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => {
             let (old, new) = (&event.paths[0], &event.paths[1]);
             // Moved into a hidden folder (a disk's trash) or out of the
@@ -206,7 +206,7 @@ fn sync(
     };
     if !exists {
         // Unplugged disk: everything disappears at once, but the samples
-        // still exist. Forgetting them would lose their tags.
+        // still exist. Forgetting them would lose their collections.
         if !folder.is_dir() {
             return Ok(());
         }
@@ -246,7 +246,7 @@ fn sync(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{TempDir, memory_db, write_wav};
+    use crate::test_support::{TempDir, collections_of, memory_db, put_in, write_wav};
     use notify_debouncer_full::notify::Event;
     use notify_debouncer_full::notify::event::{CreateKind, RemoveKind};
     use std::fs;
@@ -291,7 +291,7 @@ mod tests {
         let mut db = memory_db();
         index(&db, root, &mut |_| {});
         let kept_id = db::file_id(&db, &kept).unwrap().unwrap();
-        db::add_tags(&db, kept_id, &["drums".to_string()]).unwrap();
+        put_in(&db, kept_id, "drums");
 
         // While samplz was closed.
         fs::remove_file(&gone).unwrap();
@@ -300,7 +300,7 @@ mod tests {
 
         assert_eq!(known(&db, root), [kept.clone(), new]);
         assert_eq!(db::file_id(&db, &kept).unwrap(), Some(kept_id));
-        assert_eq!(db::tags_of(&db, kept_id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, kept_id), ["drums"]);
     }
 
     #[test]
@@ -422,7 +422,7 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_keeps_the_tags() {
+    fn a_rename_keeps_the_collections() {
         let dir = TempDir::new();
         let root = dir.path();
         let (old, new) = (root.join("kick.wav"), root.join("deep/kick 2.wav"));
@@ -430,7 +430,7 @@ mod tests {
         let db = memory_db();
         index(&db, root, &mut |_| {});
         let id = db::file_id(&db, &old).unwrap().unwrap();
-        db::add_tags(&db, id, &["drums".to_string()]).unwrap();
+        put_in(&db, id, "drums");
         fs::create_dir_all(new.parent().unwrap()).unwrap();
         fs::rename(&old, &new).unwrap();
 
@@ -440,7 +440,7 @@ mod tests {
         );
         handle_event(&db, &[root.to_path_buf()], &renamed, &mut ignore).unwrap();
         assert_eq!(db::file_id(&db, &new).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -491,11 +491,11 @@ mod tests {
         handle_event(db, roots, event, &mut ignore).unwrap();
     }
 
-    /// Indexes `root` and tags `path` with `tag`; returns its `id`.
-    fn tagged(db: &Connection, root: &Path, path: &Path, tag: &str) -> i64 {
+    /// Indexes `root` and puts `path` in the collection `name`; returns its `id`.
+    fn collected(db: &Connection, root: &Path, path: &Path, name: &str) -> i64 {
         index(db, root, &mut |_| {});
         let id = db::file_id(db, path).unwrap().unwrap();
-        db::add_tags(db, id, &[tag.to_string()]).unwrap();
+        put_in(db, id, name);
         id
     }
 
@@ -552,13 +552,13 @@ mod tests {
     }
 
     #[test]
-    fn an_unplugged_disk_plugged_back_keeps_its_tags() {
+    fn an_unplugged_disk_plugged_back_keeps_its_collections() {
         let dir = TempDir::new();
         let root = dir.path().join("disk");
         let kick = root.join("drums/kick.wav");
         write_wav(&kick);
         let mut db = memory_db();
-        let id = tagged(&db, &root, &kick, "drums");
+        let id = collected(&db, &root, &kick, "drums");
         let roots = [root.clone()];
 
         let backup = dir.path().join("elsewhere");
@@ -585,7 +585,7 @@ mod tests {
         fs::rename(&backup, &root).unwrap();
         catch_up(&mut db, &root, &mut ignore).unwrap();
         assert_eq!(db::file_id(&db, &kick).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -627,7 +627,7 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_renamed_keeps_the_ids_and_tags_of_its_samples() {
+    fn a_folder_renamed_keeps_the_ids_and_collections_of_its_samples() {
         let dir = TempDir::new();
         let root = dir.path();
         let (old_dir, new_dir) = (root.join("drums"), root.join("Drum Kit #2"));
@@ -635,8 +635,8 @@ mod tests {
         write_wav(&kick);
         write_wav(&snare);
         let db = memory_db();
-        let kick_id = tagged(&db, root, &kick, "kick");
-        let snare_id = tagged(&db, root, &snare, "snare");
+        let kick_id = collected(&db, root, &kick, "kick");
+        let snare_id = collected(&db, root, &snare, "snare");
         fs::rename(&old_dir, &new_dir).unwrap();
 
         apply(
@@ -648,7 +648,7 @@ mod tests {
         assert_eq!(known(&db, root), [new_kick.clone(), new_snare.clone()]);
         assert_eq!(db::file_id(&db, &new_kick).unwrap(), Some(kick_id));
         assert_eq!(db::file_id(&db, &new_snare).unwrap(), Some(snare_id));
-        assert_eq!(db::tags_of(&db, snare_id).unwrap(), ["snare"]);
+        assert_eq!(collections_of(&db, snare_id), ["snare"]);
     }
 
     #[test]
@@ -669,7 +669,7 @@ mod tests {
         let first = root.join(names[0]);
         write_wav(&first);
         let db = memory_db();
-        let id = tagged(&db, root, &first, "drums");
+        let id = collected(&db, root, &first, "drums");
 
         for pair in names.windows(2) {
             let (old, new) = (root.join(pair[0]), root.join(pair[1]));
@@ -684,7 +684,7 @@ mod tests {
             );
             assert_eq!(db::file_id(&db, &new).unwrap(), Some(id));
         }
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -748,7 +748,7 @@ mod tests {
         let (old, new) = (root.join("kick.wav"), root.join("kick 2.wav"));
         write_wav(&old);
         let mut db = memory_db();
-        let id = tagged(&db, &root, &old, "drums");
+        let id = collected(&db, &root, &old, "drums");
         let roots = [root.clone()];
 
         fs::rename(&old, &new).unwrap();
@@ -807,15 +807,15 @@ mod tests {
         write_wav(&a);
         write_wav(&b);
         let db = memory_db();
-        let a_id = tagged(&db, root, &a, "kept");
-        let b_id = tagged(&db, root, &b, "overwritten");
+        let a_id = collected(&db, root, &a, "kept");
+        let b_id = collected(&db, root, &b, "overwritten");
         fs::rename(&a, &b).unwrap();
 
         apply(&db, &[root.to_path_buf()], &rename_event(&a, &b));
         assert_eq!(known(&db, root), std::slice::from_ref(&b));
         assert_eq!(db::file_id(&db, &b).unwrap(), Some(a_id));
-        assert_eq!(db::tags_of(&db, a_id).unwrap(), ["kept"]);
-        assert!(db::tags_of(&db, b_id).unwrap().is_empty());
+        assert_eq!(collections_of(&db, a_id), ["kept"]);
+        assert!(collections_of(&db, b_id).is_empty());
     }
 
     #[test]
@@ -825,7 +825,7 @@ mod tests {
         let (old, new) = (root.join("kick.wav"), root.join("kick 2.wav"));
         write_wav(&old);
         let db = memory_db();
-        let id = tagged(&db, root, &old, "drums");
+        let id = collected(&db, root, &old, "drums");
         fs::rename(&old, &new).unwrap();
 
         let renamed = rename_event(&old, &new);
@@ -923,7 +923,7 @@ mod tests {
         let kick = inner.join("kick.wav");
         write_wav(&kick);
         let db = memory_db();
-        let id = tagged(&db, &outer, &kick, "drums");
+        let id = collected(&db, &outer, &kick, "drums");
         index(&db, &inner, &mut |_| {});
 
         let created = event(EventKind::Create(CreateKind::File), &[&kick]);
@@ -932,7 +932,7 @@ mod tests {
         apply(&db, &[outer.clone(), inner.clone()], &created);
         assert_eq!(known(&db, &outer), std::slice::from_ref(&kick));
         assert_eq!(db::file_id(&db, &kick).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
@@ -1053,7 +1053,7 @@ mod tests {
         let kick = root.join("kick.wav");
         write_wav(&kick);
         let db = memory_db();
-        let id = tagged(&db, root, &kick, "drums");
+        let id = collected(&db, root, &kick, "drums");
         let roots = [root.to_path_buf()];
         let burst = [
             event(EventKind::Remove(RemoveKind::File), &[&kick]),
@@ -1063,12 +1063,12 @@ mod tests {
         ];
 
         // Saved again in place (an editor's atomic save): still on disk at
-        // the end, so the row and its tags stay.
+        // the end, so the row and its collections stay.
         for event in &burst {
             apply(&db, &roots, event);
         }
         assert_eq!(db::file_id(&db, &kick).unwrap(), Some(id));
-        assert_eq!(db::tags_of(&db, id).unwrap(), ["drums"]);
+        assert_eq!(collections_of(&db, id), ["drums"]);
 
         fs::remove_file(&kick).unwrap();
         for event in &burst {
@@ -1118,7 +1118,7 @@ mod tests {
         let kick = root.join("kick.wav");
         write_wav(&kick);
         let db = memory_db();
-        let id = tagged(&db, root, &kick, "drums");
+        let id = collected(&db, root, &kick, "drums");
         // Truncated by a program about to write it again.
         fs::write(&kick, b"").unwrap();
 
@@ -1156,14 +1156,14 @@ mod tests {
         write_wav(&kick);
         write_wav(&snare);
         let mut db = memory_db();
-        let id = tagged(&db, root, &kick, "drums");
+        let id = collected(&db, root, &kick, "drums");
         let Some(_lock) = Locked::new(&locked) else {
             return;
         };
 
         catch_up(&mut db, root, &mut ignore).unwrap();
         // Expected: a sample that cannot be reached is not proven gone, and
-        // forgetting it loses its tags (as with an unplugged disk).
+        // forgetting it loses its collections (as with an unplugged disk).
         assert_eq!(db::file_id(&db, &kick).unwrap(), Some(id));
         assert_eq!(known(&db, root), [kick, snare]);
     }

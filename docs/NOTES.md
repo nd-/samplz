@@ -23,7 +23,7 @@ gather and organise samples (for musicians, alongside a DAW). Windows is not bui
 - Before handing back: `cargo build`, `cargo clippy` and `cargo fmt` without warnings.
 - Starting the app from scratch: `packaging/reset-app.sh`.
   - It lists samplz's own data on this machine (the database or `SAMPLZ_DB`, the window state,
-    the web view's storage, the caches, for both `fr.dataetic.samplz` and `samplz-app`).
+    the web view's storage, the caches, for both `app.samplz.desktop` and `samplz-app`).
   - `--apply` moves it to the trash (`~/.Trash` on Mac, `gio trash` on Linux), never deleting;
     it refuses while samplz runs.
   - Its Linux paths are deduced, not tried yet.
@@ -698,7 +698,7 @@ The two formats:
       Fedora 36.
     - At each release, the version in `index.html` and `download.js` is changed (the packages'
       links name it): `grep -rn 1.0.0 site` finds every place.
-    - `matomo.js`: the publisher's Matomo (`matomo.dataetic.fr`, site 7), without cookies;
+    - `matomo.js`: the publisher's Matomo (`stats.samplz.app`, site 7), without cookies;
       Matomo's own settings shorten the IP addresses. The AppImage counts as a download
       (`addDownloadExtensions`); the opt-out is in `legal.html`.
     - Published by `.github/workflows/site.yml` on GitHub Pages at each push to `main` that
@@ -1008,7 +1008,7 @@ The two formats:
     taking their room. Linux and Windows keep their own. Headless Chromium hides scroll bars,
     so the tests check the mark only (`mac.spec.js`, `layout.spec.js`).
   - Window size, position and maximised state are saved on closing and restored before showing
-    by `tauri-plugin-window-state` (`~/.config/fr.dataetic.samplz/.window-state.json` on Linux,
+    by `tauri-plugin-window-state` (`~/.config/app.samplz.desktop/.window-state.json` on Linux,
     the system's config folder on Mac), which copes with an unplugged screen.
 
 ### Library and folders
@@ -1872,12 +1872,17 @@ The two formats:
 
 - **Named samplz** since 10 December 2026 (samplr before, never published; the repository made
   public the same day, numbered from 1.0.0, the first version published):
-  - Every name changed, the identifier too (`fr.dataetic.samplz`, so the web view's storage and
-    the window state of samplr are not taken over), and `SAMPLZ_DB`, `SAMPLZ_FFMPEG`.
+  - Every name changed, the identifier too (so the web view's storage and the window state of
+    samplr are not taken over), and `SAMPLZ_DB`, `SAMPLZ_FFMPEG`.
   - The database is: `db::take_over_old_name` renames the data folder `samplr` and its
     `samplr.db` (with `-wal` and `-shm`) when no `samplz` folder is there yet.
   - What keeps the old name on purpose: the signing files, out of the repository; the local
     clone's folder may still be called `samplr`.
+- **Identifier `app.samplz.desktop`** since 13 December 2026, after the site's domain
+  `samplz.app` (another one in 1.0.0 and 1.1.0):
+  - The web view's storage, the caches and the window state of those versions are not taken
+    over: an updated app starts with the default settings and window.
+  - The database is kept: its folder, `samplz`, does not depend on the identifier.
 - **Never move audio files without an explicit user action**: DAW projects point to their
   paths. Prefer virtual collections (collections, favourites, smart folders).
 - App data in the system's standard folder (`~/.local/share` on Linux,

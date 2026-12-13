@@ -46,7 +46,7 @@ _paq.push([
 _paq.push(["trackPageView"]);
 _paq.push(["enableLinkTracking"]);
 (() => {
-  const server = "https://matomo.dataetic.fr/";
+  const server = "https://stats.samplz.app/";
   _paq.push(["setTrackerUrl", server + "matomo.php"]);
   _paq.push(["setSiteId", "7"]);
   const script = document.createElement("script");

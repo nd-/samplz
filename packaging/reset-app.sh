@@ -11,7 +11,7 @@ apply=false
 [ "${1:-}" = "--apply" ] && apply=true
 
 # Both names: the installed app's identifier, and the binary `cargo run` starts.
-names=(fr.dataetic.samplz samplz-app)
+names=(app.samplz.desktop samplz-app)
 
 case "$(uname -s)" in
     Darwin)

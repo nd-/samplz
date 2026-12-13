@@ -419,6 +419,12 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     BPM 71.1 % against 70.0 % on GiantSteps, 78.3 % against 80.3 % on the MIDI pieces.
   - The MIDI pieces' tempo is the one written in their file, sometimes half or double the one
     counted; neither set is of dub or reggae, where a groove is as much 70 as 140.
+  - Then on the user's own music (`~/Musique`, 1578 pieces of dub, electronic, funk, hip-hop,
+    jazz and trance), against the BPM tags MusicBrainz Picard wrote (AcousticBrainz, itself an
+    estimate): bpm-key agreed far more (dub 89 % against 46 %, electronic 75 % against 63 %),
+    but read the dub at twice its tempo: on 29 pieces the user knows to be under 100 BPM, 3
+    under 105 with bpm-key's prior (140), 25 with 100, 29 with 80. A prior per genre (the file's
+    genre tag, its folder's words) was offered and declined: Double and Halve tempo instead.
   - Measured on the 1670 loops of the Linux library whose name gives the tempo (the experiment
     is not kept in the repository): right 62.9 % of the time, half or double 15.1 %, 63.7 %
     under 4 s; the tempo is among the candidates for 92.1 % of them.

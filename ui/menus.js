@@ -169,7 +169,18 @@ function detectButton() {
     const automatic = menuButton("Automatic", () => setChosen("set_tempo", "auto"));
     automatic.classList.add("method");
     automatic.title = "Back to the tempo worked out: name, file, then the sound for a loop";
-    button.replaceWith(label, automatic, ...choices);
+    const withTempo = selectedSamples().some((sample) => sample.bpm);
+    const octaves = [
+      ["Double tempo", 2],
+      ["Halve tempo", 0.5],
+    ].map(([text, factor]) => {
+      const choice = menuButton(text, () => scaleChosenTempo(factor));
+      choice.classList.add("method");
+      choice.disabled = !withTempo;
+      choice.title = "Each sample's tempo, kept as set by hand";
+      return choice;
+    });
+    button.replaceWith(label, automatic, ...choices, ...octaves);
   });
   return button;
 }
@@ -185,6 +196,33 @@ async function setChosen(command, value) {
   }
   await refresh({ stopIfGone: false });
   flash(rowsOf(paths));
+}
+
+// Each sample's own tempo doubled or halved: the sound finds the beat more
+// surely than its octave (a dub counted at 80 is read at 160), which the
+// listener settles for a whole album at once.
+async function scaleChosenTempo(factor) {
+  const paths = chosenPaths();
+  const byTempo = new Map();
+  let kept = 0;
+  for (const sample of selectedSamples()) {
+    const bpm = Math.round((sample.bpm ?? 0) * factor);
+    if (!sample.bpm || bpm < 20 || bpm > 400) {
+      kept++;
+      continue;
+    }
+    byTempo.set(bpm, [...(byTempo.get(bpm) ?? []), sample.path]);
+  }
+  try {
+    for (const [bpm, group] of byTempo) await invoke("set_tempo", { paths: group, value: String(bpm) });
+  } catch (error) {
+    showError(error);
+  }
+  await refresh({ stopIfGone: false });
+  flash(rowsOf(paths));
+  const changed = paths.length - kept;
+  status.textContent = `Tempo ${factor > 1 ? "doubled" : "halved"} for ${changed} sample(s)`;
+  if (kept > 0) showError(`${kept} sample(s) kept their tempo: none, or it would leave 20 to 400 BPM`);
 }
 
 // The tempo found by `method` replaces any other, even one typed by hand.

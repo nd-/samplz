@@ -248,6 +248,42 @@ test("Detect BPM on a selection says how many gave no tempo", async ({ page }) =
   await page.locator("#error-close").click();
 });
 
+test("Double and Halve tempo in Detect BPM set the tempo by hand", async ({ page }) => {
+  await menuOf(page, BASS);
+  await entry(page, "Detect BPM…").click();
+  await entry(page, "Double tempo").click();
+  await expect(page.locator("#status")).toHaveText("Tempo doubled for 1 sample(s)");
+  expect((await calls(page, "set_tempo")).at(-1)).toEqual({
+    paths: ["/lib/Loops/Bass 1 120BPM Am.wav"],
+    value: "240",
+  });
+  await menuOf(page, BASS);
+  await entry(page, "Detect BPM…").click();
+  await entry(page, "Halve tempo").click();
+  expect((await calls(page, "set_tempo")).at(-1)).toEqual({
+    paths: ["/lib/Loops/Bass 1 120BPM Am.wav"],
+    value: "120",
+  });
+});
+
+test("Double tempo leaves the samples without a tempo and says so", async ({ page }) => {
+  // The loop and a kick, which has no tempo.
+  await page.locator("#autoplay").uncheck();
+  await name(page, MONO).click();
+  await name(page, BASS).click({ modifiers: ["ControlOrMeta"] });
+  await name(page, BASS).click({ button: "right" });
+  await entry(page, "Detect BPM…").click();
+  await entry(page, "Double tempo").click();
+  await expect(page.locator("#error-text")).toHaveText(
+    "1 sample(s) kept their tempo: none, or it would leave 20 to 400 BPM",
+  );
+  expect((await calls(page, "set_tempo")).at(-1)).toEqual({
+    paths: ["/lib/Loops/Bass 1 120BPM Am.wav"],
+    value: "240",
+  });
+  await page.locator("#error-close").click();
+});
+
 test("Automatic in Detect BPM brings back the tempo worked out", async ({ page }) => {
   await menuOf(page, BASS);
   await entry(page, "Detect BPM…").click();

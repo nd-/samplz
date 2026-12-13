@@ -1606,6 +1606,14 @@ The two formats:
       method in `files.bpm_origin` (migration 12; NULL typed by hand, which `set_tempo` writes
       back), shown as coming from that method plus ", chosen with Detect BPM"
       (`SampleInfo::bpm_fixed`: stored, it no longer follows a rename).
+    - Then "Double tempo" and "Halve tempo" (`scaleChosenTempo` in `menus.js`): each sample's
+      tempo shown, doubled or halved and rounded, sent through `set_tempo` (one call per tempo,
+      kept as typed by hand); a sample without one, or leaving 20 to 400, keeps its own and is
+      counted in an error. Greyed when no sample of the selection has a tempo.
+    - A decision taken: the octave of a piece's tempo is not chosen after its name, its folder
+      or its genre; bpm-key's prior stays at 140, which reads a dub at twice the tempo it is
+      counted at (measured on the user's dub: 3 of 29 under 105 BPM, all 29 with a prior of
+      80, which gave 10 % on GiantSteps), and these two actions put an album right.
   - The detection from the sound never overrides a stored tempo.
   - Never decode a whole file into memory for an analysis: a 3-hour recording took the
     machine's memory.

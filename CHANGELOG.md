@@ -7,6 +7,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 ### Added
 
 - Rename a collection: "Rename…" in its right-click menu, or F2 on it; its samples and its colour stay.
+- Double tempo and Halve tempo, in the row menu's Detect BPM…, for the whole selection: a piece read at twice or half its tempo is put right at once.
 
 ### Changed
 

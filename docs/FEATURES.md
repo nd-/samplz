@@ -159,6 +159,10 @@ Other ways to set it:
   silence a wrong guess.
 - **Detect BPM…** in the row menu picks one method (name, file, length or sound) and shows what
   each one gives for the sample.
+- **Double tempo** and **Halve tempo**, at the end of Detect BPM…, double or halve each selected
+  sample's own tempo, kept as set by hand. The sound says the beat more surely than whether a
+  groove is counted at 80 or at 160 (a dub is often read at twice its tempo): an album read at
+  the wrong octave is put right in two clicks.
 - **Automatic** goes back to the guess.
 
 ### Key

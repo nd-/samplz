@@ -1174,8 +1174,8 @@ The two formats:
     px, `maxFittedWidth`; the defaults, Collections 200 px, are only first widths).
   - Folder takes the rest, at least its own width (its handle sets that least width, never
     under 120 px, `minFolderWidth`; widened past the list's edge, the list scrolls sideways); ★
-    and × have fixed widths; Tags is narrowed like any other column, its tags ending with an
-    ellipsis.
+    and × have fixed widths; Collections is narrowed like any other column, its names ending
+    with an ellipsis.
   - When the widths plus Folder's minimum do not fit, the table grows wider than the list,
     which scrolls sideways. `applyColumnWidths` sets the tables' `width` in pixels (the larger
     of the list's width and what the columns need), recomputed on window resize and folding:

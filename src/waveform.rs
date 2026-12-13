@@ -11,12 +11,29 @@ use rodio::Source;
 /// its share of the file, which is what a waveform drawing needs.
 pub const POINTS: usize = 1024;
 
+/// The stretch of sound of each of the finer peaks a waveform is drawn from
+/// once zoomed in, in seconds: a sound longer than `POINTS` of them gets
+/// them besides its `POINTS` peaks, whose share of a long sound is too wide
+/// to tell its hits apart.
+pub const DETAIL_SECONDS: f64 = 0.01;
+
+/// No more finer peaks than this (128 KB in the database): reaching it, they
+/// are merged two by two, so that a sound over 11 minutes gets them coarser.
+const DETAIL_MAX: usize = 65_536;
+
 /// The lowest and highest sample value (between -1 and 1) over a stretch of sound.
 pub type Peak = (f32, f32);
 
-/// What one decoding of a sound gives: its peaks, its measures, and where
-/// its attacks are, in seconds.
-pub type Measured = (Vec<Peak>, Measures, Vec<f32>);
+/// What one decoding of a sound gives.
+pub struct Measured {
+    pub peaks: Vec<Peak>,
+    pub measures: Measures,
+    /// Where its attacks are, in seconds.
+    pub attacks: Vec<f32>,
+    /// Its finer peaks, for a sound longer than `POINTS` of them (see
+    /// `DETAIL_SECONDS`).
+    pub detail: Option<Vec<Peak>>,
+}
 
 /// A waveform brought down to `bars` values from 0 to 1, each the loudest
 /// of its stretch of peaks, low or high: the small waveform of a row of the
@@ -65,7 +82,7 @@ pub struct Measures {
 /// Every channel goes into the same peaks: the drawing shows the loudest
 /// channel at each moment.
 pub fn compute(path: &Path) -> Result<(Vec<Peak>, Measures), Box<dyn Error>> {
-    measure(path).map(|(peaks, measures, _)| (peaks, measures))
+    measure(path).map(|measured| (measured.peaks, measured.measures))
 }
 
 /// As `compute`, with where the sound's attacks are, in seconds (see
@@ -97,6 +114,12 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
     let mut buckets: Vec<Peak> = Vec::with_capacity(2 * POINTS);
     let mut frames_per_bucket = 1;
     let mut frames_in_current = 0;
+    // The finer peaks, at a set stretch rather than a share of the sound.
+    let mut detail: Vec<Peak> = Vec::new();
+    let mut frames_per_detail =
+        ((DETAIL_SECONDS * f64::from(decoder.sample_rate().get())).round() as usize).max(1);
+    let mut frames_in_detail = 0;
+    let mut detail_peak: Peak = (f32::MAX, f32::MIN);
 
     for (index, sample) in decoder.enumerate() {
         block.push(sample);
@@ -114,6 +137,7 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
             *low = low.min(sample);
             *high = high.max(sample);
         }
+        detail_peak = (detail_peak.0.min(sample), detail_peak.1.max(sample));
 
         frame_sum += sample;
         // A float WAV may hold values that are no sound (NaN, infinite).
@@ -126,6 +150,16 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
             onsets.push(frame_sum / channels as f32);
             timbre.push(frame_sum / channels as f32);
             frame_sum = 0.0;
+            frames_in_detail += 1;
+            if frames_in_detail == frames_per_detail {
+                detail.push(detail_peak);
+                detail_peak = (f32::MAX, f32::MIN);
+                frames_in_detail = 0;
+                if detail.len() == DETAIL_MAX {
+                    detail = merge_pairs(&detail);
+                    frames_per_detail *= 2;
+                }
+            }
             frames_in_current += 1;
             if frames_in_current == frames_per_bucket {
                 frames_in_current = 0;
@@ -158,7 +192,15 @@ pub fn measure(path: &Path) -> Result<Measured, Box<dyn Error>> {
         Some(rex) => rex.starts(),
         None => onsets.attacks(),
     };
-    Ok((resample(&buckets, POINTS), measures, attacks))
+    if frames_in_detail > 0 {
+        detail.push(detail_peak);
+    }
+    Ok(Measured {
+        peaks: resample(&buckets, POINTS),
+        measures,
+        attacks,
+        detail: (detail.len() > POINTS).then_some(detail),
+    })
 }
 
 /// Integrated loudness in LUFS and sample peak in dBFS.
@@ -350,6 +392,24 @@ mod tests {
         // Half of full scale: -6 dBFS.
         assert!((measures.peak_db.unwrap() + 6.02).abs() < 0.05);
         assert!(measures.lufs.is_some());
+    }
+
+    #[test]
+    fn a_sound_over_ten_seconds_gets_a_peak_every_ten_milliseconds() {
+        let dir = TempDir::new();
+        let path = dir.path().join("long.wav");
+        // Twelve seconds of silence but one full-scale click at 6.005 s.
+        let mut samples = vec![0i16; 12 * 44_100];
+        samples[6 * 44_100 + 220] = i16::MAX;
+        write_sound(&path, 1, &samples);
+        let detail = measure(&path).unwrap().detail.unwrap();
+        assert_eq!(detail.len(), 1200);
+        let loud: Vec<usize> = (0..detail.len()).filter(|&i| detail[i].1 > 0.9).collect();
+        assert_eq!(loud, [600]);
+
+        let short = dir.path().join("short.wav");
+        write_sound(&short, 1, &swing(5 * 44_100));
+        assert!(measure(&short).unwrap().detail.is_none());
     }
 
     #[test]

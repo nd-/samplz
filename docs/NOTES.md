@@ -359,7 +359,7 @@ Tables:
 
 Schema changes:
 
-- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 20 so
+- They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 22 so
   far), each step runs once, under `BEGIN IMMEDIATE` so that the app and a command opening the
   database together do not both run it.
 - A new database goes through every step too (the `CREATE TABLE`s are version 0): add a column
@@ -375,6 +375,12 @@ Waveforms:
 - A waveform is 1024 (min, max) peaks over all channels, stored as signed bytes (2 KB), with
   the file's size and modification date: if either has changed, the waveform is stale and
   computed again.
+- A sound over 10.24 s also gets finer peaks, one every 10 ms (`waveform::DETAIL_SECONDS`), in
+  `waveforms.detail` (migration 22; NULL for a shorter sound, whose 1024 are finer already),
+  merged two by two on reaching 65 536 (`DETAIL_MAX`, 128 KB), so coarser past 11 minutes. The
+  page's `waveform` command sends them in place of the 1024 (`samplz::detailed_peaks`), so
+  that zooming goes down to a few seconds; the list's small waveforms, `samplz wave` and the
+  sound's print keep the 1024.
 - Its row also holds, measured during the same decoding (`waveform::compute`):
   - the loudness: `lufs`, integrated per EBU R128 through the `ebur128` crate, none under 0.4
     s, the standard's block; `peak_db`, the sample peak; `rms_db` (migration 15), every sample
@@ -382,7 +388,8 @@ Waveforms:
     `SampleInfo::crest_db`, shown in the RMS and Crest columns and the inspector's Details;
   - the tempo detected from the sound (`detected_bpm`, see `pulse` below);
   - the timbre (`timbre`, see `src/timbre.rs` below);
-  - `measured` = 7 (`MEASURED` in `db.rs`).
+  - `measured` = 9 (`MEASURED` in `db.rs`; migration 22 left the sounds of 10.24 s or less
+    at 9, the others measured again for their finer peaks).
 - A row with `measured` below `MEASURED` is stale: the background thread measures it again
   once, telling the page every 5 s so that the columns fill in; the older
   loudness is shown meanwhile.
@@ -742,8 +749,9 @@ The two formats:
     marks, the region lit, the playhead (`placePlayhead`), and the pointer back to a time
     (`regionAt`); what is outside the part shown is placed past `#wave-box`'s edges, which cut
     it.
-  - Zoom stops where one of the 1024 cached peaks would be wider than 4 px (`maxPeakWidth`);
-    the part shown is not decoded again for finer peaks.
+  - Zoom stops where one of the peaks the page got would be wider than 4 px (`maxPeakWidth`):
+    the 1024, or a long sound's finer ones (one every 10 ms, see Waveforms), down to about 4 s
+    across 1500 px; the part shown is not decoded again.
   - The playhead does not make the view follow it. The wheel is taken (`preventDefault`, a
     non-passive listener) so it does not reach the list.
 - Playhead: a `<div>` over the waveform moved in CSS.
@@ -891,10 +899,20 @@ The two formats:
   - Attacks come from `pulse::Onsets::attacks` during the waveform's decoding: steps of the
     attack envelope (5.8 ms) with a clear rise (`CLEAR_ATTACK`), where the level rises about 6
     dB over the three steps before (`LEVEL_RISE`), within 40 dB of the loudest step
-    (`ATTACK_FLOOR`), 60 ms apart at least, 256 at most, none in the first 60 ms nor past 64 s;
-    stored as `f32` seconds in `waveforms.attacks` (migration 17), asked by the page after the
-    waveform (`attacks` command → `samplz::attacks`, measured and cached like `peaks`). Dub
-    echoes count as attacks.
+    (`ATTACK_FLOOR`), 60 ms apart at least, none in the first 60 ms, over the whole sound up to
+    the envelope's 20 minutes (16 384 at most, `MAX_ATTACKS`); stored as `f32` seconds in
+    `waveforms.attacks` (migration 17), asked by the page after the waveform (`attacks`
+    command → `samplz::attacks`, measured and cached like `peaks`). Dub echoes count as
+    attacks.
+  - A piece of music has about 4 or 5 a second, a mark a pixel or less when it is seen whole:
+    the regions follow the zoom (`regions` in `player.js`), an attack
+    cutting one only at 6 px at least from the cut before and the next kept
+    (`minRegionWidth`), so that zooming in parts them again. The regions chosen are kept in
+    seconds (`chosenRegion`: `start`, `end`, `anchor`), their ends always cuts, so that they
+    stay chosen whatever the zoom; a press is followed in seconds too (`timeAt`,
+    `sameRegion`).
+  - Until migration 21 (`measured` = 8), they stopped at 64 s and at 256; the migration leaves
+    the sounds of 64 s or less with fewer than 256 as they are, the others measured again.
   - In Rust a region ends in the sound itself, to the sample (`looping::Limited`, between the
     decoder and `Looping`, counted from the player's seek to the region's start), not by
     stopping the player (polled only every 100 ms). The playhead stops at the region's end
@@ -1590,8 +1608,8 @@ The two formats:
       on 198 pieces rendered from MIDI files of the Lakh MIDI Dataset at a steady tempo:
       right 78.5 % and 80.8 %, right or at another octave 93.2 % and 98.0 % (see
       `docs/HISTORY.md`).
-    - The regions stay those of the first 64 s; `db::search` shows the tempo of a sound over
-      64 s as it does a loop's, without making it a loop.
+    - `db::search` shows the tempo of a sound over 64 s as it does a loop's, without making it
+      a loop.
     - Migration 20 left the waveforms of the sounds of 64 s or less at `measured` = 7: only the
       longer ones are measured again for it.
   - The octave is the hard part, decided by the likelihood.

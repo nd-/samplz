@@ -306,7 +306,8 @@ and short sounds are never cut.
   on that edge gives the bar its own height back.
 - **Zoom:** the mouse wheel over the waveform zooms on the time under the pointer. Sideways
   scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the
-  ruler shows the whole sample again.
+  ruler shows the whole sample again. A sound over 10 seconds keeps a peak every 10
+  milliseconds, so that zooming goes down to a few seconds of a piece of music.
 
 ### Regions
 
@@ -314,7 +315,10 @@ and short sounds are never cut.
 accent colour](images/regions.png)
 
 samplz cuts each sound into **regions** at its attacks: each drum hit of a loop, each stab of a
-phrase. A dashed line marks the start of each region.
+phrase, the whole length of a piece of music. A dashed line marks the start of each region.
+Attacks too close to tell apart on screen make one region: on a piece seen whole, a region
+holds a few hits, and zooming in parts them, down to each one. Regions chosen stay chosen
+while you zoom.
 
 - **Click a region** to play it alone, once.
 - **Drag along the waveform** to choose several regions: they play from the first one's start

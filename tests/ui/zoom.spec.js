@@ -106,9 +106,69 @@ test("another sample is shown whole, and a double-click on the ruler shows it al
   expect((await labels(page))[0]).toBe("0.0");
 });
 
+test("finer peaks, a long sound's, let the zoom go further", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__peakCount = 32768;
+  });
+  await name(page, BASS + 1).click();
+  await name(page, BASS).click();
+  await expect.poll(() => page.evaluate(() => peaks.length)).toBe(32768);
+  for (let i = 0; i < 60; i++) await wheelAt(page, 0.5, -600);
+  const [from, to] = await page.evaluate(() => viewRange());
+  const width = (await page.locator("#wave").boundingBox()).width;
+  expect(to - from).toBeCloseTo(width / 4 / 32768, 4);
+});
+
 test("the wheel over the waveform does not scroll the list", async ({ page }) => {
   const before = await page.locator("#list").evaluate((box) => box.scrollTop);
   await wheelAt(page, 0.5, 600);
   await wheelAt(page, 0.5, -600);
   expect(await page.locator("#list").evaluate((box) => box.scrollTop)).toBe(before);
+});
+
+// An attack every 5 ms: 399 of them, a few pixels apart over the whole
+// sample.
+async function crowdedAttacks(page) {
+  await page.evaluate(() => {
+    window.__attacksFor = (path) =>
+      path.includes("Bass 1 ") ? Array.from({ length: 399 }, (_, i) => (i + 1) * 0.005) : [];
+  });
+  await name(page, BASS + 1).click();
+  await name(page, BASS).click();
+  await expect(page.locator("#wave-marks i").first()).toBeAttached();
+}
+
+// Where the marks are on screen, in pixels from the waveform's left edge.
+const markPixels = (page) =>
+  page.evaluate(() => {
+    const box = document.getElementById("wave").getBoundingClientRect();
+    return [...document.querySelectorAll("#wave-marks i")].map((mark) => mark.getBoundingClientRect().left - box.left);
+  });
+
+test("attacks too close on screen make one region, and zooming in parts them", async ({ page }) => {
+  await crowdedAttacks(page);
+  const marks = await markPixels(page);
+  expect(marks.length).toBeGreaterThan(10);
+  expect(marks.length).toBeLessThan(399);
+  for (let i = 1; i < marks.length; i++) expect(marks[i] - marks[i - 1]).toBeGreaterThanOrEqual(5.9);
+  expect(await page.evaluate(() => regions().length)).toBe(marks.length + 1);
+  for (let i = 0; i < 30; i++) await wheelAt(page, 0.5, -600);
+  await expect(page.locator("#wave-marks i")).toHaveCount(399);
+});
+
+test("a region chosen zoomed in stays chosen once zoomed out", async ({ page }) => {
+  await crowdedAttacks(page);
+  for (let i = 0; i < 30; i++) await wheelAt(page, 0.5, -600);
+  const box = await page.locator("#wave").boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const chosen = () => page.evaluate(() => [chosenRegion.start, chosenRegion.end]);
+  const [start, end] = await chosen();
+  expect(end - start).toBeCloseTo(0.005, 5);
+  await page.locator("#wave-ruler").dblclick();
+  expect(await shown(page)).toEqual([0, 2]);
+  expect(await chosen()).toEqual([start, end]);
+  const range = await page.evaluate(() => chosenRange());
+  expect(range[0]).toBe(range[1]);
+  // The region lit is that one still, a pixel wide or so.
+  expect((await page.locator("#wave-region").boundingBox()).width).toBeLessThan(5);
 });

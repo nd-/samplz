@@ -113,14 +113,15 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
-const SCHEMA_VERSION: i64 = 20;
+const SCHEMA_VERSION: i64 = 22;
 
 /// What a waveform's row holds, in `waveforms.measured`: 1 the loudness, 2
 /// the tempo detected too, 3 the timbre too, 4 the RMS too, 5 the attacks
 /// too, 6 the tempo of the sounds too long to be loops, 7 that tempo found
-/// through bpm-key. A row of an older version is stale: computed again,
-/// once, in the background, its loudness shown meanwhile.
-const MEASURED: i64 = 7;
+/// through bpm-key, 8 the attacks of the whole sound, 9 the finer peaks. A
+/// row of an older version is stale: computed again, once, in the
+/// background, its loudness shown meanwhile.
+const MEASURED: i64 = 9;
 
 /// Brings a database created by an older samplz up to date. Its version is
 /// kept by SQLite (`user_version`, 0 for a new database); each step runs once.
@@ -361,6 +362,28 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
              WHERE measured = 6
                AND file_id IN (SELECT id FROM files WHERE duration_secs <= 64);
              PRAGMA user_version = 20;",
+        )?;
+    }
+    if version < 21 {
+        // `MEASURED` 8 finds the attacks past 64 s and past the 256 kept
+        // before: a shorter sound with fewer is up to date as it is.
+        db.execute_batch(
+            "UPDATE waveforms SET measured = 8
+             WHERE measured = 7
+               AND coalesce(length(attacks), 0) < 256 * 4
+               AND file_id IN (SELECT id FROM files WHERE duration_secs <= 64);
+             PRAGMA user_version = 21;",
+        )?;
+    }
+    if version < 22 {
+        // The finer peaks of a sound (see `waveform::DETAIL_SECONDS`), NULL
+        // for one too short to have any: those are up to date as they are.
+        db.execute_batch(
+            "ALTER TABLE waveforms ADD COLUMN detail BLOB;
+             UPDATE waveforms SET measured = 9
+             WHERE measured = 8
+               AND file_id IN (SELECT id FROM files WHERE duration_secs <= 10.24);
+             PRAGMA user_version = 22;",
         )?;
     }
     db.execute_batch("COMMIT")?;
@@ -722,6 +745,38 @@ pub fn save_attacks(db: &Connection, file_id: i64, attacks: &[f32]) -> Result<()
         params![file_id, bytes],
     )?;
     Ok(())
+}
+
+/// Saves a sound's finer peaks, or none, in its waveform's row (written just
+/// before by `save_waveform`).
+pub fn save_detail(
+    db: &Connection,
+    file_id: i64,
+    detail: Option<&[Peak]>,
+) -> Result<(), Box<dyn Error>> {
+    db.execute(
+        "UPDATE waveforms SET detail = ?2 WHERE file_id = ?1",
+        params![file_id, detail.map(waveform::to_bytes)],
+    )?;
+    Ok(())
+}
+
+/// A sample's finer peaks if its waveform is up to date: `Some(None)` for a
+/// sound too short to have any.
+pub fn detail(
+    db: &Connection,
+    file_id: i64,
+    stamp: FileStamp,
+) -> Result<Option<Option<Vec<Peak>>>, Box<dyn Error>> {
+    let bytes: Option<Option<Vec<u8>>> = db
+        .query_row(
+            "SELECT detail FROM waveforms
+             WHERE file_id = ?1 AND size = ?2 AND modified = ?3 AND measured = ?4",
+            params![file_id, stamp.size, stamp.modified, MEASURED],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(bytes.map(|bytes| bytes.map(|bytes| waveform::from_bytes(&bytes))))
 }
 
 /// Where a sample's attacks are, in seconds, if its waveform is up to date.
@@ -1845,6 +1900,7 @@ mod tests {
             "DROP INDEX waveforms_sound;
              ALTER TABLE waveforms DROP COLUMN sound;
              ALTER TABLE files DROP COLUMN added;
+             ALTER TABLE waveforms DROP COLUMN detail;
              PRAGMA user_version = 17;",
         )
         .unwrap();
@@ -1875,11 +1931,80 @@ mod tests {
         }
         db.execute_batch(
             "UPDATE waveforms SET measured = 6;
+             ALTER TABLE waveforms DROP COLUMN detail;
              PRAGMA user_version = 19;",
         )
         .unwrap();
         set_up(&db).unwrap();
         assert!(has_waveform(&db, short, stamp).unwrap());
+        assert!(!has_waveform(&db, long, stamp).unwrap());
+    }
+
+    #[test]
+    fn only_sounds_whose_attacks_were_cut_short_are_measured_again() {
+        let db = new_db();
+        let stamp = FileStamp {
+            size: 100,
+            modified: 1_000,
+        };
+        let few = add(&db, "/lib/loop.wav");
+        let many = add(&db, "/lib/busy.wav");
+        let long = add(&db, "/lib/piece.wav");
+        db.execute("UPDATE files SET duration_secs = 200 WHERE id = ?1", [long])
+            .unwrap();
+        for (id, count) in [(few, 10), (many, 256), (long, 100)] {
+            save_waveform(
+                &db,
+                id,
+                stamp,
+                &[(-0.5, 0.5); 4],
+                waveform::Measures::default(),
+            )
+            .unwrap();
+            save_attacks(&db, id, &vec![0.5; count]).unwrap();
+        }
+        db.execute_batch(
+            "UPDATE waveforms SET measured = 7;
+             ALTER TABLE waveforms DROP COLUMN detail;
+             PRAGMA user_version = 20;",
+        )
+        .unwrap();
+        set_up(&db).unwrap();
+        assert!(has_waveform(&db, few, stamp).unwrap());
+        assert!(!has_waveform(&db, many, stamp).unwrap());
+        assert!(!has_waveform(&db, long, stamp).unwrap());
+    }
+
+    #[test]
+    fn only_sounds_over_ten_seconds_are_measured_again_for_their_finer_peaks() {
+        let db = new_db();
+        let stamp = FileStamp {
+            size: 100,
+            modified: 1_000,
+        };
+        let short = add(&db, "/lib/loop.wav");
+        let long = add(&db, "/lib/phrase.wav");
+        db.execute("UPDATE files SET duration_secs = 30 WHERE id = ?1", [long])
+            .unwrap();
+        for id in [short, long] {
+            save_waveform(
+                &db,
+                id,
+                stamp,
+                &[(-0.5, 0.5); 4],
+                waveform::Measures::default(),
+            )
+            .unwrap();
+        }
+        db.execute_batch(
+            "UPDATE waveforms SET measured = 8;
+             ALTER TABLE waveforms DROP COLUMN detail;
+             PRAGMA user_version = 21;",
+        )
+        .unwrap();
+        set_up(&db).unwrap();
+        assert!(has_waveform(&db, short, stamp).unwrap());
+        assert_eq!(detail(&db, short, stamp).unwrap(), Some(None));
         assert!(!has_waveform(&db, long, stamp).unwrap());
     }
 
@@ -2231,6 +2356,7 @@ mod tests {
              DROP INDEX waveforms_sound;
              ALTER TABLE waveforms DROP COLUMN sound;
              ALTER TABLE files DROP COLUMN added;
+             ALTER TABLE waveforms DROP COLUMN detail;
              PRAGMA user_version = 12;"
         ))
         .unwrap();

@@ -456,7 +456,9 @@
         : [];
       return { size: 2_500_000, modified: 1_700_000_000, tags };
     },
-    waveform: () => Array.from({ length: 1024 }, (_, i) => [-Math.abs(Math.sin(i / 20)), Math.abs(Math.sin(i / 20))]),
+    // `__peakCount`: how many peaks a test wants, as a long sound's finer ones.
+    waveform: () =>
+      Array.from({ length: window.__peakCount ?? 1024 }, (_, i) => [-Math.abs(Math.sin(i / 20)), Math.abs(Math.sin(i / 20))]),
     // A decaying shape for every sample, the first two never measured.
     mini_waveforms: ({ paths, bars }) =>
       paths.map((path) =>

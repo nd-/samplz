@@ -858,14 +858,15 @@ fn add_folder(folder: PathBuf, library: State<Library>, app: AppHandle) -> Resul
     })
 }
 
-/// The waveform of a sample of the database, computed and cached first if
-/// needed (a long file can take a moment). Each peak reaches the page as a
+/// The waveform of a sample of the database, its finer peaks for a long
+/// sound (see `samplz::detailed_peaks`), computed and cached first if needed
+/// (a long file can take a moment). Each peak reaches the page as a
 /// `[low, high]` pair.
 #[tauri::command(async)]
 fn waveform(path: PathBuf) -> Result<Vec<Peak>, String> {
     let db = db::open().map_err(|e| e.to_string())?;
     let file_id = file_id(&db, &path)?;
-    samplz::peaks(&db, file_id, &path).map_err(|e| e.to_string())
+    samplz::detailed_peaks(&db, file_id, &path).map_err(|e| e.to_string())
 }
 
 /// The small waveforms of the list's rows: for each path, in order, its

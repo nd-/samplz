@@ -172,40 +172,66 @@ const waveRegion = document.getElementById("wave-region");
 // The attacks known, and the sample they are of: those of another sample
 // (the selection moved on) count for nothing.
 let attacks = { path: null, seconds: [] };
-// The regions chosen last, from `first` to `last`, and their sample;
-// `anchor`: the one pressed first, which Shift+click extends from.
-let chosenRegion = { path: null, first: 0, last: 0, anchor: 0 };
+// The regions chosen last, from `start` to `end` in seconds, and their
+// sample; `anchor`: the start of the one pressed first, which Shift+click
+// extends from. Kept in seconds, as the regions change with the zoom.
+let chosenRegion = { path: null, start: 0, end: 0, anchor: 0 };
+
+// A region narrower than this on screen is joined to the one before: a
+// piece of music's thousands of attacks would hide its waveform, and
+// zooming in parts them again.
+const minRegionWidth = 6;
 
 // The regions of the selected sample, each `[start, end]` in seconds; none
-// when its length is unknown.
+// when its length is unknown. The ends of the regions chosen stay cuts
+// whatever the zoom.
 function regions() {
   const sample = samples[selected];
   const duration = sample?.duration_secs;
   if (!(duration > 0) || !Number.isFinite(duration)) return [];
   const cuts =
     attacks.path === sample.path ? attacks.seconds.filter((at) => at > 0 && at < duration) : [];
-  const edges = [0, ...cuts, duration];
+  const kept = chosenRegion.path === sample.path ? [chosenRegion.start, chosenRegion.end] : [];
+  const [from, to] = viewRange();
+  const width = waveMarks.clientWidth;
+  const gap = width > 0 ? ((to - from) * duration * minRegionWidth) / width : 0;
+  const edges = [0];
+  for (const cut of cuts) {
+    const after = Math.min(duration, ...kept.filter((at) => at > cut));
+    if (kept.includes(cut) || (cut - edges.at(-1) >= gap && after - cut >= gap)) edges.push(cut);
+  }
+  edges.push(duration);
   return edges.slice(0, -1).map((start, index) => [start, edges[index + 1]]);
+}
+
+// The index of the region of `all` holding `seconds`, the nearest one past
+// an end.
+function regionIndexAt(all, seconds) {
+  const index = all.findIndex(([start, end]) => seconds >= start && seconds < end);
+  if (index !== -1) return index;
+  return seconds < 0 ? 0 : all.length - 1;
 }
 
 // The regions chosen of the selected sample, `[first, last]`, or `null`.
 function chosenRange() {
   const path = samples[selected]?.path;
-  return path !== undefined && chosenRegion.path === path && chosenRegion.last < regions().length
-    ? [chosenRegion.first, chosenRegion.last]
-    : null;
+  if (path === undefined || chosenRegion.path !== path) return null;
+  const all = regions();
+  const first = all.findIndex(([start]) => start === chosenRegion.start);
+  const last = all.findIndex(([, end]) => end === chosenRegion.end);
+  return first === -1 || last < first ? null : [first, last];
 }
 
-// Chooses the regions from `anchor` to `index`, whichever comes first.
-function chooseRegions(anchor, index) {
-  const last = regions().length - 1;
-  const clamp = (region) => Math.min(Math.max(region, 0), last);
-  const [from, to] = [clamp(anchor), clamp(index)];
+// Chooses the regions from the one holding `anchor` to the one holding
+// `at`, in seconds, whichever comes first.
+function chooseRegions(anchor, at) {
+  const all = regions();
+  const [from, to] = [regionIndexAt(all, anchor), regionIndexAt(all, at)];
   chosenRegion = {
     path: samples[selected].path,
-    first: Math.min(from, to),
-    last: Math.max(from, to),
-    anchor: from,
+    start: all[Math.min(from, to)][0],
+    end: all[Math.max(from, to)][1],
+    anchor: all[from][0],
   };
   drawRegions();
 }
@@ -232,7 +258,7 @@ function drawRegions() {
 
 // Esc: no region chosen any more, the whole sample is what plays next.
 function forgetRegions() {
-  chosenRegion = { path: null, first: 0, last: 0, anchor: 0 };
+  chosenRegion = { path: null, start: 0, end: 0, anchor: 0 };
   drawRegions();
 }
 
@@ -278,21 +304,25 @@ function stepRegion(direction) {
   const chosen = chosenRange();
   let index = direction > 0 ? 0 : all.length - 1;
   if (chosen !== null) index = direction > 0 ? chosen[1] + 1 : chosen[0] - 1;
-  chooseRegions(index, index);
+  const [start] = all[Math.min(Math.max(index, 0), all.length - 1)];
+  chooseRegions(start, start);
   playChosen();
 }
 
-// The region under the pointer, the nearest one when it is past an end of
-// the waveform.
-function regionAt(event) {
+// The time under the pointer, in seconds, the nearest end when it is past
+// one of the waveform.
+function timeAt(event) {
   const box = canvas.getBoundingClientRect();
   const duration = samples[selected]?.duration_secs;
   const [from, to] = viewRange();
   const across = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
-  const at = (from + across * (to - from)) * duration;
+  return (from + across * (to - from)) * duration;
+}
+
+// Whether two times are in one region.
+function sameRegion(a, b) {
   const all = regions();
-  const index = all.findIndex(([start, end]) => at >= start && at < end);
-  return index === -1 ? all.length - 1 : index;
+  return regionIndexAt(all, a) === regionIndexAt(all, b);
 }
 
 // The press going on over the waveform: `inside`, it began on a region
@@ -304,32 +334,33 @@ let regionPress = null;
 
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || regions().length === 0) return;
-  const index = regionAt(event);
+  const at = timeAt(event);
+  const index = regionIndexAt(regions(), at);
   const chosen = chosenRange();
   const inside =
     !event.shiftKey && chosen !== null && regions().length > 1 && index >= chosen[0] && index <= chosen[1];
   const outside = !event.shiftKey && !inside && chosen !== null && chosen[0] !== chosen[1];
-  regionPress = { inside, outside, index };
+  regionPress = { inside, outside, at };
   canvas.setPointerCapture(event.pointerId);
   if (inside) {
     // Cut now: ready by the time the pointer leaves the waveform.
     prepareRegionFile();
   } else if (!outside) {
-    chooseRegions(event.shiftKey && chosen !== null ? chosenRegion.anchor : index, index);
+    chooseRegions(event.shiftKey && chosen !== null ? chosenRegion.anchor : at, at);
   }
 });
 
 canvas.addEventListener("pointermove", (event) => {
   if (regionPress === null) return;
   if (regionPress.outside) {
-    const index = regionAt(event);
-    if (index === regionPress.index) return;
+    const at = timeAt(event);
+    if (sameRegion(at, regionPress.at)) return;
     regionPress.outside = false;
-    chooseRegions(regionPress.index, index);
+    chooseRegions(regionPress.at, at);
     return;
   }
   if (!regionPress.inside) {
-    chooseRegions(chosenRegion.anchor, regionAt(event));
+    chooseRegions(chosenRegion.anchor, timeAt(event));
     return;
   }
   const box = canvas.getBoundingClientRect();
@@ -339,10 +370,10 @@ canvas.addEventListener("pointermove", (event) => {
     // Along the waveform, into another region: a new choice from the one
     // pressed, not a drag out. With many regions chosen, hardly any press
     // falls outside them.
-    const index = regionAt(event);
-    if (index !== regionPress.index) {
+    const at = timeAt(event);
+    if (!sameRegion(at, regionPress.at)) {
       regionPress.inside = false;
-      chooseRegions(regionPress.index, index);
+      chooseRegions(regionPress.at, at);
     }
     return;
   }
@@ -523,8 +554,9 @@ function playedFrom() {
 
 // The wheel over the waveform zooms on the time under the pointer, which
 // stays where it is; sideways (a touchpad, or Shift held) it moves along the
-// sound. The peaks are the 1024 kept for the whole sample: zooming stops
-// where one of them would be wider than `maxPeakWidth` pixels. A
+// sound. The peaks are those kept for the sample (one every 10 ms for a
+// sound over 10 s, else 1024): zooming stops where one of them would be
+// wider than `maxPeakWidth` pixels. A
 // double-click on the ruler shows the whole sample again.
 const waveBox = document.getElementById("wave-box");
 const maxPeakWidth = 4;

@@ -79,9 +79,9 @@ const ATTACK_FLOOR: f32 = 9.2;
 /// rising a step apart).
 const ATTACK_GAP_SECONDS: f64 = 0.06;
 
-/// No more attacks than this for one sound: beyond, marks would hide the
-/// waveform.
-const MAX_ATTACKS: usize = 256;
+/// No more attacks than this for one sound (64 KB in its row): 13 a second
+/// over the 20 minutes the envelope holds.
+const MAX_ATTACKS: usize = 16_384;
 
 impl Onsets {
     pub fn new(sample_rate: u32) -> Self {
@@ -146,10 +146,9 @@ impl Onsets {
     /// Where the sound's attacks are, in seconds from its start, to cut it
     /// into regions on the waveform: the steps whose rise is clear, the
     /// highest of its neighbours, and well above the sound's floor. The
-    /// sound's own start is not one. Nothing past the first `MAX_SECONDS`.
+    /// sound's own start is not one. Nothing past the envelope's 20 minutes.
     pub fn attacks(&self) -> Vec<f32> {
-        let steps = (MAX_SECONDS * self.sample_rate / HOP as f64) as usize;
-        let steps = steps.min(self.envelope.len());
+        let steps = self.envelope.len();
         let loudest = self.levels[..steps]
             .iter()
             .copied()
@@ -400,10 +399,10 @@ mod tests {
     }
 
     #[test]
-    fn the_attacks_of_a_long_sound_are_those_of_its_first_minute() {
+    fn the_attacks_of_a_long_sound_go_to_its_end() {
         let attacks = clicks(120.0, 200).attacks();
-        assert!(attacks.len() > 120, "{}", attacks.len());
-        assert!(attacks.iter().all(|at| f64::from(*at) < MAX_SECONDS));
+        assert!(attacks.len() >= 199, "{}", attacks.len());
+        assert!(f64::from(*attacks.last().unwrap()) > 99.0);
     }
 
     #[test]

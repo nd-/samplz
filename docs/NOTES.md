@@ -392,6 +392,12 @@ Schema changes:
 - For the same reason `index` (scan, startup catch-up, a folder appearing) reads the files
   outside any transaction and saves them by batches of 200, each in a short transaction: the
   lock is never held for the whole walk.
+- A transaction that writes is opened by `db::begin_write` (`BEGIN IMMEDIATE`), never by
+  `transaction()`: a deferred one that reads before writing (the `id`s of the samples, then the
+  change) fails at once with "database is locked" while the scan or the waveforms' pass writes,
+  SQLite not waiting then, to avoid a deadlock. Taking the lock first waits for the other
+  writer, up to rusqlite's 5 s. Several rows changed by one command go in one transaction
+  (`add_to_collection`), not one write each that would each have to win the lock.
 
 Waveforms:
 

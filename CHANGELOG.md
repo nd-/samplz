@@ -13,6 +13,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 - The app's icon has its amber bars on a black tile, on the Mac, Linux and Windows alike.
 - The app's identifier is now `app.samplz.desktop`, after the site's domain. On updating, the interface's settings (theme, columns, volume…) and the window's size and place start afresh; the library is kept.
 
+### Fixed
+
+- Putting samples in a collection, marking them as favorites or loops, or changing their tempo, key or type while a scan or the waveforms' pass runs no longer fails with "database is locked".
+
 ## [1.1.0] - 2026-12-13
 
 Thanks to Païkan for the first feedback.

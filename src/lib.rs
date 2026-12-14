@@ -494,7 +494,7 @@ pub fn remove_folder(db: &mut Connection, folder: &Path) -> Result<usize, Box<dy
         Ok(folder) => folder,
         Err(_) => std::path::absolute(folder)?,
     };
-    let transaction = db.transaction()?;
+    let transaction = db::begin_write(db)?;
     let hidden = db::remove_folder(&transaction, &folder)?;
     transaction.commit()?;
     Ok(hidden)
@@ -565,7 +565,7 @@ fn save_batch(
         return;
     }
     let saved = (|| -> Result<Vec<SampleInfo>, Box<dyn Error>> {
-        let transaction = db.unchecked_transaction()?;
+        let transaction = db::begin_write(db)?;
         let mut saved = Vec::with_capacity(batch.len());
         for info in batch.drain(..) {
             match db::save(&transaction, &info) {

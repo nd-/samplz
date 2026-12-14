@@ -9,7 +9,10 @@ use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use rusqlite::functions::FunctionFlags;
-use rusqlite::{Connection, OptionalExtension, named_params, params, params_from_iter};
+use rusqlite::{
+    Connection, OptionalExtension, Transaction, TransactionBehavior, named_params, params,
+    params_from_iter,
+};
 use serde::Serialize;
 
 use crate::timbre::Fingerprint;
@@ -49,6 +52,15 @@ fn take_over_old_name(data: &Path) -> Result<(), Box<dyn Error>> {
         }
     }
     Ok(())
+}
+
+/// A transaction that writes, holding the write lock from its start. A
+/// default (deferred) one that reads before writing, while another
+/// connection writes (a scan, the waveforms' pass), fails at once with
+/// "database is locked": SQLite does not wait then, to avoid a deadlock.
+/// Taking the lock first waits for the other writer, up to the busy timeout.
+pub fn begin_write(db: &Connection) -> rusqlite::Result<Transaction<'_>> {
+    Transaction::new_unchecked(db, TransactionBehavior::Immediate)
 }
 
 /// Opens the database (creating it on first launch) and makes sure the tables exist.
@@ -3107,6 +3119,31 @@ mod edge_case_tests {
         assert!(dir.path().join("samplr").exists());
         let kept = fs::read_to_string(dir.path().join("samplz").join("samplz.db")).unwrap();
         assert_eq!(kept, "samplz");
+    }
+
+    #[test]
+    fn a_write_that_reads_first_waits_for_another_writer() {
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        let writer = Connection::open(&path).unwrap();
+        set_up(&writer).unwrap();
+        save_sample(&writer, "/lib/kick.wav");
+        // Another connection in the middle of a write, done a moment later.
+        writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+        save_sample(&writer, "/lib/snare.wav");
+        let done = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            writer.execute_batch("COMMIT").unwrap();
+        });
+
+        let db = Connection::open(&path).unwrap();
+        let transaction = begin_write(&db).unwrap();
+        let kick = require_file_id(&transaction, Path::new("/lib/kick.wav")).unwrap();
+        let collection = create_collection(&transaction, "drums", None).unwrap();
+        add_to_collection(&transaction, collection, &[kick]).unwrap();
+        transaction.commit().unwrap();
+        done.join().unwrap();
+        assert_eq!(collections_of(&db, kick), ["drums"]);
     }
 
     #[test]

@@ -80,7 +80,7 @@ pub fn catch_up(
         .into_iter()
         .filter(|path| no_longer_a_sample(path, &folders))
         .collect();
-    let transaction = db.transaction()?;
+    let transaction = db::begin_write(db)?;
     let mut removed = 0;
     for path in &vanished {
         removed += db::forget(&transaction, path)?;

@@ -272,7 +272,12 @@ fn add_to_collection(collection: i64, paths: Vec<PathBuf>) -> Result<AddedToColl
             file_ids.push(file_id);
         }
     }
-    let added = db::add_to_collection(&db, collection, &file_ids).map_err(|e| e.to_string())?;
+    // One write for them all: a hundred, one after the other, would each
+    // have to win the lock from the scan and the waveforms' pass.
+    let transaction = db::begin_write(&db).map_err(|e| e.to_string())?;
+    let added =
+        db::add_to_collection(&transaction, collection, &file_ids).map_err(|e| e.to_string())?;
+    transaction.commit().map_err(|e| e.to_string())?;
     Ok(AddedToCollection {
         added,
         unknown: paths.len() - file_ids.len(),
@@ -963,8 +968,8 @@ fn for_each_sample(
     paths: &[PathBuf],
     mut change: impl FnMut(&rusqlite::Connection, &Path, i64) -> Result<(), Box<dyn std::error::Error>>,
 ) -> Result<(), String> {
-    let mut db = db::open().map_err(|e| e.to_string())?;
-    let transaction = db.transaction().map_err(|e| e.to_string())?;
+    let db = db::open().map_err(|e| e.to_string())?;
+    let transaction = db::begin_write(&db).map_err(|e| e.to_string())?;
     for (path, file_id) in paths.iter().zip(file_ids(&transaction, paths)?) {
         change(&transaction, path, file_id).map_err(|e| e.to_string())?;
     }

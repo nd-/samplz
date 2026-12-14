@@ -10,6 +10,8 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ### Changed
 
+- Similar's Compare by sliders are now a bar above the list, shown as soon as Similar is on, rather than a window behind a button.
+- In Similar, the references' rows stand out on a background of their own, a 2 px line in the accent under the last one.
 - The app's icon has its amber bars on a black tile, on the Mac, Linux and Windows alike.
 - The app's identifier is now `app.samplz.desktop`, after the site's domain. On updating, the interface's settings (theme, columns, volume…) and the window's size and place start afresh; the library is kept.
 

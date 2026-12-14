@@ -113,6 +113,7 @@ function buildRow(index) {
   if (index === selected) tr.classList.add("focus");
   // Similar: the references followed, in the path's colour.
   if (similarPath.some((step) => step.includes(sample.path))) tr.classList.add("in-path");
+  if (isReference(sample.path)) tr.classList.add("reference");
   if (sortKey === "distance" && sample.path === similarPath.at(-1)?.at(-1) && index === similarPath.at(-1).length - 1) {
     tr.classList.add("last-reference");
   }

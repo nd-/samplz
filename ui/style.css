@@ -438,54 +438,56 @@ header button:disabled,
 	color: var(--muted);
 }
 
-#show-weights.changed {
-	color: var(--signal);
-	box-shadow: inset 0 0 0 1px var(--signal);
-}
-
 #weights {
-	inline-size: 22rem;
-	max-inline-size: calc(100vw - 2 * var(--space-12));
-	margin-block: 56px auto;
-	margin-inline: auto var(--space-12);
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--space-12);
+	padding: var(--space-3) var(--space-12);
+	border-block-end: 1px solid var(--border);
+	background: var(--surface);
+	box-shadow: inset 3px 0 0 var(--signal);
 }
 
-#weights::backdrop {
-	background: none;
+#weights[hidden] {
+	display: none;
 }
 
-#weights {
-	box-shadow: 0 8px 24px light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 50%));
-}
-
-#weights .hint {
+#weights h2 {
+	flex: none;
+	margin: 0;
+	font: 500 11px var(--font-mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 	color: var(--muted);
 }
 
-#weights-reset:disabled {
-	opacity: 0.45;
-	cursor: default;
-}
-
 #weights-sliders {
-	display: grid;
-	grid-template-columns: auto 1fr auto;
+	flex: 1;
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-6) var(--space-8);
-	margin: var(--space-8) 0;
+	gap: var(--space-3) var(--space-8);
 }
 
 .weight {
-	display: contents;
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	white-space: nowrap;
 }
 
 #weights-sliders input {
+	flex: 1;
+	inline-size: 3rem;
+	max-inline-size: 8rem;
+	margin: 0;
 	accent-color: var(--wave);
 }
 
 #weights-sliders output {
-	min-inline-size: 3.6em;
-	text-align: end;
+	min-inline-size: 3.2em;
 	font: 12px var(--font-mono);
 	color: var(--muted);
 }
@@ -493,6 +495,16 @@ header button:disabled,
 #weights-sliders output.shifted {
 	color: var(--signal);
 	font-weight: 600;
+}
+
+
+#weights-reset {
+	flex: none;
+}
+
+#weights-reset:disabled {
+	opacity: 0.45;
+	cursor: default;
 }
 
 td.distance .match {
@@ -581,7 +593,7 @@ td.distance.reference {
 	inline-size: min(40rem, 90vw);
 }
 
-#folders, #settings, #convert, #found-folders, #weights, #update-window {
+#folders, #settings, #convert, #found-folders, #update-window {
 	border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--surface));
 	border-radius: 6px;
 	background: var(--surface);
@@ -592,7 +604,7 @@ dialog::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 
-#folders h2, #found-folders h2, #weights h2, #update-window h2 {
+#folders h2, #found-folders h2, #update-window h2 {
 	margin-block-start: 0;
 	font-size: 1.1rem;
 }
@@ -2401,6 +2413,10 @@ tbody tr.selected {
 	background: color-mix(in srgb, var(--wave) 18%, var(--bg));
 }
 
+tbody tr.reference {
+	background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+}
+
 tbody tr.focus {
 	background: color-mix(in srgb, var(--wave) 30%, var(--bg));
 }
@@ -2413,7 +2429,11 @@ tbody tr.selected:hover td:first-child {
 	box-shadow: inset 3px 0 0 var(--wave), inset 0 0 0 999px color-mix(in srgb, var(--fg) 3%, transparent);
 }
 
-tbody tr.last-reference td, tbody tr.group-end td {
+tbody tr.last-reference td {
+	background-image: linear-gradient(to top, var(--signal) 2px, transparent 2px);
+}
+
+tbody tr.group-end td {
 	background-image: linear-gradient(to top, var(--muted) 1px, transparent 1px);
 }
 

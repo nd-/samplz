@@ -1844,9 +1844,11 @@ The two formats:
     references, each as a step of its own (`similarPath` in `base.js`, each step the paths of
     the references so far), so that they are dropped one by one.
   - The references are shown before the search box in the order added, joined by "+", each with
-    its × (`#similar-trail`); their names in bold (`in-path`) and, while they head the list
-    (sorted by Match), a line under the last one (`last-reference`, a 1 px gradient as
-    background rather than a border, which would change the virtual list's fixed row height).
+    its × (`#similar-trail`). Their rows: names in bold (`in-path`), a background of their own
+    (`reference`, the text's colour at 8 %, so that it differs from the current row's accent)
+    and, while they head the list (sorted by Match), a 2 px line in the accent under the last
+    one (`last-reference`, a gradient as background rather than a border, which would change
+    the virtual list's fixed row height).
   - One clicked drops those added after it, its × or S on its row drops it alone
     (`dropReference`, the others kept in their order), and dropping the only one gives the list
     back as it was (search text, sort, scroll, current sample).
@@ -1855,18 +1857,21 @@ The two formats:
   - The status line counts the samples the filters keep but that could not be compared (not
     measured yet by the background pass). A silent reference is refused with an error, nothing
     changing.
-  - Weights (`#show-weights`, the "Compare by…" button after the references, shown in Similar
-    only; `ui/similar.js`):
-    - A small window (`#weights`, a `<dialog>` opened as the others, `openDialog`, so that the
-      focus stays in it and Esc closes it, but at the top right and without a veil: the list
-      behind is ranked again as the sliders move) with four sliders, Timbre, Brightness,
-      Attack, Length, from 0 to 200 % by steps of 10 (`aria-valuetext` "150 %", the value
-      beside in `--signal` when not 100), a double-click bringing one back to 100 %, Reset all
-      of them.
+  - Weights (`#weights`, `ui/similar.js`):
+    - A bar between the context bar and the list's header (`<section>` named "Compare by", a
+      region), shown with Similar and hidden with it (`renderSimilarTrail`, which draws the
+      rows again for the list's new height), without taking the focus: the list keeps its
+      keys, Tab reaches the sliders. It was a window opened by a "Compare by…" button, which
+      nobody found; opening it by itself would have taken the list's keys.
+    - Four sliders, Timbre, Brightness, Attack, Length, from 0 to 200 % by steps of 10
+      (`aria-valuetext` "150 %", the value beside in `--signal` when not 100), a double-click
+      bringing one back to 100 %, Reset all of them; on one line, the sliders sharing the
+      width (up to 8 rem each), wrapping in a narrow window.
+    - On `--surface` with the accent's bar at its left, as a selected row: a tint of the
+      accent as background left the muted text under 4.5:1 on the dark theme.
     - The list is asked again 150 ms after the last move (`refresh`: the current sample and the
       references kept), `similar` being sent `weights` only when one is not plain.
-    - Kept in `localStorage` (`similarWeights`), the button lit and its tooltip listing them
-      while one is not plain.
+    - Kept in `localStorage` (`similarWeights`).
     - Not done: weights for `samplz similar` on the command line.
 
 ### Errors and commands

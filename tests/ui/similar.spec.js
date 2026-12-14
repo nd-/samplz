@@ -94,7 +94,7 @@ test("S on a neighbour replaces the reference, × gives the list back", async ({
   await expect(page.locator("#samples tr.selected td.name")).toHaveText("Kick 2.wav");
 });
 
-test("the references' names are in bold, a line under the last one", async ({ page }) => {
+test("the references stand out: names in bold, their own background, a line under the last one", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
   await similarTo(page, 2);
   await page.keyboard.press("ArrowDown");
@@ -106,9 +106,12 @@ test("the references' names are in bold, a line under the last one", async ({ pa
   await expect(name(page, 1)).toHaveCSS("font-weight", "600");
   await expect(name(page, 2)).toHaveText("Kick 1.wav");
   await expect(name(page, 2)).toHaveCSS("font-weight", "500");
+  await expect(page.locator("#samples tr.reference td.name")).toHaveText(["Kick 3.wav", "Kick 2.wav"]);
+  const background = (index) => row(page, index).evaluate((tr) => getComputedStyle(tr).backgroundColor);
+  expect(await background(0)).not.toEqual(await background(2));
   // The line under the last reference only.
   await expect(page.locator("#samples tr.last-reference td.name")).toHaveText(["Kick 2.wav"]);
-  // Every row has its fine line; the last reference's is the muted text's.
+  // Every row has its fine line; the last reference's is the accent's, 2 px.
   const line = (index) => name(page, index).evaluate((td) => getComputedStyle(td).backgroundImage);
   expect(await line(1)).not.toEqual(await line(0));
   expect(await line(0)).toEqual(await line(2));
@@ -123,6 +126,7 @@ test("the references' names are in bold, a line under the last one", async ({ pa
   await close(page).click();
   await close(page).click();
   await expect(page.locator("#samples tr.in-path")).toHaveCount(0);
+  await expect(page.locator("#samples tr.reference")).toHaveCount(0);
 });
 
 test("S on a reference drops it, as its × does", async ({ page }) => {
@@ -359,28 +363,27 @@ test("the whole library is listed, the farthest sound at the end with the lowest
   await expect(row(page, 49).locator("td.distance")).toHaveText("20 %");
 });
 
-test("Compare by…: what counts when comparing, set with sliders, the list ranked again, remembered", async ({ page }) => {
+test("Compare by: what counts when comparing, set with sliders in a bar shown with Similar, the list ranked again, remembered", async ({ page }) => {
   await page.locator("#autoplay").uncheck();
-  const button = page.getByRole("button", { name: "Compare by…" });
-  const window = page.getByRole("dialog", { name: "Compare sounds by" });
-  const slider = (label) => window.getByRole("slider", { name: label });
+  const bar = page.getByRole("region", { name: "Compare by" });
+  const slider = (label) => bar.getByRole("slider", { name: label });
   const lastSimilar = async () => (await calls(page, "similar")).at(-1);
   // Outside Similar there is nothing to weigh.
-  await expect(button).toBeHidden();
+  await expect(bar).toBeHidden();
   await similarTo(page, 2);
-  await expect(button).toBeVisible();
+  // Shown at once, without taking the focus from the list.
+  await expect(bar).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement.closest("#weights"))).toBeNull();
   // Every weight plain: none sent.
   expect(await lastSimilar()).not.toHaveProperty("weights");
 
   await name(page, 4).click();
-  await button.click();
-  await expect(window).toBeVisible();
   await expect(slider("Attack")).toHaveValue("100");
-  await expect(window.getByRole("button", { name: "Reset" })).toBeDisabled();
+  await expect(bar.getByRole("button", { name: "Reset" })).toBeDisabled();
   await slider("Attack").fill("200");
   await slider("Length").fill("0");
   await expect(slider("Attack")).toHaveAttribute("aria-valuetext", "200 %");
-  await expect(window.locator("output.shifted")).toHaveText(["200 %", "0 %"]);
+  await expect(bar.locator("output.shifted")).toHaveText(["200 %", "0 %"]);
   await expect.poll(lastSimilar).toMatchObject({
     paths: ["/lib/Drums/Kick 3.wav"],
     weights: { timbre: 1, brightness: 1, attack: 2, length: 0 },
@@ -389,26 +392,22 @@ test("Compare by…: what counts when comparing, set with sliders, the list rank
   await expect(row(page, 4)).toHaveClass(/focus/);
   await expect(steps(page)).toHaveText(["Kick 3.wav"]);
 
-  // Esc closes the window only.
-  await page.keyboard.press("Escape");
-  await expect(window).toBeHidden();
-  await expect(trail(page)).toBeVisible();
-  await expect(button).toHaveClass(/changed/);
-  await expect(button).toHaveAttribute("title", /attack 200 %, length 0 %/);
-
   // Remembered at the next launch.
   await reload(page);
   await expect(status(page)).toHaveText("50 sample(s)");
   await similarTo(page, 2);
   expect((await lastSimilar()).weights).toEqual({ timbre: 1, brightness: 1, attack: 2, length: 0 });
+  await expect(slider("Attack")).toHaveValue("200");
 
   // A double-click brings one back, Reset all of them.
-  await button.click();
   await slider("Attack").dblclick();
   await expect(slider("Attack")).toHaveValue("100");
   await expect.poll(async () => (await lastSimilar()).weights).toEqual({ timbre: 1, brightness: 1, attack: 1, length: 0 });
-  await window.getByRole("button", { name: "Reset" }).click();
+  await bar.getByRole("button", { name: "Reset" }).click();
   await expect(slider("Length")).toHaveValue("100");
   await expect.poll(lastSimilar).not.toHaveProperty("weights");
-  await expect(button).not.toHaveClass(/changed/);
+
+  // Gone with Similar.
+  await close(page).click();
+  await expect(bar).toBeHidden();
 });

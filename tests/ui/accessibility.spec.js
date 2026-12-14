@@ -101,8 +101,7 @@ test("every control of the windows and the menus has a name", async ({ page }) =
   await name(page, 0).click();
   await page.locator("#list").focus();
   await page.keyboard.press("s");
-  await page.locator("#show-weights").click();
-  await expectNamed(page.getByRole("dialog"), "the Compare by… window");
+  await expectNamed(page.getByRole("region", { name: "Compare by" }), "the Compare by bar");
 });
 
 test("every window has a name, takes the focus, keeps it, and gives it back to what opened it", async ({ page }) => {
@@ -110,7 +109,7 @@ test("every window has a name, takes the focus, keeps it, and gives it back to w
   await name(page, 0).click();
   await page.locator("#list").focus();
   await page.keyboard.press("s");
-  for (const opener of ["#show-folders", "#show-settings", "#show-weights", "#update"]) {
+  for (const opener of ["#show-folders", "#show-settings", "#update"]) {
     await page.locator(opener).focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
@@ -359,10 +358,7 @@ for (const theme of ["dark", "light"]) {
     await page.locator("#list").focus();
     await page.keyboard.press("s");
     await expect(page.locator("#similar-trail")).toBeVisible();
-    found.push(...(await axeViolations(page, "Similar")));
-    await page.locator("#show-weights").click();
-    found.push(...(await axeViolations(page, "the Compare by… window")));
-    await page.keyboard.press("Escape");
+    found.push(...(await axeViolations(page, "Similar, with its Compare by bar")));
 
     await page.locator("#show-settings").click();
     for (const tab of ["Display", "Colours", "Options", "Shortcuts", "About"]) {

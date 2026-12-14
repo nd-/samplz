@@ -145,7 +145,12 @@ function namesOf(paths) {
 // Each reference a button, in the order added, joined by "+".
 function renderSimilarTrail() {
   similarTrail.hidden = !similarOn();
-  showWeights.hidden = !similarOn();
+  // The weights' bar shows with Similar, without taking the focus: the list
+  // keeps its keys. It changes the list's height.
+  if (weightsBar.hidden === similarOn()) {
+    weightsBar.hidden = !similarOn();
+    drawRowsIfNeeded();
+  }
   const parts = [document.createTextNode("≈")];
   similarPath.forEach((step, index) => {
     if (index > 0) {
@@ -245,14 +250,13 @@ function similarButtons() {
   return buttons;
 }
 
-// Weights: what counts more or less when comparing the sounds, chosen in a
-// small window opened from the header while Similar is on. Four sliders,
-// from 0 (left out) to 200 %, 100 % the plain share of each family of the
-// fingerprint's numbers (see `timbre::Weights`); the list is ranked again
-// as they move, and they are remembered.
-const showWeights = document.getElementById("show-weights");
-const weightsDialog = document.getElementById("weights");
-const weightSliders = [...weightsDialog.querySelectorAll("input[data-weight]")];
+// Weights: what counts more or less when comparing the sounds, in a bar
+// above the list's header while Similar is on. Four sliders, from 0 (left
+// out) to 200 %, 100 % the plain share of each family of the fingerprint's
+// numbers (see `timbre::Weights`); the list is ranked again as they move,
+// and they are remembered.
+const weightsBar = document.getElementById("weights");
+const weightSliders = [...weightsBar.querySelectorAll("input[data-weight]")];
 const plainWeights = { timbre: 1, brightness: 1, attack: 1, length: 1 };
 let similarWeights = { ...plainWeights };
 for (const [family, weight] of Object.entries(storedJson("similarWeights", {}))) {
@@ -277,14 +281,7 @@ function renderWeights() {
     output.textContent = `${percent} %`;
     output.classList.toggle("shifted", percent !== 100);
   }
-  const plain = weightsArePlain();
-  showWeights.classList.toggle("changed", !plain);
-  showWeights.title = plain
-    ? "Choose what makes two sounds alike: their timbre, brightness, attack or length"
-    : `Sounds compared by: ${Object.entries(similarWeights)
-        .map(([family, weight]) => `${family} ${Math.round(weight * 100)} %`)
-        .join(", ")}`;
-  document.getElementById("weights-reset").disabled = plain;
+  document.getElementById("weights-reset").disabled = weightsArePlain();
 }
 
 // The list ranked again once the sliders pause, the current sample kept.
@@ -312,6 +309,4 @@ document.getElementById("weights-reset").addEventListener("click", () => {
   similarWeights = { ...plainWeights };
   weightsChanged();
 });
-showWeights.addEventListener("click", () => openDialog(weightsDialog));
-closeOnPressOutside(weightsDialog);
 renderWeights();

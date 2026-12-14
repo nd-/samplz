@@ -700,7 +700,10 @@ The two formats:
       features as tiles of a six-column grid (two, then one, on narrower screens), the amber of
       the icon for what lights up; the Geist fonts copied into `site/fonts`.
     - Images: WebP copies of `docs/images`, and the hero, the real app on a demo library in the
-      dark theme at 2x (`hero.webp`, `hero-1440.webp`; `GDK_SCALE=2`).
+      dark theme at 2x (`hero.webp`, `hero-1440.webp`; `GDK_SCALE=2`), and its playback bar with two
+      regions chosen (`regions.webp`), the same sound, in a window 1000 px wide and cut from the
+      waveform on, so that it reads in its tile (the search's too, the search box
+      and its list only, 650 px wide; the left column's down to the folders).
     - `download.js`: on a Mac or Linux, the visitor's box is lit and says "Your system" (in
       words too, not by colour alone), and the hero's button downloads the `.dmg`, or on
       Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,

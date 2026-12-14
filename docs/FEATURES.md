@@ -232,8 +232,8 @@ pack's name), the artist, the genre, the comment, the copyright and the software
 
 ## Searching
 
-![The search box with "#" typed: the collections are listed under it, the first one
-active](images/search-collections.png)
+![The search box with a tempo filter, then "#" typed: the collections are listed under it,
+the first one active](images/search-collections.png)
 
 - **One search box** at the top. Press `/` to reach it from anywhere.
 - **Every word must match,** in the file's path or in the name of a collection holding the
@@ -514,7 +514,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
 
 ## The interface
 
-![The left column: Library, Collections, Folders, Type and Format](images/left-column.png)
+![The left column: Library, Collections (one folded, one holding another) and Folders](images/left-column.png)
 
 ![Settings, the Display tab: theme, accent, rows, keys and scale](images/settings.png)
 

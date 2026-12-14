@@ -392,10 +392,11 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         )?;
     }
     if version < 23 {
-        // Collections replace the tags, and go inside one another. Nobody
-        // had a library to keep yet: the tags and collections are dropped
-        // rather than carried over. A name is unique among its siblings,
-        // `parent_id` NULL counting as one parent.
+        // Collections replace the tags, and go inside one another. The tags
+        // and collections are dropped rather than carried over, which lost
+        // those of libraries made by 1.0.0: a later step must carry the
+        // user's data over. A name is unique among its siblings, `parent_id`
+        // NULL counting as one parent.
         db.execute_batch(
             "DROP TABLE IF EXISTS file_tags;
              DROP TABLE IF EXISTS tags;

@@ -764,6 +764,10 @@ The two formats:
   - The packages' icons (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`)
     are made by `cargo tauri icon icons/icon.png -o <a scratch folder>`, those five copied into
     `src-tauri/icons/` (the Android, iOS and Windows Store ones not kept).
+  - The window's own icon is the first PNG of `bundle.icon` in `tauri.conf.json`, hence
+    `128x128@2x.png` (256 × 256) before `icon.png`: GTK 3 under X11 sets no icon larger than
+    256 px. KDE and Xfce show it for an app with no `.desktop` file (`cargo run`); GNOME
+    does not, taking icons from `.desktop` files only.
 
 ### Search and the collections' box
 

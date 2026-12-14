@@ -18,6 +18,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 ### Fixed
 
 - The window's size and place are kept even when the app is stopped without closing its window (Ctrl+C in a terminal, a crash).
+- On Linux, the window declares its icon, shown by desktops other than GNOME when the app has no menu entry (an AppImage run as it is, `cargo run`).
 - Putting samples in a collection, marking them as favorites or loops, or changing their tempo, key or type while a scan or the waveforms' pass runs no longer fails with "database is locked".
 
 ## [1.1.0] - 2026-12-13

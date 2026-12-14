@@ -4,6 +4,12 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-15
+
+### Fixed
+
+- The .rpm is signed, as Fedora requires: it installs with a double-click, and samplz updates itself, once the key is imported with `sudo rpm --import https://samplz.app/samplz.asc` ([how](https://samplz.app/faq.html#rpm)).
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
@@ -139,7 +145,8 @@ The first version published, under the name samplz: it was called samplr before,
 - `samplz scan`, `list`, `search`, `tag`, `untag`, `tags`, `fav`, `unfav`, `folders`, `remove-folder`, `watch`, `play`, `wave` and `waveforms`; `--json` for scripts on any command.
 - `samplz similar`: the samples that sound most like a given one (timbre, brightness, noise, attack, length), nearest first.
 
-[Unreleased]: https://github.com/nd-/samplz/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/nd-/samplz/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/nd-/samplz/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/nd-/samplz/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nd-/samplz/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nd-/samplz/releases/tag/v1.0.0

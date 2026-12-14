@@ -511,11 +511,12 @@ mod tests {
 
     /// Takes the read and execute permissions from a folder, and gives them
     /// back when dropped, so that `TempDir` can delete it.
+    #[cfg(unix)]
     struct Locked(PathBuf);
 
+    #[cfg(unix)]
     impl Locked {
         /// `None` when the lock does not hold (running as root).
-        #[cfg(unix)]
         fn new(folder: &Path) -> Option<Locked> {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(folder, fs::Permissions::from_mode(0o000)).unwrap();

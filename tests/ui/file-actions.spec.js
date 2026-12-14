@@ -216,9 +216,10 @@ test("Copy path puts the selection's paths on the clipboard, one per line", asyn
   await menuOf(page, MONO, STEREO);
   await entry(page, "Copy paths").click();
   await expect(page.locator("#toast")).toHaveText("2 paths copied");
-  const two = await page.evaluate(() => navigator.clipboard.readText());
-  expect(two.split("\n")).toHaveLength(2);
-  expect(two.split("\n")).toContain(one);
+  // Windows' clipboard ends its lines with \r\n.
+  const two = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/);
+  expect(two).toHaveLength(2);
+  expect(two).toContain(one);
 });
 
 test("Detect BPM shows what each method gives, greyed when nothing", async ({ page }) => {

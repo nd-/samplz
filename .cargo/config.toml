@@ -1,0 +1,5 @@
+# MSVC reports __cplusplus as 199711L unless told otherwise, and ssstretch's
+# bridge.h then defines its own std::make_unique, ambiguous with the real one.
+[env]
+CXXFLAGS_x86_64_pc_windows_msvc = "/Zc:__cplusplus"
+CXXFLAGS_aarch64_pc_windows_msvc = "/Zc:__cplusplus"

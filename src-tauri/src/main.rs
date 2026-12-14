@@ -1189,6 +1189,15 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
     }
 }
 
+// Half a second after the last resize or move, not at every step of a drag.
+fn save_window_state_when_still(changes: Receiver<()>, app: AppHandle) {
+    use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+    while changes.recv().is_ok() {
+        while changes.recv_timeout(Duration::from_millis(500)).is_ok() {}
+        let _ = app.save_window_state(StateFlags::all());
+    }
+}
+
 fn main() {
     // GTK 3 under Wayland answers only the first request for the dragged
     // file's path: the drop reaches the receiver empty. Through XWayland the
@@ -1216,13 +1225,24 @@ fn main() {
     }
 
     let (requests, receiver) = mpsc::channel();
+    let (window_changed, window_changes) = mpsc::channel();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_dialog::init())
         // Saves the window's size, position and maximised state when the
-        // app closes, and restores them before the window shows.
+        // app closes, and restores them before the window shows. Saved too
+        // after each resize or move (`save_window_state_when_still`): an app
+        // stopped by Ctrl+C in a terminal or a crash never closes.
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .on_window_event(move |_, event| {
+            if matches!(
+                event,
+                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Moved(_)
+            ) {
+                let _ = window_changed.send(());
+            }
+        })
         // A newer version, found in the latest GitHub release's latest.json,
         // downloaded, checked against the public key of tauri.conf.json and
         // installed when the user asks (see ui/updates.js); then the app
@@ -1236,6 +1256,8 @@ fn main() {
             let handle = app.handle().clone();
             samplz::clear_region_files();
             thread::spawn(move || audio_thread(receiver, handle));
+            let handle = app.handle().clone();
+            thread::spawn(move || save_window_state_when_still(window_changes, handle));
             library::start(app.handle().clone());
             Ok(())
         })

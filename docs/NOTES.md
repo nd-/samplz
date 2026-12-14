@@ -1030,7 +1030,10 @@ The two formats:
     so the tests check the mark only (`mac.spec.js`, `layout.spec.js`).
   - Window size, position and maximised state are saved on closing and restored before showing
     by `tauri-plugin-window-state` (`~/.config/app.samplz.desktop/.window-state.json` on Linux,
-    the system's config folder on Mac), which copes with an unplugged screen.
+    the system's config folder on Mac), which copes with an unplugged screen. Saved too half a
+    second after the last resize or move (`save_window_state_when_still` in `main.rs`): an app
+    stopped by Ctrl+C in the terminal of a `cargo run`, killed or crashed never closes, and
+    started again at its old size.
 
 ### Library and folders
 

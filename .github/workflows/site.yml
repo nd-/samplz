@@ -1,12 +1,13 @@
 # The presentation site (site/), published on GitHub Pages at each push to
-# main that changes it. In the repository's settings, Pages takes its source
+# main that changes it, with the user guide (docs/FEATURES.pdf) as guide.pdf:
+# one copy in the repository, at a stable address. In the repository's settings, Pages takes its source
 # from GitHub Actions, and its custom domain is samplz.app.
 name: Site
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/FEATURES.pdf", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - name: The user guide
+        run: cp docs/FEATURES.pdf site/guide.pdf
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

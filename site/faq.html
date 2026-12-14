@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questions and answers · samplz</title>
+  <meta name="description" content="Where samplz keeps your library, how to get it back after an update gone wrong, and other questions.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0e">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="matomo.js" defer></script>
+  <script src="faq.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="samplz, home">
+      <img src="images/icon.svg" alt="" width="22" height="22">samplz
+    </a>
+    <nav aria-label="Site">
+      <a href="./#features">Features</a>
+      <a href="./#download">Download</a>
+      <a href="faq.html" aria-current="page">FAQ</a>
+      <a href="https://github.com/nd-/samplz">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" class="legal faq">
+    <h1>Questions and answers</h1>
+
+    <details id="files">
+      <summary><h2>Does samplz change my audio files?</h2></summary>
+      <p>Never on its own. Collections, favorites, tempos and keys set by hand stay in samplz's own database, not in the files, so your DAW projects keep finding them where they were. A file is only renamed, moved, sent to the trash or converted when you ask for it, and a conversion writes a copy beside the original.</p>
+    </details>
+
+    <details id="guide">
+      <summary><h2>Is there a user guide?</h2></summary>
+      <p>Yes: <a href="guide.pdf">the user guide</a> (PDF, 1.1 MB) describes every feature, the window part by part, the keyboard shortcuts and the command line. It is also <a href="https://github.com/nd-/samplz/blob/main/docs/FEATURES.md">on GitHub</a>, kept up to date with the code.</p>
+    </details>
+
+    <details id="library">
+      <summary><h2>Where does samplz keep my library?</h2></summary>
+      <p>In one file, <code>samplz.db</code>, in a folder of its own:</p>
+      <ul>
+        <li>Linux: <code>~/.local/share/samplz</code>. In the file manager, press <kbd>Ctrl</kbd>+<kbd>L</kbd>, type that and press <kbd>Enter</kbd>. Its name starts with a dot, so <kbd>Ctrl</kbd>+<kbd>H</kbd> shows it while you browse there.</li>
+        <li>Mac: <code>~/Library/Application Support/samplz</code>. In the Finder, choose Go › Go to Folder… (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd>), type that and press <kbd>Return</kbd>.</li>
+      </ul>
+      <p>Copy that folder somewhere else, samplz closed, and you have a backup of your library.</p>
+    </details>
+
+    <details id="restore">
+      <summary><h2>An update lost something: how do I get my library back?</h2></summary>
+      <p>Before an update changes the layout of the database, samplz copies it into a <code>backups</code> folder beside it. Each copy is named after the layout it was made from, <code>samplz-v22.db</code> for instance, and the two latest are kept: the one with the highest number was made by the last update.</p>
+      <ol>
+        <li>Quit samplz.</li>
+        <li>Open samplz's folder, as told in <a href="#library">Where does samplz keep my library?</a></li>
+        <li>Make a new folder in it, named <code>before-restore</code> for instance, and move into it <code>samplz.db</code>, along with <code>samplz.db-wal</code> and <code>samplz.db-shm</code> when they are there: they belong to the current database, and would spoil the copy if left beside it.</li>
+        <li>Open the <code>backups</code> folder, copy the file with the highest number, and paste it into samplz's folder.</li>
+        <li>Rename that copy <code>samplz.db</code>.</li>
+        <li>Install the version you had before, from <a href="https://github.com/nd-/samplz/releases">the releases on GitHub</a>: the new one would update the copy again. In Settings › Options, untick “Look for a new version”, so that it is not offered at once.</li>
+        <li>Tell us what went wrong, in <a href="https://github.com/nd-/samplz/issues">GitHub's issues</a> or at <a href="mailto:contact@samplz.app">contact@samplz.app</a>, so that the next version keeps your library.</li>
+      </ol>
+      <details class="terminal">
+        <summary>Steps 2 to 5 in a terminal</summary>
+        <p>On Linux:</p>
+<pre><code>cd ~/.local/share/samplz
+mkdir -p before-restore
+mv samplz.db* before-restore/
+cp backups/samplz-v22.db samplz.db</code></pre>
+        <p>On a Mac:</p>
+<pre><code>cd ~/Library/Application\ Support/samplz
+mkdir -p before-restore
+mv samplz.db* before-restore/
+cp backups/samplz-v22.db samplz.db</code></pre>
+        <p>Write the name of your copy in place of <code>samplz-v22.db</code>.</p>
+      </details>
+    </details>
+
+    <details id="appimage">
+      <summary><h2>The AppImage does not start</h2></summary>
+      <p>A browser saves a download without the right to run it. Right-click the AppImage, choose Properties, and in Permissions tick “Allow executing file as program” (the words vary from one file manager to another). Or, in a terminal:</p>
+<pre><code>chmod +x samplz_*.AppImage</code></pre>
+      <p>The AppImage carries the web view of Ubuntu 22.04, which may draw nothing on a much newer system: the <code>.deb</code> or the <code>.rpm</code>, which use your system's own and install with a double-click, are then the better choice. samplz needs glibc 2.35 at least: Ubuntu 22.04, Debian 12, Fedora 36 or later.</p>
+    </details>
+
+    <details id="windows">
+      <summary><h2>Is there a Windows version?</h2></summary>
+      <p>Not yet: samplz runs on Linux and macOS. A Windows version is being prepared.</p>
+    </details>
+
+    <details id="free">
+      <summary><h2>Is samplz free?</h2></summary>
+      <p>Yes, and free software too, under the GNU General Public License: no account, no subscription, nothing about you sent anywhere. If it is useful to you, you can <a href="https://ko-fi.com/nicod_">support it on Ko-fi</a>.</p>
+    </details>
+  </main>
+
+  <footer class="bottom">
+    <p>samplz · <a href="./">Home</a> · <a href="legal.html">Legal notice and privacy</a> · <a href="https://github.com/nd-/samplz">GitHub</a> · <a class="support" href="https://ko-fi.com/nicod_"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"/></svg>Support on Ko-fi</a></p>
+  </footer>
+</body>
+</html>

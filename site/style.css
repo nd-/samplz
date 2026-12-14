@@ -456,6 +456,87 @@ main,
   font-style: normal;
 }
 
+.faq h1 {
+  margin-block-end: 1.5rem;
+}
+
+.faq details {
+  border-block-end: 1px solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-block: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::before {
+  content: "";
+  flex: none;
+  margin-inline-start: 0.25rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-inline-end: 2px solid var(--amber);
+  border-block-end: 2px solid var(--amber);
+  rotate: -45deg;
+  transition: rotate 0.15s;
+}
+
+.faq details[open] > summary::before {
+  rotate: 45deg;
+}
+
+.faq summary h2 {
+  margin: 0;
+}
+
+.faq details > :last-child {
+  margin-block-end: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq summary::before {
+    transition: none;
+  }
+}
+
+.faq details.terminal {
+  border: 0;
+}
+
+.faq details.terminal > summary {
+  padding-block: 0.5rem;
+  color: var(--muted);
+}
+
+.faq li {
+  color: var(--muted);
+  margin-block: 0.5rem;
+}
+
+.faq pre {
+  overflow-x: auto;
+  margin-block: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.faq pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: pre;
+}
+
 @media (max-width: 52rem) {
   .bento {
     grid-template-columns: 1fr 1fr;

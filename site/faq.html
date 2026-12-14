@@ -85,6 +85,15 @@ cp backups/samplz-v22.db samplz.db</code></pre>
       <p>The AppImage carries the web view of Ubuntu 22.04, which may draw nothing on a much newer system: the <code>.deb</code> or the <code>.rpm</code>, which use your system's own and install with a double-click, are then the better choice. samplz needs glibc 2.35 at least: Ubuntu 22.04, Debian 12, Fedora 36 or later.</p>
     </details>
 
+    <details id="rpm">
+      <summary><h2>The .rpm does not install</h2></summary>
+      <p>Fedora installs only a package signed by a key it knows, and Software then says it cannot load the file. samplz's packages after 1.2.0 are signed: tell Fedora its key once, in a terminal, then double-click the <code>.rpm</code> again.</p>
+<pre><code>sudo rpm --import https://samplz.app/samplz.asc</code></pre>
+      <p>The key's fingerprint is <code>4924 C481 F202 B206 E533 73A8 7968 CA6A C210 46BD</code>; <code>rpm -qa 'gpg-pubkey*' --qf '%{SUMMARY}\n'</code> lists the keys Fedora knows, samplz's among them. Updates from samplz itself then install too.</p>
+      <p>Version 1.2.0 and those before it are not signed: install one from a terminal, in the folder where it was downloaded.</p>
+<pre><code>sudo dnf install --nogpgcheck ./samplz-1.2.0-1.x86_64.rpm</code></pre>
+    </details>
+
     <details id="windows">
       <summary><h2>Is there a Windows version?</h2></summary>
       <p>Not yet: samplz runs on Linux and macOS. A Windows version is being prepared.</p>

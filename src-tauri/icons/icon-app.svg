@@ -1,0 +1,11 @@
+<svg width="1024" height="1024" version="1.1" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+	<!-- macOS grid: an 824 px tile centred on the 1024 px canvas, the margin left transparent. -->
+	<rect x="100" y="100" width="824" height="824" rx="185" fill="#000"/>
+	<g transform="translate(190 190) scale(2)" fill="#f5a524">
+		<rect y="120" width="42" height="82"/>
+		<rect x="70" y="60" width="42" height="202"/>
+		<rect x="140" width="42" height="322"/>
+		<rect x="210" y="80" width="42" height="162"/>
+		<rect x="280" y="130" width="42" height="62"/>
+	</g>
+</svg>

@@ -745,10 +745,13 @@ The two formats:
 - Running and icons:
   - Run the interface with `cargo run -p samplz-app`; `cargo run` alone runs the CLI. No Tauri
     CLI needed for development.
-  - The icon's source is `src-tauri/icons/icon-samplz.svg` (five amber bars, `#f5a524`, on no
-    background; the same bars are the header's logo).
+  - The logo is `src-tauri/icons/icon-samplz.svg` (five amber bars, `#f5a524`, on no
+    background: the header's, the README's, the site's).
+  - The app's icon is `src-tauri/icons/icon-app.svg`: the same bars on a black rounded tile of
+    824 px in a 1024 px canvas, the margin transparent, after macOS's grid; the Mac, Linux and
+    Windows packages all take it.
   - Tauri takes PNG icons: `icon.png` (512 × 512) is exported with
-    `cd src-tauri/icons && inkscape icon-samplz.svg --export-type=png --export-filename=icon.png -w 512 -h 512`.
+    `cd src-tauri/icons && inkscape icon-app.svg --export-type=png --export-filename=icon.png -w 512 -h 512`.
   - The packages' icons (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`)
     are made by `cargo tauri icon icons/icon.png -o <a scratch folder>`, those five copied into
     `src-tauri/icons/` (the Android, iOS and Windows Store ones not kept).

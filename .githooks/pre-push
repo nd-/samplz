@@ -13,4 +13,21 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   exit 1
 fi
 
+# docs/FEATURES.pdf is made by hand from docs/FEATURES.md and its images:
+# asked before the tests, rather than after minutes of them. Without a
+# terminal to answer in (a push from an IDE), only said.
+guide=$(git log -1 --format=%ct -- docs/FEATURES.md docs/images)
+pdf=$(git log -1 --format=%ct -- docs/FEATURES.pdf)
+if [ "${guide:-0}" -gt "${pdf:-0}" ]; then
+  echo "pre-push: docs/FEATURES.md or its images changed after docs/FEATURES.pdf was last made." >&2
+  if { exec 3</dev/tty; } 2>/dev/null; then
+    read -r -u 3 -p "Push without making the PDF again? [y/N] " answer
+    exec 3<&-
+    case "$answer" in
+      [yY]*) ;;
+      *) echo "pre-push: push cancelled." >&2; exit 1 ;;
+    esac
+  fi
+fi
+
 ./tests/run.sh

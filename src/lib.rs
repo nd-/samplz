@@ -2065,7 +2065,12 @@ mod reading_tests {
             "cafe\u{301}.wav",
             "UPPER.WAV",
             "a.b.c.wav",
-            "%20 & ; ' \".wav",
+            // Windows takes no `"` in a name.
+            if cfg!(windows) {
+                "%20 & ; ' '.wav"
+            } else {
+                "%20 & ; ' \".wav"
+            },
         ];
         for name in names {
             let path = dir.path().join("dossier ñ #2").join(name);
@@ -2097,7 +2102,9 @@ mod reading_tests {
 #[cfg(test)]
 mod edge_case_tests {
     use super::*;
-    use crate::test_support::{TempDir, collections_of, memory_db, put_in, write_sound, write_wav};
+    use crate::test_support::{
+        TempDir, below, collections_of, memory_db, native, put_in, write_sound, write_wav,
+    };
     use crate::timbre::{DIMENSIONS, Fingerprint};
     use std::fs;
 
@@ -2122,7 +2129,12 @@ mod edge_case_tests {
         "100% wet.wav",
         "a_b.wav",
         "#1 snare.wav",
-        "it's \"loud\".wav",
+        // Windows takes no `"` in a name.
+        if cfg!(windows) {
+            "it's 'loud'.wav"
+        } else {
+            "it's \"loud\".wav"
+        },
     ];
 
     #[test]
@@ -2130,14 +2142,14 @@ mod edge_case_tests {
         let dir = TempDir::new();
         let library = dir.path().join("lib");
         for name in ODD_NAMES {
-            write_wav(&library.join(name));
+            write_wav(&below(&library, name));
         }
         let mut db = memory_db();
         let scan = scan_quietly(&mut db, &library);
         assert_eq!((scan.samples.len(), scan.unreadable), (ODD_NAMES.len(), 0));
 
         for name in ODD_NAMES {
-            let path = library.join(name);
+            let path = below(&library, name);
             let id = db::require_file_id(&db, &path).unwrap();
             put_in(&db, id, "odd");
             let stem = path.file_stem().unwrap().to_str().unwrap();
@@ -2145,8 +2157,8 @@ mod edge_case_tests {
             assert!(found.iter().any(|s| s.path == path), "{name}");
         }
 
-        let old = library.join("🥁 kits/boom.wav");
-        let new = library.join("鼓/ドン 💥.wav");
+        let old = below(&library, "🥁 kits/boom.wav");
+        let new = below(&library, "鼓/ドン 💥.wav");
         let id = db::require_file_id(&db, &old).unwrap();
         move_sample(&db, &old, &new).unwrap();
         assert_eq!(db::file_id(&db, &new).unwrap(), Some(id));
@@ -2221,16 +2233,16 @@ mod edge_case_tests {
         let dir = TempDir::new();
         let lib = dir.path().join("lib");
         write_wav(&lib.join("top.wav"));
-        write_wav(&lib.join("inner/deep.wav"));
+        write_wav(&below(&lib, "inner/deep.wav"));
         let mut db = memory_db();
-        let id = db::save(&db, &read_info(&lib.join("inner/deep.wav")).unwrap()).unwrap();
+        let id = db::save(&db, &read_info(&below(&lib, "inner/deep.wav")).unwrap()).unwrap();
 
         scan_quietly(&mut db, &lib);
         scan_quietly(&mut db, &lib);
         scan_quietly(&mut db, &lib.join("inner"));
         assert_eq!(shown(&db).len(), 2);
         assert_eq!(
-            db::file_id(&db, &lib.join("inner/deep.wav")).unwrap(),
+            db::file_id(&db, &below(&lib, "inner/deep.wav")).unwrap(),
             Some(id)
         );
         assert_eq!(db::folders(&db).unwrap(), [lib.clone(), lib.join("inner")]);
@@ -2512,25 +2524,25 @@ mod edge_case_tests {
     fn the_folder_tree_counts_each_folder_and_those_below() {
         let db = memory_db();
         for folder in [
-            "/no-such-disk/lib",
-            "/no-such-disk/lib/Loops",
-            "/no-such-disk/off",
-            "/no-such-disk/gone",
+            native("/no-such-disk/lib"),
+            native("/no-such-disk/lib/Loops"),
+            native("/no-such-disk/off"),
+            native("/no-such-disk/gone"),
         ] {
             db::add_folder(&db, Path::new(folder)).unwrap();
         }
         for path in [
-            "/no-such-disk/lib/Drums/Kicks/a.wav",
-            "/no-such-disk/lib/Drums/Kicks/b.wav",
-            "/no-such-disk/lib/Drums/snare.wav",
-            "/no-such-disk/lib/Loops/bass.wav",
-            "/no-such-disk/lib/top.wav",
-            "/no-such-disk/off/pad.wav",
-            "/no-such-disk/elsewhere/lost.wav",
+            native("/no-such-disk/lib/Drums/Kicks/a.wav"),
+            native("/no-such-disk/lib/Drums/Kicks/b.wav"),
+            native("/no-such-disk/lib/Drums/snare.wav"),
+            native("/no-such-disk/lib/Loops/bass.wav"),
+            native("/no-such-disk/lib/top.wav"),
+            native("/no-such-disk/off/pad.wav"),
+            native("/no-such-disk/elsewhere/lost.wav"),
         ] {
             crate::test_support::save_sample(&db, path);
         }
-        db::set_folder_enabled(&db, Path::new("/no-such-disk/off"), false).unwrap();
+        db::set_folder_enabled(&db, Path::new(native("/no-such-disk/off")), false).unwrap();
 
         let tree: Vec<(String, Option<String>, usize, bool, bool)> = folder_tree(&db)
             .unwrap()
@@ -2545,32 +2557,56 @@ mod edge_case_tests {
                 )
             })
             .collect();
-        let lib = Some("/no-such-disk/lib".to_string());
+        let lib = Some(native("/no-such-disk/lib").to_string());
         assert_eq!(
             tree,
             [
                 // None of them is on disk. A scanned folder without a sample
                 // shown is still listed.
-                ("/no-such-disk/gone".to_string(), None, 0, false, true),
-                ("/no-such-disk/lib".to_string(), None, 5, false, true),
                 (
-                    "/no-such-disk/lib/Drums".to_string(),
+                    native("/no-such-disk/gone").to_string(),
+                    None,
+                    0,
+                    false,
+                    true
+                ),
+                (
+                    native("/no-such-disk/lib").to_string(),
+                    None,
+                    5,
+                    false,
+                    true
+                ),
+                (
+                    native("/no-such-disk/lib/Drums").to_string(),
                     lib.clone(),
                     3,
                     true,
                     true
                 ),
                 (
-                    "/no-such-disk/lib/Drums/Kicks".to_string(),
-                    Some("/no-such-disk/lib/Drums".to_string()),
+                    native("/no-such-disk/lib/Drums/Kicks").to_string(),
+                    Some(native("/no-such-disk/lib/Drums").to_string()),
                     2,
                     true,
                     true
                 ),
                 // Scanned inside another: a folder like the others there.
-                ("/no-such-disk/lib/Loops".to_string(), lib, 1, true, true),
+                (
+                    native("/no-such-disk/lib/Loops").to_string(),
+                    lib,
+                    1,
+                    true,
+                    true
+                ),
                 // Switched off: its samples are not shown, hence not counted.
-                ("/no-such-disk/off".to_string(), None, 0, false, false),
+                (
+                    native("/no-such-disk/off").to_string(),
+                    None,
+                    0,
+                    false,
+                    false
+                ),
             ]
         );
     }
@@ -2724,11 +2760,11 @@ mod edge_case_tests {
     fn similar_leaves_out_hidden_samples_and_ranks_the_rest() {
         let dir = TempDir::new();
         let db = memory_db();
-        let path = dir.path().join("lib/a.wav");
+        let path = below(dir.path(), "lib/a.wav");
         let id = with_timbre(&db, &path, Some(ramp(0.0)));
-        with_timbre(&db, &dir.path().join("lib/near.wav"), Some(ramp(0.1)));
-        with_timbre(&db, &dir.path().join("lib/far.wav"), Some(ramp(5.0)));
-        with_timbre(&db, &dir.path().join("gone/x.wav"), Some(ramp(0.0)));
+        with_timbre(&db, &below(dir.path(), "lib/near.wav"), Some(ramp(0.1)));
+        with_timbre(&db, &below(dir.path(), "lib/far.wav"), Some(ramp(5.0)));
+        with_timbre(&db, &below(dir.path(), "gone/x.wav"), Some(ramp(0.0)));
         db::add_folder(&db, &dir.path().join("lib")).unwrap();
         db::add_folder(&db, &dir.path().join("gone")).unwrap();
         db::remove_folder(&db, &dir.path().join("gone")).unwrap();

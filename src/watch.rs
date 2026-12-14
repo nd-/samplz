@@ -246,7 +246,7 @@ fn sync(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{TempDir, collections_of, memory_db, put_in, write_wav};
+    use crate::test_support::{TempDir, below, collections_of, memory_db, put_in, write_wav};
     use notify_debouncer_full::notify::Event;
     use notify_debouncer_full::notify::event::{CreateKind, RemoveKind};
     use std::fs;
@@ -556,7 +556,7 @@ mod tests {
     fn an_unplugged_disk_plugged_back_keeps_its_collections() {
         let dir = TempDir::new();
         let root = dir.path().join("disk");
-        let kick = root.join("drums/kick.wav");
+        let kick = below(&root, "drums/kick.wav");
         write_wav(&kick);
         let mut db = memory_db();
         let id = collected(&db, &root, &kick, "drums");
@@ -632,7 +632,7 @@ mod tests {
         let dir = TempDir::new();
         let root = dir.path();
         let (old_dir, new_dir) = (root.join("drums"), root.join("Drum Kit #2"));
-        let (kick, snare) = (old_dir.join("kick.wav"), old_dir.join("sub/snare.wav"));
+        let (kick, snare) = (old_dir.join("kick.wav"), below(&old_dir, "sub/snare.wav"));
         write_wav(&kick);
         write_wav(&snare);
         let db = memory_db();
@@ -645,7 +645,7 @@ mod tests {
             &[root.to_path_buf()],
             &rename_event(&old_dir, &new_dir),
         );
-        let (new_kick, new_snare) = (new_dir.join("kick.wav"), new_dir.join("sub/snare.wav"));
+        let (new_kick, new_snare) = (new_dir.join("kick.wav"), below(&new_dir, "sub/snare.wav"));
         assert_eq!(known(&db, root), [new_kick.clone(), new_snare.clone()]);
         assert_eq!(db::file_id(&db, &new_kick).unwrap(), Some(kick_id));
         assert_eq!(db::file_id(&db, &new_snare).unwrap(), Some(snare_id));

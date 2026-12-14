@@ -9,6 +9,24 @@ use rusqlite::Connection;
 
 use crate::db;
 
+/// `path` ("/lib/a.wav") with the platform's separator, the one the
+/// database tells a folder's samples by: on Windows, `/lib` does not hold
+/// `/lib/a.wav`.
+pub fn native(path: &str) -> &'static str {
+    Box::leak(
+        path.replace('/', std::path::MAIN_SEPARATOR_STR)
+            .into_boxed_str(),
+    )
+}
+
+/// `relative` ("drums/kick.wav") below `base`, joined part by part: on
+/// Windows, a `/` left inside makes a path other than the one a scan saves.
+pub fn below(base: &Path, relative: &str) -> PathBuf {
+    relative
+        .split('/')
+        .fold(base.to_path_buf(), |path, part| path.join(part))
+}
+
 /// A database in memory, at the current schema.
 pub fn memory_db() -> Connection {
     let db = Connection::open_in_memory().unwrap();

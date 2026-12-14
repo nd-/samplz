@@ -26,8 +26,9 @@ impl TempDir {
         let path = std::env::temp_dir().join(name);
         fs::create_dir_all(&path).unwrap();
         // On the Mac, the temporary folder is behind a link: samplz saves
-        // canonical paths, the tests compare with the same.
-        TempDir(fs::canonicalize(path).unwrap())
+        // canonical paths, the tests compare with the same. `dunce`, as
+        // samplz: on Windows, `fs::canonicalize` gives a `\\?\` path.
+        TempDir(dunce::canonicalize(path).unwrap())
     }
 }
 
@@ -80,7 +81,7 @@ impl Library {
 
     /// Writes a sample at `name` below the samples folder; returns its path.
     fn add(&self, name: &str) -> PathBuf {
-        let path = self.samples().join(name);
+        let path = below(&self.samples(), name);
         write_wav(&path);
         path
     }
@@ -88,6 +89,14 @@ impl Library {
     fn scan(&self) -> Value {
         self.json(&["scan", self.samples().to_str().unwrap()])
     }
+}
+
+/// `relative` ("drums/kick.wav") below `base`, joined part by part: on
+/// Windows, a `/` left inside makes a path other than the one a scan saves.
+fn below(base: &Path, relative: &str) -> PathBuf {
+    relative
+        .split('/')
+        .fold(base.to_path_buf(), |path, part| path.join(part))
 }
 
 /// Writes a WAV (16 bit, stereo, 44.1 kHz, 0.1 s of a quiet ramp) at `path`,
@@ -578,6 +587,13 @@ fn a_wav_declaring_no_sample_rate_is_unreadable_not_a_crash() {
     assert_eq!(scan["samples"].as_array().unwrap().len(), 1);
 }
 
+// Windows takes no `"` in a name.
+const LOUD: &str = if cfg!(windows) {
+    "it's 'loud'.wav"
+} else {
+    "it's \"loud\".wav"
+};
+
 #[test]
 fn odd_file_names_through_the_command_line() {
     let library = Library::new();
@@ -588,7 +604,7 @@ fn odd_file_names_through_the_command_line() {
         "100% wet.wav",
         "a_b.wav",
         "#1 snare.wav",
-        "it's \"loud\".wav",
+        LOUD,
     ];
     for name in names_on_disk {
         library.add(name);
@@ -599,7 +615,7 @@ fn odd_file_names_through_the_command_line() {
         names_on_disk.len()
     );
 
-    let boom = library.samples().join("🥁 kits/boom.wav");
+    let boom = below(&library.samples(), "🥁 kits/boom.wav");
     assert_eq!(library.json(&["add", text(&boom), "ÉTÉ"])["added"], 1);
     assert_eq!(names(&library.json(&["search", "#été"])), ["boom.wav"]);
     assert_eq!(names(&library.json(&["search", "🥁"])), ["boom.wav"]);
@@ -608,10 +624,7 @@ fn odd_file_names_through_the_command_line() {
     // Not "_" alone: the search reads the whole path, and a Mac's temporary
     // folder holds some. Taken as SQL's wildcard, "_b" would find "/boom".
     assert_eq!(names(&library.json(&["search", "_b"])), ["a_b.wav"]);
-    assert_eq!(
-        names(&library.json(&["search", "'s"])),
-        ["it's \"loud\".wav"]
-    );
+    assert_eq!(names(&library.json(&["search", "'s"])), [LOUD]);
     assert_eq!(
         library.json(&["collections"]),
         serde_json::json!([{ "name": "été", "path": "été", "count": 1 }])

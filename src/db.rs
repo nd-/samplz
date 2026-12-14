@@ -1735,7 +1735,7 @@ fn path_as_text(path: &Path) -> Result<&str, Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{collections_of, held, put_in};
+    use crate::test_support::{collections_of, held, native, put_in};
 
     /// A new database in memory, at the current schema.
     fn new_db() -> Connection {
@@ -1962,30 +1962,30 @@ mod tests {
     #[test]
     fn removing_a_folder_hides_its_samples_and_keeps_their_tags() {
         let db = new_db();
-        add_folder(&db, Path::new("/lib")).unwrap();
-        let id = add(&db, "/lib/kick.wav");
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        let id = add(&db, native("/lib/kick.wav"));
         tag(&db, id, &["drums"]);
 
-        assert_eq!(remove_folder(&db, Path::new("/lib")).unwrap(), 1);
+        assert_eq!(remove_folder(&db, Path::new(native("/lib"))).unwrap(), 1);
         assert!(found(&db, &[]).is_empty());
         assert!(held(&db).is_empty());
 
         // Scanned again: back, with the same id and its tags.
-        add_folder(&db, Path::new("/lib")).unwrap();
-        assert_eq!(add(&db, "/lib/kick.wav"), id);
-        assert_eq!(found(&db, &[]), ["/lib/kick.wav"]);
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        assert_eq!(add(&db, native("/lib/kick.wav")), id);
+        assert_eq!(found(&db, &[]), [native("/lib/kick.wav")]);
         assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]
     fn a_sample_inside_another_scanned_folder_stays_shown() {
         let db = new_db();
-        add_folder(&db, Path::new("/lib")).unwrap();
-        add_folder(&db, Path::new("/lib/drums")).unwrap();
-        add(&db, "/lib/drums/kick.wav");
-        add(&db, "/lib/pad.wav");
-        assert_eq!(remove_folder(&db, Path::new("/lib")).unwrap(), 1);
-        assert_eq!(found(&db, &[]), ["/lib/drums/kick.wav"]);
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        add_folder(&db, Path::new(native("/lib/drums"))).unwrap();
+        add(&db, native("/lib/drums/kick.wav"));
+        add(&db, native("/lib/pad.wav"));
+        assert_eq!(remove_folder(&db, Path::new(native("/lib"))).unwrap(), 1);
+        assert_eq!(found(&db, &[]), [native("/lib/drums/kick.wav")]);
     }
 
     #[test]
@@ -1997,11 +1997,11 @@ mod tests {
     #[test]
     fn a_folder_does_not_hold_its_namesakes() {
         let db = new_db();
-        add(&db, "/lib/kick/a.wav");
-        add(&db, "/lib/kicks/b.wav");
-        assert_eq!(count_under(&db, Path::new("/lib/kick")).unwrap(), 1);
-        assert_eq!(forget(&db, Path::new("/lib/kick")).unwrap(), 1);
-        assert_eq!(found(&db, &[]), ["/lib/kicks/b.wav"]);
+        add(&db, native("/lib/kick/a.wav"));
+        add(&db, native("/lib/kicks/b.wav"));
+        assert_eq!(count_under(&db, Path::new(native("/lib/kick"))).unwrap(), 1);
+        assert_eq!(forget(&db, Path::new(native("/lib/kick"))).unwrap(), 1);
+        assert_eq!(found(&db, &[]), [native("/lib/kicks/b.wav")]);
     }
 
     #[test]
@@ -2016,18 +2016,23 @@ mod tests {
     #[test]
     fn renaming_a_folder_keeps_the_ids_and_tags() {
         let db = new_db();
-        let kick = add(&db, "/lib/drums/kick.wav");
-        let snare = add(&db, "/lib/drums/deep/snare.wav");
+        let kick = add(&db, native("/lib/drums/kick.wav"));
+        let snare = add(&db, native("/lib/drums/deep/snare.wav"));
         tag(&db, kick, &["drums"]);
 
-        let renamed = rename(&db, Path::new("/lib/drums"), Path::new("/lib/perc")).unwrap();
+        let renamed = rename(
+            &db,
+            Path::new(native("/lib/drums")),
+            Path::new(native("/lib/perc")),
+        )
+        .unwrap();
         assert_eq!(renamed, 2);
         assert_eq!(
-            file_id(&db, Path::new("/lib/perc/kick.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/perc/kick.wav"))).unwrap(),
             Some(kick)
         );
         assert_eq!(
-            file_id(&db, Path::new("/lib/perc/deep/snare.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/perc/deep/snare.wav"))).unwrap(),
             Some(snare)
         );
         assert_eq!(collections_of(&db, kick), ["drums"]);
@@ -2155,8 +2160,8 @@ mod tests {
     /// A kick under two names, in two folders, and a snare.
     fn library_with_a_duplicate() -> Connection {
         let db = new_db();
-        add_folder(&db, Path::new("/lib")).unwrap();
-        add_folder(&db, Path::new("/packs")).unwrap();
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        add_folder(&db, Path::new(native("/packs"))).unwrap();
         let stamp = FileStamp {
             size: 100,
             modified: 1_000,
@@ -2164,9 +2169,9 @@ mod tests {
         let kick = vec![(-0.5, 0.5), (-0.2, 0.3)];
         let snare = vec![(-0.5, 0.5), (-0.2, 0.4)];
         for (path, peaks) in [
-            ("/lib/kick.wav", &kick),
-            ("/packs/Kick copy.wav", &kick),
-            ("/lib/snare.wav", &snare),
+            (native("/lib/kick.wav"), &kick),
+            (native("/packs/Kick copy.wav"), &kick),
+            (native("/lib/snare.wav"), &snare),
         ] {
             let id = add(&db, path);
             // Another size on disk: the print is of the sound, not the file.
@@ -2177,28 +2182,31 @@ mod tests {
             save_waveform(&db, id, stamp, peaks, waveform::Measures::default()).unwrap();
         }
         // Not measured yet: no print, no duplicate.
-        add(&db, "/lib/new.wav");
+        add(&db, native("/lib/new.wav"));
         db
     }
 
     #[test]
     fn the_same_sound_under_two_names_is_a_duplicate() {
         let db = library_with_a_duplicate();
-        assert_eq!(duplicates(&db), ["/lib/kick.wav", "/packs/Kick copy.wav"]);
+        assert_eq!(
+            duplicates(&db),
+            [native("/lib/kick.wav"), native("/packs/Kick copy.wav")]
+        );
         let samples = search(&db, &[], &[], false, None).unwrap();
         assert_eq!(samples[0].duplicate, samples[3].duplicate);
 
         // The same peaks over another length are another sound.
         db.execute(
-            "UPDATE files SET duration_secs = 2.0 WHERE path = '/lib/snare.wav'",
-            [],
+            "UPDATE files SET duration_secs = 2.0 WHERE path = ?1",
+            [native("/lib/snare.wav")],
         )
         .unwrap();
         let stamp = FileStamp {
             size: 1,
             modified: 1,
         };
-        let snare = require_file_id(&db, Path::new("/lib/snare.wav")).unwrap();
+        let snare = require_file_id(&db, Path::new(native("/lib/snare.wav"))).unwrap();
         save_waveform(
             &db,
             snare,
@@ -2210,7 +2218,7 @@ mod tests {
         assert_eq!(duplicates(&db).len(), 2);
 
         // Its twin in a folder switched off: a sound of its own again.
-        set_folder_enabled(&db, Path::new("/packs"), false).unwrap();
+        set_folder_enabled(&db, Path::new(native("/packs")), false).unwrap();
         assert!(duplicates(&db).is_empty());
     }
 
@@ -2226,7 +2234,10 @@ mod tests {
         )
         .unwrap();
         set_up(&db).unwrap();
-        assert_eq!(duplicates(&db), ["/lib/kick.wav", "/packs/Kick copy.wav"]);
+        assert_eq!(
+            duplicates(&db),
+            [native("/lib/kick.wav"), native("/packs/Kick copy.wav")]
+        );
     }
 
     #[test]
@@ -2614,11 +2625,11 @@ mod tests {
     #[test]
     fn a_folder_switched_off_leaves_its_samples_out_of_every_list() {
         let db = new_db();
-        let kick = add(&db, "/lib/drums/kick.wav");
-        let pad = add(&db, "/lib/pads/pad.wav");
+        let kick = add(&db, native("/lib/drums/kick.wav"));
+        let pad = add(&db, native("/lib/pads/pad.wav"));
         // Not inside `/lib/drums`, though its path starts alike.
-        add(&db, "/lib/drums2/snare.wav");
-        for folder in ["/lib", "/lib/drums"] {
+        add(&db, native("/lib/drums2/snare.wav"));
+        for folder in [native("/lib"), native("/lib/drums")] {
             add_folder(&db, Path::new(folder)).unwrap();
         }
         tag(&db, kick, &["punchy"]);
@@ -2632,27 +2643,33 @@ mod tests {
         };
 
         // The folder inside the other one, off: its samples alone leave.
-        set_folder_enabled(&db, Path::new("/lib/drums"), false).unwrap();
-        assert_eq!(paths(&db), ["/lib/drums2/snare.wav", "/lib/pads/pad.wav"]);
+        set_folder_enabled(&db, Path::new(native("/lib/drums")), false).unwrap();
+        assert_eq!(
+            paths(&db),
+            [native("/lib/drums2/snare.wav"), native("/lib/pads/pad.wav")]
+        );
         assert_eq!(all_files(&db).unwrap().len(), 2);
         assert_eq!(held(&db), [("punchy".to_string(), 1)]);
         assert_eq!(
             disabled_folders(&db).unwrap(),
-            [PathBuf::from("/lib/drums")]
+            [PathBuf::from(native("/lib/drums"))]
         );
         // Still counted in its folder, and still in its collection.
-        assert_eq!(count_under(&db, Path::new("/lib/drums")).unwrap(), 1);
+        assert_eq!(
+            count_under(&db, Path::new(native("/lib/drums"))).unwrap(),
+            1
+        );
 
         // The folder holding everything, off: nothing is shown.
-        set_folder_enabled(&db, Path::new("/lib"), false).unwrap();
+        set_folder_enabled(&db, Path::new(native("/lib")), false).unwrap();
         assert!(paths(&db).is_empty());
 
         // Both on again: everything back as it was.
-        set_folder_enabled(&db, Path::new("/lib"), true).unwrap();
-        set_folder_enabled(&db, Path::new("/lib/drums"), true).unwrap();
+        set_folder_enabled(&db, Path::new(native("/lib")), true).unwrap();
+        set_folder_enabled(&db, Path::new(native("/lib/drums")), true).unwrap();
         assert_eq!(paths(&db).len(), 3);
         assert_eq!(held(&db), [("punchy".to_string(), 2)]);
-        assert!(set_folder_enabled(&db, Path::new("/elsewhere"), false).is_err());
+        assert!(set_folder_enabled(&db, Path::new(native("/elsewhere")), false).is_err());
     }
 
     #[test]
@@ -2688,16 +2705,16 @@ mod tests {
     #[test]
     fn a_hidden_sample_stays_in_its_collections() {
         let db = new_db();
-        add_folder(&db, Path::new("/lib")).unwrap();
-        let id = add(&db, "/lib/a.wav");
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        let id = add(&db, native("/lib/a.wav"));
         let collection = create_collection(&db, "Set", None).unwrap();
         add_to_collection(&db, collection, &[id]).unwrap();
 
-        remove_folder(&db, Path::new("/lib")).unwrap();
+        remove_folder(&db, Path::new(native("/lib"))).unwrap();
         // Not counted while hidden, but still there.
         assert_eq!(collections(&db).unwrap()[0].samples, 0);
-        add_folder(&db, Path::new("/lib")).unwrap();
-        add(&db, "/lib/a.wav");
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        add(&db, native("/lib/a.wav"));
         assert_eq!(collections(&db).unwrap()[0].samples, 1);
     }
 
@@ -2758,7 +2775,9 @@ mod tests {
 #[cfg(test)]
 mod edge_case_tests {
     use super::*;
-    use crate::test_support::{TempDir, collections_of, held, memory_db, put_in_all, save_sample};
+    use crate::test_support::{
+        TempDir, collections_of, held, memory_db, native, put_in_all, save_sample,
+    };
     use std::time::Duration;
 
     fn strings(words: &[&str]) -> Vec<String> {
@@ -2807,45 +2826,58 @@ mod edge_case_tests {
     fn odd_characters_survive_collections_and_counting() {
         let db = memory_db();
         for (path, _) in ODD_NAMES {
-            let id = save_sample(&db, path);
+            let id = save_sample(&db, native(path));
             put_in_all(&db, id, &["odd"]).unwrap();
         }
         assert_eq!(held(&db), [("odd".to_string(), 9)]);
         assert_eq!(found(&db, &["odd"], &[]).len(), 9);
-        assert_eq!(count_under(&db, Path::new("/lib/🥁 kits")).unwrap(), 1);
-        assert_eq!(count_under(&db, Path::new("/lib/鼓")).unwrap(), 1);
+        assert_eq!(
+            count_under(&db, Path::new(native("/lib/🥁 kits"))).unwrap(),
+            1
+        );
+        assert_eq!(count_under(&db, Path::new(native("/lib/鼓"))).unwrap(), 1);
     }
 
     #[test]
     fn renaming_a_folder_with_multibyte_names_keeps_ids_and_namesakes() {
         let db = memory_db();
-        let inside = save_sample(&db, "/lib/Été 🥁/ß.wav");
-        let deeper = save_sample(&db, "/lib/Été 🥁/鼓/kick.wav");
-        let namesake = save_sample(&db, "/lib/Été 🥁x/a.wav");
+        let inside = save_sample(&db, native("/lib/Été 🥁/ß.wav"));
+        let deeper = save_sample(&db, native("/lib/Été 🥁/鼓/kick.wav"));
+        let namesake = save_sample(&db, native("/lib/Été 🥁x/a.wav"));
         put_in_all(&db, inside, &["kept"]).unwrap();
 
-        let renamed = rename(&db, Path::new("/lib/Été 🥁"), Path::new("/lib/S")).unwrap();
+        let renamed = rename(
+            &db,
+            Path::new(native("/lib/Été 🥁")),
+            Path::new(native("/lib/S")),
+        )
+        .unwrap();
         assert_eq!(renamed, 2);
         // `length` and `substr` count characters, not bytes: the new paths
         // must not lose or keep a byte of the old folder's name.
         assert_eq!(
-            file_id(&db, Path::new("/lib/S/ß.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/S/ß.wav"))).unwrap(),
             Some(inside)
         );
         assert_eq!(
-            file_id(&db, Path::new("/lib/S/鼓/kick.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/S/鼓/kick.wav"))).unwrap(),
             Some(deeper)
         );
         assert_eq!(
-            file_id(&db, Path::new("/lib/Été 🥁x/a.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/Été 🥁x/a.wav"))).unwrap(),
             Some(namesake)
         );
         assert_eq!(collections_of(&db, inside), ["kept"]);
 
         // And back, to a longer multibyte name.
-        rename(&db, Path::new("/lib/S"), Path::new("/lib/日本語のフォルダ")).unwrap();
+        rename(
+            &db,
+            Path::new(native("/lib/S")),
+            Path::new(native("/lib/日本語のフォルダ")),
+        )
+        .unwrap();
         assert_eq!(
-            file_id(&db, Path::new("/lib/日本語のフォルダ/鼓/kick.wav")).unwrap(),
+            file_id(&db, Path::new(native("/lib/日本語のフォルダ/鼓/kick.wav"))).unwrap(),
             Some(deeper)
         );
     }
@@ -2870,49 +2902,58 @@ mod edge_case_tests {
     #[test]
     fn removing_a_folder_with_wildcard_characters_hides_only_its_samples() {
         let db = memory_db();
-        save_sample(&db, "/lib/100%_drums/kick.wav");
-        save_sample(&db, "/lib/100x-drums/kick.wav");
-        save_sample(&db, "/lib/100%_drums2/kick.wav");
-        add_folder(&db, Path::new("/lib/100%_drums")).unwrap();
-        add_folder(&db, Path::new("/lib/100x-drums")).unwrap();
+        save_sample(&db, native("/lib/100%_drums/kick.wav"));
+        save_sample(&db, native("/lib/100x-drums/kick.wav"));
+        save_sample(&db, native("/lib/100%_drums2/kick.wav"));
+        add_folder(&db, Path::new(native("/lib/100%_drums"))).unwrap();
+        add_folder(&db, Path::new(native("/lib/100x-drums"))).unwrap();
 
-        assert_eq!(remove_folder(&db, Path::new("/lib/100%_drums")).unwrap(), 1);
+        assert_eq!(
+            remove_folder(&db, Path::new(native("/lib/100%_drums"))).unwrap(),
+            1
+        );
         assert_eq!(
             found(&db, &[], &[]),
-            ["/lib/100%_drums2/kick.wav", "/lib/100x-drums/kick.wav"]
+            [
+                native("/lib/100%_drums2/kick.wav"),
+                native("/lib/100x-drums/kick.wav")
+            ]
         );
         // Removed already: refused the second time.
-        assert!(remove_folder(&db, Path::new("/lib/100%_drums")).is_err());
+        assert!(remove_folder(&db, Path::new(native("/lib/100%_drums"))).is_err());
     }
 
     #[test]
     fn nested_scanned_folders_are_removed_one_at_a_time() {
         let db = memory_db();
-        save_sample(&db, "/lib/top.wav");
-        save_sample(&db, "/lib/inner/deep.wav");
-        add_folder(&db, Path::new("/lib")).unwrap();
-        add_folder(&db, Path::new("/lib/inner")).unwrap();
+        save_sample(&db, native("/lib/top.wav"));
+        save_sample(&db, native("/lib/inner/deep.wav"));
+        add_folder(&db, Path::new(native("/lib"))).unwrap();
+        add_folder(&db, Path::new(native("/lib/inner"))).unwrap();
 
         // Still inside `/lib`: nothing hidden.
-        assert_eq!(remove_folder(&db, Path::new("/lib/inner")).unwrap(), 0);
+        assert_eq!(
+            remove_folder(&db, Path::new(native("/lib/inner"))).unwrap(),
+            0
+        );
         assert_eq!(found(&db, &[], &[]).len(), 2);
 
-        add_folder(&db, Path::new("/lib/inner")).unwrap();
+        add_folder(&db, Path::new(native("/lib/inner"))).unwrap();
         // `/lib/inner` stays scanned: only `top.wav` goes.
-        assert_eq!(remove_folder(&db, Path::new("/lib")).unwrap(), 1);
-        assert_eq!(found(&db, &[], &[]), ["/lib/inner/deep.wav"]);
-        assert_eq!(folders(&db).unwrap(), [PathBuf::from("/lib/inner")]);
+        assert_eq!(remove_folder(&db, Path::new(native("/lib"))).unwrap(), 1);
+        assert_eq!(found(&db, &[], &[]), [native("/lib/inner/deep.wav")]);
+        assert_eq!(folders(&db).unwrap(), [PathBuf::from(native("/lib/inner"))]);
     }
 
     #[test]
     fn saving_the_same_path_twice_keeps_one_row_and_shows_it_again() {
         let db = memory_db();
-        let id = save_sample(&db, "/lib/x/kick.wav");
-        add_folder(&db, Path::new("/lib/x")).unwrap();
-        remove_folder(&db, Path::new("/lib/x")).unwrap();
+        let id = save_sample(&db, native("/lib/x/kick.wav"));
+        add_folder(&db, Path::new(native("/lib/x"))).unwrap();
+        remove_folder(&db, Path::new(native("/lib/x"))).unwrap();
         assert!(found(&db, &[], &[]).is_empty());
-        assert_eq!(save_sample(&db, "/lib/x/kick.wav"), id);
-        assert_eq!(found(&db, &[], &[]), ["/lib/x/kick.wav"]);
+        assert_eq!(save_sample(&db, native("/lib/x/kick.wav")), id);
+        assert_eq!(found(&db, &[], &[]), [native("/lib/x/kick.wav")]);
         assert_eq!(all_files(&db).unwrap().len(), 1);
     }
 

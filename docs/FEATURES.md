@@ -28,7 +28,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 
 ## The window, part by part
 
-![The samplz window, each part numbered from 1 to 17](images/interface.png)
+![The samplz window, each part numbered from 1 to 16](images/interface.png)
 
 1. **Search box:** words, `#collections` and filters such as `bpm:120`. See *Searching*.
 2. **Library:** All samples, Favorites, Unsorted and Duplicates, each with its count.
@@ -233,7 +233,7 @@ pack's name), the artist, the genre, the comment, the copyright and the software
 ## Searching
 
 ![The search box with "#" typed: the collections are listed under it, the first one
-active](images/search-tags.png)
+active](images/search-collections.png)
 
 - **One search box** at the top. Press `/` to reach it from anywhere.
 - **Every word must match,** in the file's path or in the name of a collection holding the
@@ -668,6 +668,10 @@ or to scan a large disk from a terminal.
 - **Collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplz/samplz.db` on Linux, `~/Library/Application Support/samplz/samplz.db`
   on Mac. They are never written into your audio files.
+- **A copy of the database** is made before an update changes its layout, in `backups/` beside
+  it (`samplz-v22.db`, after the layout it leaves); the two latest are kept. If an update lost
+  something, quit samplz, put the copy in place of `samplz.db` (its `-wal` and `-shm` files set
+  aside with it) and install the version you had: step by step in https://samplz.app/faq.html.
 - **Licence:** samplz is free software, under the GNU General Public License, version 3 or any
   later version.
 

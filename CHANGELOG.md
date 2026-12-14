@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Before an update changes the library's database, a copy of it is made in `backups/` beside it; the two latest are kept.
+
 ### Changed
 
 - The app's identifier is now `app.samplz.desktop`, after the site's domain. On updating, the interface's settings (theme, columns, volume…) and the window's size and place start afresh; the library is kept.

@@ -378,6 +378,11 @@ Schema changes:
 - They go through `db::migrate`: SQLite keeps the schema version (`PRAGMA user_version`, 23 so
   far), each step runs once, under `BEGIN IMMEDIATE` so that the app and a command opening the
   database together do not both run it.
+- Before the first step, a database on disk is copied into `backups/` beside it (`db::back_up`,
+  `VACUUM INTO`, which cannot run inside a transaction, hence before the lock), named after the
+  version it leaves (`samplz-v22.db`, not made twice), written aside then renamed; the two
+  latest kept (`BACKUPS_KEPT`). A copy that fails stops the opening: no migration without it.
+  Migration 23 dropped a tester's collections made with 1.0.0.
 - A new database goes through every step too (the `CREATE TABLE`s are version 0): add a column
   with a migration step, not in the `CREATE TABLE`, and raise `SCHEMA_VERSION` with it, so that
   an up-to-date database is opened without taking the write lock (otherwise every command waits
@@ -680,12 +685,14 @@ The two formats:
     - Tried for real on the Mac: 1.0.0, installed from its `.dmg`, offered 1.1.0 and installed
       it (13 December 2026). Remaining: on Linux, with each package.
 13. ⏳ The presentation site, `site/`, for `https://samplz.app`.
-    - One page in English and its legal notice, plain HTML and CSS without a build. The look
+    - One page in English, its questions and answers (`faq.html`: where the library is, how to
+      put a backup of the database back; each question a `<details>`, which a link to its `id`
+      opens, `faq.js`) and its legal notice, plain HTML and CSS without a build. The look
       of a hardware panel in the app's colours: dark only, as the app is by default, the
       features as tiles of a six-column grid (two, then one, on narrower screens), the amber of
       the icon for what lights up; the Geist fonts copied into `site/fonts`.
-    - Images: WebP copies of `docs/images` (the two tall ones cropped), and the hero, the real
-      app on a demo library in the dark theme at 2x (`hero.webp`, `hero-1440.webp`).
+    - Images: WebP copies of `docs/images`, and the hero, the real app on a demo library in the
+      dark theme at 2x (`hero.webp`, `hero-1440.webp`; `GDK_SCALE=2`).
     - `download.js`: on a Mac or Linux, the visitor's box is lit and says "Your system" (in
       words too, not by colour alone), and the hero's button downloads the `.dmg`, or on
       Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,
@@ -705,7 +712,8 @@ The two formats:
       Matomo's own settings shorten the IP addresses. The AppImage counts as a download
       (`addDownloadExtensions`); the opt-out is in `legal.html`.
     - Published by `.github/workflows/site.yml` on GitHub Pages at each push to `main` that
-      changes `site/`; in the repository's settings, Pages takes its source from GitHub
+      changes `site/` or `docs/FEATURES.pdf`, which it copies in as `guide.pdf` (the home page's
+      and the FAQ's link; one copy in the repository, at a stable address); in the repository's settings, Pages takes its source from GitHub
       Actions, its custom domain `samplz.app`.
     - Remaining: `contact@samplz.app` forwarded.
 

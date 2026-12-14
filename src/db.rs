@@ -125,6 +125,10 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
     if version >= SCHEMA_VERSION {
         return Ok(());
     }
+    if version > 0 {
+        back_up(db, version)
+            .map_err(|e| format!("could not back up the database before updating it: {e}"))?;
+    }
     // `IMMEDIATE` takes the write lock before reading the version again: the
     // app and a `samplz` command opening the database together cannot both
     // run the same step.
@@ -401,6 +405,57 @@ fn migrate(db: &Connection) -> Result<(), Box<dyn Error>> {
         )?;
     }
     db.execute_batch("COMMIT")?;
+    Ok(())
+}
+
+/// How many copies `back_up` keeps.
+const BACKUPS_KEPT: usize = 2;
+
+/// Copies a database about to change schema into `backups/` beside it, named
+/// after the schema it leaves (`samplz-v22.db`), so that a migration that
+/// loses data can be undone by hand; the two latest copies are kept. Nothing
+/// for a database in memory. `VACUUM INTO` gives a consistent copy while
+/// another process has it open, but cannot run inside a transaction: hence
+/// before `migrate` takes its lock.
+fn back_up(db: &Connection, version: i64) -> Result<(), Box<dyn Error>> {
+    let Some(path) = db.path().filter(|path| !path.is_empty()) else {
+        return Ok(());
+    };
+    let path = Path::new(path);
+    let folder = path.parent().unwrap_or(Path::new(".")).join("backups");
+    fs::create_dir_all(&folder)?;
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("samplz");
+    let copy = folder.join(format!("{stem}-v{version}.db"));
+    if !copy.exists() {
+        // Written aside then renamed, so that a copy cut short never counts
+        // as one; the process id keeps two processes from sharing it.
+        let part = folder.join(format!("{stem}-v{version}.db.{}.part", std::process::id()));
+        let _ = fs::remove_file(&part);
+        db.execute("VACUUM INTO ?1", [path_as_text(&part)?])?;
+        fs::rename(&part, &copy)?;
+    }
+
+    let prefix = format!("{stem}-v");
+    let mut copies: Vec<(i64, PathBuf)> = fs::read_dir(&folder)?
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            let name = path.file_name()?.to_str()?;
+            let version = name
+                .strip_prefix(&prefix)?
+                .strip_suffix(".db")?
+                .parse()
+                .ok()?;
+            Some((version, path))
+        })
+        .collect();
+    copies.sort();
+    let older = copies.len().saturating_sub(BACKUPS_KEPT);
+    for (_, old) in &copies[..older] {
+        fs::remove_file(old)?;
+    }
     Ok(())
 }
 
@@ -2939,6 +2994,79 @@ mod edge_case_tests {
         // Expected: a collection holding the sample holds "every one" of
         // `[id, id]`; `HAVING COUNT(*) = part.len()` counts the duplicate.
         assert_eq!(collections_holding(&db, &[id, id]).unwrap(), [drums]);
+    }
+
+    /// A database on disk at schema `version`, holding one sample.
+    fn old_database(path: &Path, version: i64) {
+        let db = Connection::open(path).unwrap();
+        set_up(&db).unwrap();
+        save_sample(&db, "/lib/kick.wav");
+        db.pragma_update(None, "user_version", version).unwrap();
+    }
+
+    fn backups(dir: &TempDir) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir.path().join("backups"))
+            .map(|entries| {
+                entries
+                    .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_database_is_copied_before_its_schema_changes() {
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        old_database(&path, SCHEMA_VERSION - 1);
+
+        set_up(&Connection::open(&path).unwrap()).unwrap();
+
+        let name = format!("samplz-v{}.db", SCHEMA_VERSION - 1);
+        assert_eq!(backups(&dir), std::slice::from_ref(&name));
+        let copy = Connection::open(dir.path().join("backups").join(name)).unwrap();
+        let version: i64 = copy
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION - 1);
+        let files: i64 = copy
+            .query_row("SELECT COUNT(*) FROM files", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(files, 1);
+
+        // Up to date, opened again: no copy made.
+        set_up(&Connection::open(&path).unwrap()).unwrap();
+        assert_eq!(backups(&dir).len(), 1);
+    }
+
+    #[test]
+    fn only_the_two_latest_copies_are_kept() {
+        let dir = TempDir::new();
+        fs::create_dir(dir.path().join("backups")).unwrap();
+        // v9 before v20: by number, not by name.
+        for old in ["samplz-v9.db", "samplz-v20.db", "samplz-v5.db", "other.txt"] {
+            fs::write(dir.path().join("backups").join(old), old).unwrap();
+        }
+        let path = dir.path().join("samplz.db");
+        old_database(&path, SCHEMA_VERSION - 1);
+
+        set_up(&Connection::open(&path).unwrap()).unwrap();
+
+        let latest = format!("samplz-v{}.db", SCHEMA_VERSION - 1);
+        assert_eq!(
+            backups(&dir),
+            ["other.txt", "samplz-v20.db", latest.as_str()]
+        );
+    }
+
+    #[test]
+    fn a_new_database_and_one_in_memory_are_not_copied() {
+        let dir = TempDir::new();
+        set_up(&Connection::open(dir.path().join("samplz.db")).unwrap()).unwrap();
+        assert!(!dir.path().join("backups").exists());
+        set_up(&Connection::open_in_memory().unwrap()).unwrap();
     }
 
     #[test]

@@ -639,6 +639,19 @@ The two formats:
       ID) and `APPLE_API_PRIVATE_KEY` (the `.p8`'s text, written to a file of the job,
       `APPLE_API_KEY_PATH`). Never paste the `.p8`, the `.p12` or their passwords anywhere:
       they stay on the machine.
+    - The `.rpm` is signed with an OpenPGP key of its own (RSA 4096, no expiry, "samplz
+      packages <contact@samplz.app>", fingerprint `4924 C481 F202 B206 E533 73A8 7968 CA6A C210
+      46BD`): Tauri's bundler signs it when `TAURI_SIGNING_RPM_KEY` (the secret key, armoured)
+      and `TAURI_SIGNING_RPM_KEY_PASSPHRASE` are set, and builds it unsigned without a word
+      otherwise, so the job checks the signature (`rpm -qp --qf '%{RSAHEADER:pgpsig}'`).
+      RPM 6 (Fedora) refuses an unsigned package, and a signed one whose key is not imported
+      (`NOKEY`), double-click and the updater's `rpm -U` alike: 1.2.0 and before, unsigned,
+      install only with `dnf install --nogpgcheck`. The public key is `site/samplz.asc`,
+      imported once with `sudo rpm --import https://samplz.app/samplz.asc` (`faq.html#rpm`).
+      Tried before the first signed release: a package built by the `rpm` crate 0.30.2, as the
+      bundler 2.11.1 does, refused by RPM 6.1 unsigned or without the key, installed with it.
+      RPM 6 names the imported key `gpg-pubkey-<whole fingerprint>`, RPM 4 by its last eight
+      digits.
     - Remaining: the packages tried on a real Linux and on a Mac that never built samplz, the
       `.deb`'s and `.rpm`'s dependencies checked, an installer on Windows (`.msi` or NSIS
       `.exe`, both built by Tauri).

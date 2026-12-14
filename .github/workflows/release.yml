@@ -15,6 +15,10 @@
 # and each system's package. The app reads it at
 # releases/latest/download/latest.json: a draft is not seen until published.
 #
+# The .rpm: signed with the OpenPGP key of TAURI_SIGNING_RPM_KEY (and its
+# passphrase), whose public half is site/samplz.asc: RPM 6 refuses an
+# unsigned package, the updater's `rpm -U` included.
+#
 # Run by hand (Actions › Release › Run workflow), it builds the same packages
 # without a release: they are kept as the run's artifacts, to try the signing.
 name: Release
@@ -62,7 +66,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libasound2-dev \
             libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libfuse2 file \
-            squashfs-tools
+            squashfs-tools rpm
 
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
@@ -80,6 +84,8 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_RPM_KEY: ${{ secrets.TAURI_SIGNING_RPM_KEY }}
+          TAURI_SIGNING_RPM_KEY_PASSPHRASE: ${{ secrets.TAURI_SIGNING_RPM_KEY_PASSPHRASE }}
         run: cargo tauri build --config tauri.bundle.json --config tauri.updater.json --bundles appimage,deb,rpm
 
       # In gzip, which AppImageLauncher 2.x reads (see the script), then
@@ -102,6 +108,8 @@ jobs:
       - name: The files to attach
         run: |
           ls target/release/bundle/appimage/*.AppImage.sig
+          # Without the key's secret, Tauri makes an unsigned .rpm and says nothing.
+          rpm -qp --qf '%{RSAHEADER:pgpsig}\n' target/release/bundle/rpm/*.rpm | grep -v '(none)'
           shopt -s nullglob
           printf '%s\n' target/release/bundle/appimage/*.AppImage* \
             target/release/bundle/deb/*.deb* target/release/bundle/rpm/*.rpm* > files.txt

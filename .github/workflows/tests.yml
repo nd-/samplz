@@ -1,6 +1,7 @@
 # Every test (tests/run.sh) at each push to main and each pull request: on
-# Linux, the real app's too, in a virtual display; on macOS, where tauri-driver
-# cannot drive the web view, the Rust and interface tests.
+# Linux, the real app's too, in a virtual display; on macOS and Windows, where
+# the real app is not driven, the Rust and interface tests, and Clippy on
+# Windows, whose code no one builds locally.
 name: Tests
 
 on:
@@ -65,6 +66,37 @@ jobs:
         run: rustup toolchain install stable --profile minimal && rustup default stable
 
       - uses: Swatinem/rust-cache@v2
+
+      - name: The interface tests' tools
+        working-directory: tests/ui
+        run: npm ci && npx playwright install chromium
+
+      - name: Every test
+        run: ./tests/run.sh
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      # The conversion's tests skip without it.
+      - name: ffmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: The interface tests' tools
         working-directory: tests/ui

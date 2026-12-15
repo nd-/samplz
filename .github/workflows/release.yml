@@ -21,6 +21,9 @@
 # passphrase), whose public half is site/samplz.asc: RPM 6 refuses an
 # unsigned package, the updater's `rpm -U` included.
 #
+# The signing secrets are those of the `release` environment, open to the
+# tags v* and to main only, each run waiting for an approval.
+#
 # Run by hand (Actions › Release › Run workflow), it builds the same packages
 # without a release: they are kept as the run's artifacts, to try the signing.
 name: Release
@@ -30,15 +33,18 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-# Writing the release.
+# Each job that writes the release asks for it; nothing is cached here: a
+# cache restored before the build would be signed with it.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   draft:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: A draft release, the changelog's section as its notes
         if: github.ref_type == 'tag'
@@ -60,8 +66,11 @@ jobs:
     # The oldest Ubuntu the runners offer: an AppImage runs on systems at
     # least as recent as the one it was built on.
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    environment: release
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: System packages
         run: |
@@ -73,10 +82,8 @@ jobs:
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
 
-      - uses: Swatinem/rust-cache@v2
-
       - name: Tauri's command line
-        run: cargo install tauri-cli --version "^2" --locked
+        run: cargo install tauri-cli --version "=2.13.1" --locked
 
       - name: ffmpeg
         run: ./packaging/build-ffmpeg.sh
@@ -121,12 +128,13 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          xargs -d '\n' gh release upload "${{ github.ref_name }}" --clobber < files.txt
+          xargs -d '\n' gh release upload "$TAG" --clobber < files.txt
 
       - name: Kept with the run (run by hand)
         if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
           path: |
@@ -137,8 +145,11 @@ jobs:
   macos:
     needs: draft
     runs-on: macos-latest
+    permissions:
+      contents: write
+    environment: release
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Build tools
         run: brew install pkgconf
@@ -148,10 +159,8 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
-      - uses: Swatinem/rust-cache@v2
-
       - name: Tauri's command line
-        run: cargo install tauri-cli --version "^2" --locked
+        run: cargo install tauri-cli --version "=2.13.1" --locked
 
       - name: ffmpeg
         run: ./packaging/build-ffmpeg.sh
@@ -211,13 +220,14 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release upload "${{ github.ref_name }}" --clobber \
+          gh release upload "$TAG" --clobber \
             target/universal-apple-darwin/release/bundle/dmg/*.dmg updater/*
 
       - name: Kept with the run (run by hand)
         if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos
           path: |
@@ -228,7 +238,7 @@ jobs:
   ffmpeg-windows:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: MinGW-w64
         run: |
@@ -238,7 +248,7 @@ jobs:
       - name: ffmpeg
         run: ./packaging/build-ffmpeg.sh windows
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ffmpeg-windows
           path: src-tauri/binaries/
@@ -246,13 +256,16 @@ jobs:
   windows:
     needs: [draft, ffmpeg-windows]
     runs-on: windows-latest
+    permissions:
+      contents: write
+    environment: release
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ffmpeg-windows
           path: src-tauri/binaries/
@@ -260,10 +273,8 @@ jobs:
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
 
-      - uses: Swatinem/rust-cache@v2
-
       - name: Tauri's command line
-        run: cargo install tauri-cli --version "^2" --locked
+        run: cargo install tauri-cli --version "=2.13.1" --locked
 
       - name: The installer
         working-directory: src-tauri
@@ -279,12 +290,13 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release upload "${{ github.ref_name }}" --clobber target/release/bundle/nsis/*-setup.exe*
+          gh release upload "$TAG" --clobber target/release/bundle/nsis/*-setup.exe*
 
       - name: Kept with the run (run by hand)
         if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: target/release/bundle/nsis/*-setup.exe*
@@ -301,8 +313,10 @@ jobs:
       github.ref_type == 'tag' && !cancelled()
       && needs.linux.result == 'success' && needs.macos.result == 'success'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: latest.json
         env:

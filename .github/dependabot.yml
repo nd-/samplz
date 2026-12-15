@@ -1,0 +1,8 @@
+# The actions are pinned by commit: Dependabot proposes the newer ones, the
+# version kept as a comment beside the hash.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

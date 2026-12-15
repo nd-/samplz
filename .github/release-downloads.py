@@ -2,8 +2,9 @@
 last run, read from GitHub's counters, which keep only a running total.
 
 Environment: REPO (owner/name), GH_TOKEN, MATOMO_URL (its matomo.php),
-MATOMO_SITE, STATE (the JSON file of the last counts), IMPORT_ALL=1 to send
-the whole totals when there is no state yet.
+MATOMO_SITE, MATOMO_TOKEN (a user's with write access to the site), STATE
+(the JSON file of the last counts), IMPORT_ALL=1 to send the whole totals when
+there is no state yet.
 """
 
 import json
@@ -15,6 +16,7 @@ import urllib.request
 REPO = os.environ["REPO"]
 MATOMO_URL = os.environ["MATOMO_URL"]
 MATOMO_SITE = os.environ["MATOMO_SITE"]
+MATOMO_TOKEN = os.environ.get("MATOMO_TOKEN") or sys.exit("MATOMO_TOKEN is not set.")
 STATE = os.environ["STATE"]
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 
@@ -90,16 +92,17 @@ def send(events):
         "?" + urllib.parse.urlencode({
             "idsite": MATOMO_SITE, "rec": 1, "apiv": 1, "send_image": 0,
             "url": RELEASES_PAGE, "ua": "samplz-releases/1",
-            # GitHub's runners are on Azure, some of whose addresses Matomo
-            # takes for Bing's crawler and drops without a word.
-            "bots": 1,
+            # GitHub's runners are on Azure, whose addresses Matomo's
+            # TrackingSpamPrevention drops without a word: an address given
+            # instead, which only an authenticated request may do.
+            "cip": "127.0.0.1",
             "e_c": "GitHub release", "e_a": action, "e_n": version, "e_v": value,
         })
         for action, version, value in events
     ]
     request = urllib.request.Request(
         MATOMO_URL,
-        data=json.dumps({"requests": requests}).encode(),
+        data=json.dumps({"requests": requests, "token_auth": MATOMO_TOKEN}).encode(),
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(request) as response:

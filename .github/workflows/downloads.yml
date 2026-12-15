@@ -1,5 +1,6 @@
 # The releases' downloads, read from GitHub's counters each day and sent to
-# the publisher's Matomo (stats.samplz.app, site 8) as events: the file's
+# the publisher's Matomo (stats.samplz.app, site 8) as events, with the token
+# of a user who may write to it (secret MATOMO_TOKEN): the file's
 # kind, the version, and the downloads since the last run as the value. The
 # last counts are kept in the Actions cache; lost (7 days without a run), the
 # next run starts again from the totals of the day, sending nothing.
@@ -47,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MATOMO_URL: https://stats.samplz.app/matomo.php
           MATOMO_SITE: "8"
+          MATOMO_TOKEN: ${{ secrets.MATOMO_TOKEN }}
           STATE: downloads-state.json
           IMPORT_ALL: ${{ inputs.import_all && '1' || '' }}
         run: python3 .github/release-downloads.py

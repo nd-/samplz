@@ -88,13 +88,17 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 The packages of a version are built by GitHub Actions when its tag (`v1.0.0`) is pushed (`.github/workflows/release.yml`), and attached to a draft release, published by hand once tried. To build them yourself, with Tauri's command line (`cargo install tauri-cli --version "^2" --locked`):
 
 ```sh
-# The bundled ffmpeg, once (needs pkg-config: `brew install pkgconf` on a Mac)
+# The bundled ffmpeg, once (needs pkg-config: `brew install pkgconf` on a Mac;
+# in a clone whose path has no space)
 ./packaging/build-ffmpeg.sh
 cd src-tauri
 # Mac, Apple silicon and Intel (rustup target add aarch64-apple-darwin x86_64-apple-darwin)
 cargo tauri build --target universal-apple-darwin --config tauri.bundle.json --bundles app,dmg
 # Linux
 cargo tauri build --config tauri.bundle.json --bundles appimage,deb,rpm
+# Windows: its ffmpeg built on Linux (./packaging/build-ffmpeg.sh windows)
+# and copied into src-tauri/binaries/ on the Windows machine
+cargo tauri build --config tauri.bundle.json --bundles nsis
 ```
 
 `tauri.bundle.json` is kept apart from `tauri.conf.json` because it names the bundled ffmpeg, which `cargo run -p samplz-app` and the tests do without. The release workflow also merges `tauri.updater.json`, which signs each package for the updater: it needs the updater's private key (`TAURI_SIGNING_PRIVATE_KEY`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), which only the repository's secrets hold, so a build of your own leaves it out. The workflow then writes `latest.json`, which the app reads from the latest release to offer a new version: the version's tag, its changelog section and each package with its signature.

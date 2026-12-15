@@ -4,18 +4,32 @@
 # with LAME (LGPL) for MP3 and libvorbis (BSD) for OGG.
 #
 #   packaging/build-ffmpeg.sh
+#   packaging/build-ffmpeg.sh windows
 #
 # On a Mac, one for Apple silicon and one for Intel, joined by `lipo` into
 # `src-tauri/binaries/samplz-ffmpeg-universal-apple-darwin`; on Linux, one for
 # the machine, `src-tauri/binaries/samplz-ffmpeg-<its target>`: the names
-# Tauri looks for (`externalBin` of `src-tauri/tauri.bundle.json`). The
-# licences go to `src-tauri/binaries/licenses/`, bundled with it.
+# Tauri looks for (`externalBin` of `src-tauri/tauri.bundle.json`). With
+# `windows`, on Linux, Windows' with MinGW-w64, named after the target Tauri
+# builds there (`samplz-ffmpeg-x86_64-pc-windows-msvc.exe`): built on Windows,
+# ffmpeg's configure takes several times as long. The licences go to
+# `src-tauri/binaries/licenses/`, bundled with it.
 #
 # Needs a C compiler, make and pkg-config (`brew install pkgconf` on a Mac,
 # `build-essential pkg-config` on Debian or Ubuntu, `gcc make pkgconf` on
-# Fedora). The work is done under `target/ffmpeg/`, the sources downloaded
-# once and checked against the hashes below.
+# Fedora), and for Windows MinGW-w64 (`mingw-w64` on Debian or Ubuntu,
+# `mingw64-gcc` on Fedora). The work is done under `target/ffmpeg/`, the
+# sources downloaded once and checked against the hashes below; in a clone
+# whose path has no space, which libtool does not cope with.
 set -euo pipefail
+
+WINDOWS=${1:-}
+if [ -n "$WINDOWS" ] && [ "$WINDOWS" != windows ]; then
+  echo "usage: $0 [windows]" >&2
+  exit 1
+fi
+MINGW=x86_64-w64-mingw32
+EXE=${WINDOWS:+.exe}
 
 FFMPEG=ffmpeg-9.1
 OGG=libogg-1.3.6
@@ -74,13 +88,15 @@ COMPONENTS=(
 )
 
 # One build for one processor: the libraries, then ffmpeg linked to them.
-# `$1` the processor (arm64, x86_64), `$2` the compiler's flags for it.
+# `$1` the processor (arm64, x86_64), `$2` the compiler's flags for it, `$3`
+# the folder under $WORK, the processor's name by default.
 build() {
   local arch=$1 flags=$2
-  local dir="$WORK/$arch" prefix="$WORK/$arch/prefix"
+  local dir="$WORK/${3:-$arch}" prefix="$WORK/${3:-$arch}/prefix"
   local host=()
   # autotools spell Apple silicon aarch64; ffmpeg takes either.
   if [ "$(uname)" = Darwin ]; then host=(--host="${arch/arm64/aarch64}-apple-darwin"); fi
+  if [ -n "$WINDOWS" ]; then host=(--host="$MINGW"); fi
   rm -rf "$dir"
   mkdir -p "$dir"
   for name in "$OGG" "$VORBIS" "$LAME"; do
@@ -94,6 +110,9 @@ build() {
 
   export CFLAGS="$flags -O2" LDFLAGS="$flags"
   export PKG_CONFIG_PATH="$prefix/lib/pkgconfig" PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
+  # Cross-compiling, configure takes `$MINGW-pkg-config` when there is one,
+  # which looks in MinGW's folders only, not in $prefix.
+  export PKG_CONFIG=pkg-config
   for name in "$OGG" "$VORBIS"; do
     (cd "$dir/$name" && ./configure --prefix="$prefix" "${host[@]}" \
       --disable-shared --enable-static --with-pic >/dev/null && make -j"$JOBS" install >/dev/null)
@@ -106,15 +125,25 @@ build() {
   if [ "$(uname)" = Darwin ]; then
     cross=(--arch="$arch" --target-os=darwin --enable-cross-compile --cc="clang $flags")
   fi
+  if [ -n "$WINDOWS" ]; then
+    cross=(--arch="$arch" --target-os=mingw32 --enable-cross-compile --cross-prefix="$MINGW-"
+      --pkg-config=pkg-config)
+  fi
   (cd "$dir/$FFMPEG" && ./configure --prefix="$prefix" "${cross[@]}" \
     --extra-cflags="-I$prefix/include $flags" --extra-ldflags="-L$prefix/lib $flags" \
     --pkg-config-flags=--static --disable-x86asm "${COMPONENTS[@]}" >/dev/null \
-    && make -j"$JOBS" ffmpeg >/dev/null)
-  unset CFLAGS LDFLAGS
-  BUILT="$dir/$FFMPEG/ffmpeg"
+    && make -j"$JOBS" "ffmpeg$EXE" >/dev/null)
+  unset CFLAGS LDFLAGS PKG_CONFIG
+  BUILT="$dir/$FFMPEG/ffmpeg$EXE"
 }
 
-if [ "$(uname)" = Darwin ]; then
+if [ -n "$WINDOWS" ]; then
+  # Static, MinGW's own libraries included: the program needs no DLL but
+  # Windows' own.
+  build x86_64 "-static" windows-x86_64
+  "$MINGW-strip" "$BUILT"
+  cp "$BUILT" "$OUT/samplz-ffmpeg-x86_64-pc-windows-msvc.exe"
+elif [ "$(uname)" = Darwin ]; then
   # 11.0: the oldest macOS Apple silicon runs, Tauri asking 10.13 at least.
   build arm64 "-arch arm64 -mmacosx-version-min=11.0"
   arm=$BUILT

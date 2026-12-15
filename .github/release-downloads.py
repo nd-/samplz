@@ -10,6 +10,7 @@ there is no state yet.
 import json
 import os
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -88,6 +89,9 @@ def main():
 
 
 def send(events):
+    # Matomo tells apart the conversions of a goal in one visit by 2 random
+    # digits and the time to the second: one second apart, none is dropped.
+    first = int(time.time()) - len(events)
     requests = [
         "?" + urllib.parse.urlencode({
             "idsite": MATOMO_SITE, "rec": 1, "apiv": 1, "send_image": 0,
@@ -95,10 +99,10 @@ def send(events):
             # GitHub's runners are on Azure, whose addresses Matomo's
             # TrackingSpamPrevention drops without a word: an address given
             # instead, which only an authenticated request may do.
-            "cip": "127.0.0.1",
+            "cip": "127.0.0.1", "cdt": first + i,
             "e_c": "GitHub release", "e_a": action, "e_n": version, "e_v": value,
         })
-        for action, version, value in events
+        for i, (action, version, value) in enumerate(events)
     ]
     request = urllib.request.Request(
         MATOMO_URL,

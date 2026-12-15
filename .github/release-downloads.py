@@ -90,6 +90,9 @@ def send(events):
         "?" + urllib.parse.urlencode({
             "idsite": MATOMO_SITE, "rec": 1, "apiv": 1, "send_image": 0,
             "url": RELEASES_PAGE, "ua": "samplz-releases/1",
+            # GitHub's runners are on Azure, some of whose addresses Matomo
+            # takes for Bing's crawler and drops without a word.
+            "bots": 1,
             "e_c": "GitHub release", "e_a": action, "e_n": version, "e_v": value,
         })
         for action, version, value in events

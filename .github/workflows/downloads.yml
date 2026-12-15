@@ -1,0 +1,52 @@
+# The releases' downloads, read from GitHub's counters each day and sent to
+# the publisher's Matomo (stats.samplz.app, site 8) as events: the file's
+# kind, the version, and the downloads since the last run as the value. The
+# last counts are kept in the Actions cache; lost (7 days without a run), the
+# next run starts again from the totals of the day, sending nothing.
+#
+# Run by hand with "import_all" once, when there are no counts yet, to send
+# the totals so far.
+name: Downloads
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      import_all:
+        description: "No counts kept yet: send the totals so far"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      # A new key each run, the latest one restored; saved only if the job
+      # succeeds, so that a failed sending is made again the next day.
+      - uses: actions/cache@v4
+        with:
+          path: downloads-state.json
+          key: downloads-${{ github.run_id }}
+          restore-keys: downloads-
+
+      - name: To Matomo
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          MATOMO_URL: https://stats.samplz.app/matomo.php
+          MATOMO_SITE: "8"
+          STATE: downloads-state.json
+          IMPORT_ALL: ${{ inputs.import_all && '1' || '' }}
+        run: python3 .github/release-downloads.py

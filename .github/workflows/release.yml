@@ -1,6 +1,8 @@
 # The packages of a version, at each tag v* pushed: the Mac's (universal
-# .app in a .dmg) and Linux's (AppImage, .deb, .rpm), each with the ffmpeg
-# of packaging/build-ffmpeg.sh, attached to a draft GitHub Release whose notes
+# .app in a .dmg), Linux's (AppImage, .deb, .rpm) and Windows' (an NSIS
+# installer, not signed with a code signing certificate: SmartScreen warns
+# before running it), each with the ffmpeg of packaging/build-ffmpeg.sh
+# (Windows' built on Linux, with MinGW-w64), attached to a draft GitHub Release whose notes
 # are the version's section of CHANGELOG.md. The draft is published by hand,
 # once the packages are tried.
 #
@@ -222,14 +224,82 @@ jobs:
             target/universal-apple-darwin/release/bundle/dmg/*.dmg
             updater/*
 
+  # ffmpeg's configure is several times slower on Windows: built here.
+  ffmpeg-windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: MinGW-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config mingw-w64
+
+      - name: ffmpeg
+        run: ./packaging/build-ffmpeg.sh windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-windows
+          path: src-tauri/binaries/
+
+  windows:
+    needs: [draft, ffmpeg-windows]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-windows
+          path: src-tauri/binaries/
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tauri's command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: The installer
+        working-directory: src-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --config tauri.bundle.json --config tauri.updater.json --bundles nsis
+
+      - name: The installer's signature
+        run: ls target/release/bundle/nsis/*-setup.exe target/release/bundle/nsis/*-setup.exe.sig
+
+      - name: Attached to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" --clobber target/release/bundle/nsis/*-setup.exe*
+
+      - name: Kept with the run (run by hand)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/release/bundle/nsis/*-setup.exe*
+
   # latest.json, from the signatures attached: the version, the changelog's
   # section as its notes, and each system's package. The universal .app
   # serves both Mac processors; the AppImage is Linux's by default, a .deb
   # or an .rpm installed taking its own when signed (the updater looks for
-  # linux-x86_64-deb, then linux-x86_64).
+  # linux-x86_64-deb, then linux-x86_64). Windows' installer is added when
+  # built: a Windows job failing holds back neither the Mac nor Linux.
   manifest:
-    needs: [linux, macos]
-    if: github.ref_type == 'tag'
+    needs: [linux, macos, windows]
+    if: >-
+      github.ref_type == 'tag' && !cancelled()
+      && needs.linux.result == 'success' && needs.macos.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -270,6 +340,9 @@ jobs:
               signed = package(f"*.{kind}")
               if signed:
                   platforms[f"linux-x86_64-{kind}"] = signed
+          windows = package("*-setup.exe")
+          if windows:
+              platforms["windows-x86_64"] = windows
           manifest = {
               "version": tag[1:],
               "notes": open("notes.md").read().strip(),

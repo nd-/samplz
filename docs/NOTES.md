@@ -7,8 +7,9 @@ rather than here.
 ## The project
 
 Desktop audio sample manager for **Linux and macOS** (and Windows, maybe, someday): listen to,
-gather and organise samples (for musicians, alongside a DAW). Windows is not built nor tested yet
-(see "Known limitations").
+gather and organise samples (for musicians, alongside a DAW). Windows is built and tested by the
+continuous integration, its installer made by the release workflow, but never run on a real
+machine yet (see "Known limitations").
 
 ## How we work
 
@@ -80,6 +81,9 @@ gather and organise samples (for musicians, alongside a DAW). Windows is not bui
     `WebKitWebDriver`, a PulseAudio null sink as the audio output, without which the app's
     audio thread stops.
   - On the latest macOS: Rust and interface.
+  - On the latest Windows: Clippy, then Rust and interface; ffmpeg from Chocolatey for the
+    conversion's tests. First run green on 14 December 2026, after the Rust tests were made to
+    write their paths the Windows way (`test_support::native`, `below`).
   - Its badge stands above the README's title.
 
 ### Documentation
@@ -620,8 +624,16 @@ The two formats:
       clashes with the system's `ffmpeg`. Its Intel half was never run.
     - Release workflow, `.github/workflows/release.yml`: at each tag `v*`, a draft release with
       the changelog's section as notes, then the Linux packages (AppImage, `.deb`, `.rpm`, on
-      Ubuntu 22.04, the oldest runner, for the AppImage's sake) and the Mac's, attached to it;
-      run by hand (`workflow_dispatch`), no release, the packages kept as the run's artifacts.
+      Ubuntu 22.04, the oldest runner, for the AppImage's sake), the Mac's and Windows', attached
+      to it; run by hand (`workflow_dispatch`), no release, the packages kept as the run's
+      artifacts.
+    - Windows: an NSIS installer (`samplz_<version>_x64-setup.exe`, Tauri's default per-user
+      install, no administrator needed, so that the updater replaces it without asking), signed
+      for the updater (`windows-x86_64` in `latest.json`), not with a code signing certificate:
+      SmartScreen warns before the first run. Its ffmpeg is cross-compiled on Ubuntu with
+      MinGW-w64 (`packaging/build-ffmpeg.sh windows`, static with `-static`, so no MinGW DLL),
+      passed to the Windows job as an artifact: ffmpeg's `configure` runs several times slower
+      on Windows. A Windows job failing leaves `latest.json` to the Mac and Linux.
     - The AppImage is compressed again with gzip after Tauri's build
       (`packaging/appimage-gzip.sh`: the runtime kept, its files through `unsquashfs` and
       `mksquashfs -comp gzip`), then signed again for the updater (`cargo tauri signer sign
@@ -653,8 +665,8 @@ The two formats:
       RPM 6 names the imported key `gpg-pubkey-<whole fingerprint>`, RPM 4 by its last eight
       digits.
     - Remaining: the packages tried on a real Linux and on a Mac that never built samplz, the
-      `.deb`'s and `.rpm`'s dependencies checked, an installer on Windows (`.msi` or NSIS
-      `.exe`, both built by Tauri).
+      `.deb`'s and `.rpm`'s dependencies checked, the Windows installer tried on a real Windows,
+      a code signing certificate for it (or Azure Trusted Signing).
 12. ⏳ Updates, through Tauri's updater.
     - A decision taken: it installs the update, rather than pointing to the release's page.
     - Plugins: `tauri-plugin-updater` and `tauri-plugin-process` (to start again), registered
@@ -1906,9 +1918,10 @@ The two formats:
 
 ## Known limitations
 
-- Windows: never built nor run there. `reveal` has a Windows branch (`explorer /select`, the
-  first file of the selection only), written but not compiled; nothing else is known to be
-  missing, the rest having no code for one system only.
+- Windows: built and tested by the continuous integration (Rust, Clippy, interface), never run
+  on a real machine. Not tried: playing sound, dragging samples into a DAW, watching folders,
+  `reveal` (`explorer /select`, the first file of the selection only), the DAWs' folders, the
+  installer and its updates.
 - Path case: on Mac (by default) and on Windows, `Kick.wav` and `kick.wav` are the same file,
   but the database compares paths as case-sensitive text. A rename that only changes case, or a
   path typed with another case in `add`, may not find the sample. Needs a design decision.

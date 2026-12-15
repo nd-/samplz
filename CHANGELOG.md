@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- A Windows installer, ffmpeg included, updated by samplz itself like the Mac's and Linux's packages. Not yet signed: Windows warns before its first run.
+
 ## [1.2.1] - 2026-12-15
 
 ### Fixed

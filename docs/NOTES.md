@@ -710,9 +710,11 @@ The two formats:
       `latest.json` (the changelog's section as notes; the universal `.app` for
       `darwin-aarch64` and `darwin-x86_64`, the AppImage for `linux-x86_64` and
       `linux-x86_64-appimage`, the `.deb` and `.rpm` for their own keys).
-    - The key: made with `cargo tauri signer generate -w ~/.tauri/samplz-updater.key`, its
-      `.pub` in `tauri.conf.json`, the two secrets set
-      (`gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/samplz-updater.key`). Its password
+    - The key: made with
+      `cargo tauri signer generate -w ~/.tauri/samplz/updater/samplz-updater.key`, its `.pub`
+      in `tauri.conf.json`, the two secrets set
+      (`gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/samplz/updater/samplz-updater.key`).
+      Its password
       is kept by the user alone; the key is never in the repository nor pasted anywhere, and
       copies are kept: losing it means the installed versions can no longer be updated.
     - Tried for real on the Mac: 1.0.0, installed from its `.dmg`, offered 1.1.0 and installed

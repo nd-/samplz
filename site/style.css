@@ -49,6 +49,11 @@
   box-sizing: border-box;
 }
 
+/* The hero's ranges span the window: nothing scrolls sideways for them. */
+html {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
@@ -168,8 +173,110 @@ main,
 }
 
 .hero {
+  position: relative;
+  isolation: isolate;
   padding-block: 4rem 2rem;
   text-align: center;
+}
+
+/* Behind the hero, three waveforms like mountain ranges, standing on the
+   capture's frame: the farther, the thinner and paler. Each image is one
+   period of 1920 px, repeated; moved by one period, a range starts again
+   without a seam. They drift only once ranges.js is there to offer the
+   pause button, and stay still for those who ask for less motion. */
+.ranges {
+  position: relative;
+}
+
+.ranges-strips {
+  position: absolute;
+  z-index: -1;
+  bottom: -3rem;
+  left: 50%;
+  width: 100vw;
+  height: 600px;
+  translate: -50% 0;
+  overflow: hidden;
+  opacity: 0.35;
+  pointer-events: none;
+  /* Quieter behind the centred text, fully there on the sides. */
+  mask-image: linear-gradient(90deg, transparent, #000 20%, rgb(0 0 0 / 0.3) 50%, #000 80%, transparent);
+}
+
+.range {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 1920px);
+  width: 5760px;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: 1920px 100%;
+}
+
+.range.back {
+  height: 460px;
+  background-image: url("images/ranges-back.svg");
+  --seconds: 150s;
+}
+
+.range.middle {
+  height: 300px;
+  background-image: url("images/ranges-middle.svg");
+  --seconds: 90s;
+}
+
+.range.front {
+  height: 150px;
+  background-image: url("images/ranges-front.svg");
+  --seconds: 52s;
+}
+
+.ranges.moving .range {
+  animation: drift var(--seconds) linear infinite;
+}
+
+.ranges.paused .range {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-1920px);
+  }
+}
+
+/* In the gap above the capture's frame, on its right. */
+.motion {
+  position: absolute;
+  right: 0;
+  bottom: -2.9rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--tile);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.motion:hover {
+  color: var(--fg);
+}
+
+.motion[hidden] {
+  display: none;
+}
+
+.motion .icon-play,
+.ranges.paused .motion .icon-pause {
+  display: none;
+}
+
+.ranges.paused .motion .icon-play {
+  display: block;
 }
 
 /* The badge's light, as the app's switches light up when on. */

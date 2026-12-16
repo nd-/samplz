@@ -736,6 +736,11 @@ The two formats:
       Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,
       Debian, Mint or Fedora); otherwise ("Choose your Linux package" on Linux), or without
       the script, it leads to the Download section.
+    - Behind the hero, three waveforms like mountain ranges (`images/ranges-*.svg`, one
+      period of 1920 px each, repeated), standing on the capture's frame. `ranges.js` makes
+      them drift, each at its own speed, and shows a pause button (WCAG 2.2.2: moving more
+      than five seconds); still at first under `prefers-reduced-motion`, and without the
+      script. The choice is not kept, so that the site stores nothing.
     - Linux offers the `.deb` and the `.rpm` first, which use the system's WebKitGTK, and the
       AppImage after, which carries Ubuntu 22.04's (it may draw nothing on a much newer
       system), with `chmod +x` since a browser saves it without the right to run. The minimum,

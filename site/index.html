@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="matomo.js" defer></script>
   <script src="download.js" defer></script>
+  <script src="ranges.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the content</a>
@@ -43,6 +44,17 @@
         <a class="button" href="#features">See what it does</a>
       </p>
       <p class="hint" id="hero-hint">macOS 11 or later, and Linux</p>
+      <div class="ranges">
+        <div class="ranges-strips" aria-hidden="true">
+          <div class="range back"></div>
+          <div class="range middle"></div>
+          <div class="range front"></div>
+        </div>
+        <button class="motion" type="button" hidden>
+          <svg class="icon-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3" height="11" fill="currentColor"/><rect x="8.5" y="1.5" width="3" height="11" fill="currentColor"/></svg>
+          <svg class="icon-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>
+        </button>
+      </div>
       <figure class="frame">
         <img src="images/hero.webp" srcset="images/hero-1440.webp 1440w, images/hero.webp 2880w" sizes="(min-width: 1240px) 1180px, 100vw"
           width="2880" height="1720" fetchpriority="high"

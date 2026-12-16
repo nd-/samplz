@@ -93,18 +93,22 @@ fn extended(bytes: &[u8]) -> f64 {
 }
 
 fn find<R: Read + Seek>(file: &mut R) -> Option<Rex> {
+    // A chunk says its own size, up to 4 GiB whatever the file holds, and
+    // the sound is later read into memory by what was kept from here.
+    let length = file.seek(SeekFrom::End(0)).ok()?;
+    file.rewind().ok()?;
     let mut header = [0u8; 12];
     file.read_exact(&mut header).ok()?;
     match (&header[0..4], &header[8..12]) {
-        (b"FORM", b"AIFF") => find_slices(file),
-        (b"CAT ", b"REX2") => find_rex2(file),
+        (b"FORM", b"AIFF") => find_slices(file, length),
+        (b"CAT ", b"REX2") => find_rex2(file, length),
         _ => None,
     }
 }
 
 /// Walks the chunks of ReCycle 1's AIFF: it writes the sound first, then
 /// its own chunk, then `COMM`.
-fn find_slices<R: Read + Seek>(file: &mut R) -> Option<Rex> {
+fn find_slices<R: Read + Seek>(file: &mut R, length: u64) -> Option<Rex> {
     let mut comm = None;
     // Where the first frame is, and the bytes of sound from there.
     let mut sound = None;
@@ -123,7 +127,9 @@ fn find_slices<R: Read + Seek>(file: &mut R) -> Option<Rex> {
                 let mut offset = [0u8; 4];
                 file.read_exact(&mut offset).ok()?;
                 let skipped = 8 + u64::from(be32(&offset));
-                sound = Some((at + 8 + skipped, size.checked_sub(skipped)?));
+                let sound_at = at + 8 + skipped;
+                let held = length.saturating_sub(sound_at);
+                sound = Some((sound_at, size.checked_sub(skipped)?.min(held)));
             }
             b"APPL" if size >= 20 && table.is_none() => {
                 let wanted = (TABLE + SLICE * MAX_SLICES).min(size as usize);
@@ -175,7 +181,8 @@ fn parse_slices(comm: &[u8; 18], (sound_at, sound_bytes): (u64, u64), table: &[u
             frames += u64::from(length);
         }
     }
-    if slices.is_empty() {
+    // Slices one over the other would add up to more than the sound.
+    if slices.is_empty() || frames * frame_bytes > sound_bytes {
         return None;
     }
     Some(Rex {
@@ -195,7 +202,7 @@ fn parse_slices(comm: &[u8; 18], (sound_at, sound_bytes): (u64, u64), table: &[u
 
 /// Walks the chunks of a REX2 file. A `CAT ` only gathers the chunks that
 /// follow its 12 bytes: they are walked as the others.
-fn find_rex2<R: Read + Seek>(file: &mut R) -> Option<Rex> {
+fn find_rex2<R: Read + Seek>(file: &mut R, file_length: u64) -> Option<Rex> {
     let mut tempo = 0.0;
     let mut sound = None;
     let mut compressed = None;
@@ -251,6 +258,7 @@ fn find_rex2<R: Read + Seek>(file: &mut R) -> Option<Rex> {
     if !(1..=2).contains(&channels)
         || rate > 4_000_000
         || frames == 0
+        || at + length > file_length
         || frames * u64::from(channels) > length * 8
     {
         return None;
@@ -706,6 +714,48 @@ pub(crate) mod tests {
         }
     }
 
+    /// The file with its sound last, as nothing writes it: `SSND` can then
+    /// say any size without hiding the chunks after it.
+    fn sound_last(file: &[u8]) -> Vec<u8> {
+        let ssnd = 12..file.windows(4).position(|w| w == b"APPL").unwrap();
+        let mut moved = file[..12].to_vec();
+        moved.extend(&file[ssnd.end..]);
+        moved.extend(&file[ssnd]);
+        moved
+    }
+
+    #[test]
+    fn a_sound_larger_than_the_file_is_not_read() {
+        let good = sound_last(&rex_file(120_000, &[300, 300]));
+        let appl = good.windows(4).position(|w| w == b"APPL").unwrap() + 8;
+        let ssnd = good.windows(4).position(|w| w == b"SSND").unwrap();
+        let slice = |n: usize| appl + TABLE + SLICE * n;
+        assert!(find(&mut Cursor::new(good.clone())).is_some());
+
+        // 4 GiB of sound by what `SSND` says, and a slice taking a quarter.
+        let mut file = good.clone();
+        file[ssnd + 4..ssnd + 8].copy_from_slice(&u32::MAX.to_be_bytes());
+        file[slice(1) + 4..slice(1) + 8].copy_from_slice(&0x2000_0000u32.to_be_bytes());
+        assert_eq!(find(&mut Cursor::new(file)), None);
+
+        // Slices one over the other: more sound than the file holds.
+        let mut file = good.clone();
+        file[slice(1)..slice(1) + 4].copy_from_slice(&0u32.to_be_bytes());
+        file[slice(1) + 4..slice(1) + 8].copy_from_slice(&812u32.to_be_bytes());
+        assert_eq!(find(&mut Cursor::new(file)), None);
+    }
+
+    #[test]
+    fn a_rex2_sound_larger_than_the_file_is_not_read() {
+        let dir = crate::test_support::TempDir::new();
+        // `SDAT` says 4 GiB, enough for the 2 GiB of samples `SINF` says.
+        let mut file = rx2_file(0, &[], (2, 5, 0x1555_5555), &[0xff; 200]);
+        let sdat = file.windows(4).position(|w| w == b"SDAT").unwrap();
+        file[sdat + 4..sdat + 8].copy_from_slice(&u32::MAX.to_be_bytes());
+        let path = written(&dir, "huge.rx2", &file);
+        assert_eq!(read(&path), None);
+    }
+
     #[test]
     fn absurd_headers_are_refused() {
         let good = rex_file(120_000, &[300, 300]);
@@ -899,6 +949,6 @@ pub(crate) mod tests {
         // The file cut inside its sound.
         let file = rx2_file(0, &[], (1, 3, 800), &[0xff; 200]);
         let path = written(&dir, "cut.rx2", &file[..file.len() - 50]);
-        assert!(read(&path).unwrap().sound(&path).is_err());
+        assert_eq!(read(&path), None);
     }
 }

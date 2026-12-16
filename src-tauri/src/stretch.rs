@@ -117,6 +117,13 @@ impl Engine {
 /// enough for a change of the settings to be heard at once.
 const BLOCK: usize = 512;
 
+/// The sample rates the stretcher is given: its blocks are sized after the
+/// rate, and a file's header can say any. Under 34 Hz a block is no sample
+/// long and the C++ crashes or never returns; in the millions it asks for
+/// gigabytes, and failing to get them aborts the app. A sound outside
+/// plays untouched.
+const RATES: std::ops::RangeInclusive<u32> = 100..=1_000_000;
+
 pub struct Stretched {
     input: Box<dyn Source + Send>,
     channels: rodio::ChannelCount,
@@ -243,7 +250,7 @@ impl Iterator for Stretched {
             let at_frame_start = self.passed.is_multiple_of(self.channel_count());
             let (tempo, semitones) = self.shape.get();
             let neutral = tempo == 1.0 && semitones == 0.0;
-            if neutral || !at_frame_start {
+            if neutral || !at_frame_start || !RATES.contains(&self.sample_rate.get()) {
                 self.passed += 1;
                 return self.input.next();
             }
@@ -415,5 +422,20 @@ mod tests {
         // No silence before the sound: the latency is dropped.
         let first_loud = out.iter().position(|s| s.abs() > 0.1).unwrap();
         assert!(first_loud < 441, "sound starts after {first_loud} samples");
+    }
+
+    #[test]
+    fn a_rate_the_stretcher_cannot_take_is_untouched() {
+        for rate in [1, 20, 99, 1_000_001, u32::MAX] {
+            let shape = Shape::new();
+            shape.set(2.0, 3.0);
+            let input = SamplesBuffer::new(
+                NonZero::new(1).unwrap(),
+                NonZero::new(rate).unwrap(),
+                vec![0.25f32; 4000],
+            );
+            let out: Vec<f32> = Stretched::new(Box::new(input), shape).collect();
+            assert_eq!(out, vec![0.25f32; 4000], "{rate} Hz");
+        }
     }
 }

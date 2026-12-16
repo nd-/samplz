@@ -71,6 +71,13 @@ impl Playback {
     }
 }
 
+/// A time sent by the page. `Duration::from_secs_f64` panics on a time
+/// before zero or past what it can hold, and the audio thread would end
+/// with it: such a time is the start.
+fn seconds(seconds: f64) -> Duration {
+    Duration::try_from_secs_f64(seconds).unwrap_or_default()
+}
+
 /// Shared by every command through `State`: the way to talk to the audio thread.
 struct Audio {
     requests: Sender<AudioRequest>,
@@ -1118,11 +1125,10 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 // A region: the sound ends where the region does, cut in
                 // the sound itself, to the sample, rather than by stopping
                 // the player when its position is read past it.
-                let length = end.map(|end| Duration::from_secs_f64((end - start).max(0.0)));
+                let length = end.map(|end| seconds(end - start));
                 let limited = looping::Limited::new(sound.track_position(), length);
                 // Several regions go round from the first one's start.
-                let from =
-                    Duration::from_secs_f64(if end.is_some() { start.max(0.0) } else { 0.0 });
+                let from = seconds(if end.is_some() { start } else { 0.0 });
                 let tracked = looping::Looping::new(limited, Arc::clone(&looping))
                     .starting_at(from)
                     .periodic_access(Duration::from_millis(20), move |source| {
@@ -1136,8 +1142,7 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                     // The player's seek is in time played: at twice the
                     // speed, a second played is two of the file. A format
                     // that cannot seek just plays from the start.
-                    let _ =
-                        player.try_seek(Duration::from_secs_f64(start / f64::from(playback.speed)));
+                    let _ = player.try_seek(seconds(start / f64::from(playback.speed)));
                 }
                 current = Some(player);
                 playing_id = Some(id);

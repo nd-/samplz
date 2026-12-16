@@ -1,8 +1,27 @@
 # The actions are pinned by commit: Dependabot proposes the newer ones, the
-# version kept as a comment beside the hash.
+# version kept as a comment beside the hash. One pull request a week for
+# each kind, whatever it gathers. A security fix comes on its own, at once.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      crates:
+        patterns: ["*"]
+  # The interface's test tools only: the app ships no JavaScript package.
+  - package-ecosystem: npm
+    directory: /tests/ui
+    schedule:
+      interval: weekly
+    groups:
+      test-tools:
+        patterns: ["*"]

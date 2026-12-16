@@ -220,7 +220,7 @@ pub fn export_collection(
         .filter(|c| c.parent_id == Some(collection_id))
         .collect();
     for child in inside {
-        let below = folder.join(&child.name);
+        let below = folder.join(folder_name(&child.name));
         std::fs::create_dir_all(&below)?;
         let more = export_collection(db, child.id, &below)?;
         exported.copied += more.copied;
@@ -231,6 +231,18 @@ pub fn export_collection(
         }
     }
     Ok(exported)
+}
+
+/// The folder a collection inside another is exported into: its name, which
+/// must stay one below the folder chosen. ".." would be the folder above,
+/// and a "\" or a ":" a path of its own on Windows.
+fn folder_name(name: &str) -> String {
+    let name = name.replace(['/', '\\', ':'], "-");
+    if name.chars().all(|c| c == '.') {
+        format!("_{name}")
+    } else {
+        name
+    }
 }
 
 /// Returns false when the file was already there.
@@ -2906,5 +2918,28 @@ mod edge_case_tests {
         let again = export_samples(&paths[..2], &out).unwrap();
         assert_eq!((again.copied, again.already, again.failed), (0, 2, 0));
         assert!(export_samples(&paths, &packs.join("nowhere")).is_err());
+    }
+
+    #[test]
+    fn a_collection_is_exported_below_the_folder_whatever_its_name() {
+        let dir = TempDir::new();
+        let (packs, out) = (dir.path().join("packs"), dir.path().join("out/chosen"));
+        fs::create_dir_all(&out).unwrap();
+        let db = memory_db();
+        let top = db::create_collection(&db, "top", None).unwrap();
+        for (name, folder) in [("..", "_.."), ("a\\b:c", "a-b-c"), ("drums", "drums")] {
+            let sample = packs.join(folder).join("kick.wav");
+            write_wav(&sample);
+            let id = db::save(&db, &read_info(&sample).unwrap()).unwrap();
+            let inside = db::create_collection(&db, name, Some(top)).unwrap();
+            db::add_to_collection(&db, inside, &[id]).unwrap();
+        }
+
+        let exported = export_collection(&db, top, &out).unwrap();
+        assert_eq!((exported.copied, exported.failed), (3, 0));
+        for folder in ["_..", "a-b-c", "drums"] {
+            assert!(out.join(folder).join("kick.wav").is_file(), "{folder}");
+        }
+        assert!(!dir.path().join("out/kick.wav").exists());
     }
 }

@@ -204,6 +204,15 @@ fn sync(
     let Ok(exists) = path.try_exists() else {
         return Ok(());
     };
+    // As the scan takes them: a link is neither a file nor a folder, save
+    // the scanned folder itself, and a pipe named as a sound is not opened,
+    // which would wait for its writer for ever.
+    let kind = if path == folder {
+        path.metadata()
+    } else {
+        path.symlink_metadata()
+    };
+    let (is_folder, is_file) = kind.map_or((false, false), |kind| (kind.is_dir(), kind.is_file()));
     if !exists {
         // Unplugged disk: everything disappears at once, but the samples
         // still exist. Forgetting them would lose their collections.
@@ -214,7 +223,7 @@ fn sync(
         if forgotten > 0 {
             report(format!("- {} ({forgotten} sample(s))", path.display()));
         }
-    } else if path.is_dir() {
+    } else if is_folder {
         // A file replaced by a folder of the same name.
         if db::forget_file(db, path)? > 0 {
             report(format!("- {}", path.display()));
@@ -229,7 +238,7 @@ fn sync(
                 ));
             }
         }
-    } else if is_audio(path) {
+    } else if is_file && is_audio(path) {
         // A file being copied may still be unreadable: the end of the copy
         // will produce a new event, and it will be tried again.
         if let Ok(info) = read_info(path) {
@@ -279,6 +288,32 @@ mod tests {
             roots(&folders),
             [PathBuf::from("/lib"), PathBuf::from("/other")]
         );
+    }
+
+    /// A link is no sample for the scan: the watch agrees, and a pipe named
+    /// as a sound is not opened, which would wait for its writer for ever.
+    #[cfg(unix)]
+    #[test]
+    fn links_and_pipes_are_not_read() {
+        let dir = TempDir::new();
+        let (root, elsewhere) = (dir.path().join("lib"), dir.path().join("elsewhere"));
+        write_wav(&elsewhere.join("kick.wav"));
+        fs::create_dir_all(&root).unwrap();
+        let (file, folder) = (root.join("link.wav"), root.join("linked"));
+        std::os::unix::fs::symlink(elsewhere.join("kick.wav"), &file).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, &folder).unwrap();
+        let pipe = root.join("pipe.wav");
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
+        let db = memory_db();
+        let folders = [root.clone()];
+
+        for path in [&file, &folder, &pipe] {
+            let created = event(EventKind::Create(CreateKind::Any), &[path]);
+            apply(&db, &folders, &created);
+        }
+        assert!(known(&db, &root).is_empty());
+        assert!(index(&db, &root, &mut |_| {}).0.is_empty());
     }
 
     #[test]

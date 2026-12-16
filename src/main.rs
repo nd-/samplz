@@ -528,7 +528,7 @@ fn list_collections(json: bool) -> Result<(), Box<dyn Error>> {
             "{:>5}  {}{}",
             collection.samples,
             "  ".repeat(depth),
-            collection.name
+            shown(&collection.name)
         )?;
     }
     writeln!(out, "\n{} collection(s).", collections.len())?;
@@ -574,7 +574,7 @@ fn print_row(
     let held = if held.is_empty() {
         String::new()
     } else {
-        format!("  [{}]", held.join(" "))
+        format!("  [{}]", shown(held.join(" ")))
     };
     let star = if info.favorite { "★ " } else { "" };
     writeln!(

@@ -139,7 +139,16 @@ pub fn convert(
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("converted");
-    let partial = target.with_file_name(format!(".{file_name}.part"));
+    // A name nothing can have put a link under beforehand (a pack's hidden
+    // link named as the copy): ffmpeg would write through it, outside the
+    // folder.
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.subsec_nanos());
+    let partial = target.with_file_name(format!(
+        ".{file_name}.{:x}-{unique:x}.part",
+        std::process::id()
+    ));
 
     let mut command = Command::new(ffmpeg);
     command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-n"]);
@@ -196,6 +205,11 @@ pub fn cut(
     Ok(())
 }
 
+/// Before an input: it is read from the disk or from samplz, never fetched.
+/// A file named as a sound can be a playlist naming addresses; the ffmpeg
+/// that comes with samplz has no network, the system's may.
+const LOCAL: [&str; 2] = ["-protocol_whitelist", "file,pipe"];
+
 /// Gives ffmpeg its input: the file itself, or for a ReCycle loop its sound
 /// as samplz reads it (see `rex`), returned to be written to ffmpeg's
 /// standard input: ffmpeg would keep the silence between a ".rex"'s slices,
@@ -203,11 +217,11 @@ pub fn cut(
 fn input(command: &mut Command, source: &Path) -> Result<Option<Vec<u8>>, Box<dyn Error>> {
     match crate::rex::read(source) {
         Some(rex) => {
-            command.args(["-f", "wav", "-i", "pipe:0"]);
+            command.args(LOCAL).args(["-f", "wav", "-i", "pipe:0"]);
             Ok(Some(rex.sound(source)?))
         }
         None => {
-            command.arg("-i").arg(source);
+            command.args(LOCAL).arg("-i").arg(source);
             Ok(None)
         }
     }
@@ -460,6 +474,27 @@ mod tests {
         // No `.part` left behind.
         let files = fs::read_dir(dir.path()).unwrap().count();
         assert_eq!(files, 2);
+    }
+
+    /// Runs the real ffmpeg; skipped, saying so, where it is not installed.
+    #[cfg(unix)]
+    #[test]
+    fn converting_writes_through_no_link() {
+        if ffmpeg().is_none() {
+            eprintln!("ffmpeg not found: conversion not tested");
+            return;
+        }
+        let dir = TempDir::new();
+        let source = dir.path().join("pack/kick.wav");
+        let samples: Vec<i16> = (0..8820).map(|i| ((i % 100) * 300) as i16).collect();
+        write_sound(&source, 1, &samples);
+        // A link a pack came with, named as the copy used to be written.
+        let absent = dir.path().join("absent");
+        std::os::unix::fs::symlink(&absent, dir.path().join("pack/.kick.flac.part")).unwrap();
+
+        let converted = convert(&source, &options("flac"), Some(16)).unwrap();
+        assert!(converted.is_file() && !converted.is_symlink());
+        assert!(!absent.exists());
     }
 
     /// Runs the real ffmpeg; skipped, saying so, where it is not installed.

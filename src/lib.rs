@@ -245,6 +245,19 @@ fn folder_name(name: &str) -> String {
     }
 }
 
+/// A path as written to a terminal or a log: a name can hold control
+/// characters, an escape sequence among them, which a terminal would obey
+/// (its title changed, its clipboard written, lines made up). Each is
+/// shown as U+FFFD.
+pub fn shown(path: impl AsRef<Path>) -> String {
+    path.as_ref()
+        .display()
+        .to_string()
+        .chars()
+        .map(|c| if c.is_control() { '\u{fffd}' } else { c })
+        .collect()
+}
+
 /// Returns false when the file was already there.
 fn export_sample(path: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
     let size = std::fs::metadata(path)?.len();
@@ -276,9 +289,20 @@ fn export_sample(path: &Path, folder: &Path) -> Result<bool, Box<dyn Error>> {
         .and_then(|n| n.to_str())
         .ok_or("no file name")?;
     let partial = target.with_file_name(format!(".{name}.part"));
-    if let Err(error) =
-        std::fs::copy(path, &partial).and_then(|_| std::fs::rename(&partial, &target))
-    {
+    // What an export cut short left there, or a link a pack came with: the
+    // copy would be written through it, over the file it points at.
+    // Removing takes the link itself away, and the copy is then only
+    // written to a file it has just made.
+    let _ = std::fs::remove_file(&partial);
+    let copy = || -> io::Result<()> {
+        let mut from = File::open(path)?;
+        let mut to = File::create_new(&partial)?;
+        io::copy(&mut from, &mut to)?;
+        to.set_permissions(from.metadata()?.permissions())?;
+        drop(to);
+        std::fs::rename(&partial, &target)
+    };
+    if let Err(error) = copy() {
         let _ = std::fs::remove_file(&partial);
         return Err(error.into());
     }
@@ -2941,5 +2965,39 @@ mod edge_case_tests {
             assert!(out.join(folder).join("kick.wav").is_file(), "{folder}");
         }
         assert!(!dir.path().join("out/kick.wav").exists());
+    }
+
+    /// A pack can hold a hidden link named as the copy being written.
+    #[cfg(unix)]
+    #[test]
+    fn exporting_writes_through_no_link() {
+        let dir = TempDir::new();
+        let (sample, out) = (dir.path().join("packs/kick.wav"), dir.path().join("out"));
+        fs::create_dir_all(&out).unwrap();
+        fs::create_dir_all(sample.parent().unwrap()).unwrap();
+        fs::write(&sample, b"the sample").unwrap();
+        let (kept, absent) = (dir.path().join("kept.txt"), dir.path().join("absent.txt"));
+        fs::write(&kept, b"the user's own").unwrap();
+
+        for aimed in [&kept, &absent] {
+            let _ = fs::remove_file(out.join("kick.wav"));
+            std::os::unix::fs::symlink(aimed, out.join(".kick.wav.part")).unwrap();
+            let exported = export_samples(std::slice::from_ref(&sample), &out).unwrap();
+            assert_eq!((exported.copied, exported.failed), (1, 0));
+            assert_eq!(fs::read(out.join("kick.wav")).unwrap(), b"the sample");
+            assert!(!out.join("kick.wav").is_symlink());
+        }
+        assert_eq!(fs::read(&kept).unwrap(), b"the user's own");
+        assert!(!absent.exists());
+    }
+
+    #[test]
+    fn a_path_is_shown_without_its_control_characters() {
+        let path = Path::new("packs/\u{1b}]0;title\u{7}kick\n\u{9b}2J.wav");
+        assert_eq!(
+            crate::shown(path),
+            "packs/\u{fffd}]0;title\u{fffd}kick\u{fffd}\u{fffd}2J.wav"
+        );
+        assert_eq!(crate::shown("Été/キック 01.wav"), "Été/キック 01.wav");
     }
 }

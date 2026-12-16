@@ -23,7 +23,7 @@ use serde_json::json;
 // The shared code lives in the `samplz` library (src/lib.rs), which the
 // graphical interface will use too.
 use samplz::db;
-use samplz::{SampleInfo, WaveformUpdate, is_audio, is_mac_metadata, read_info, waveform};
+use samplz::{SampleInfo, WaveformUpdate, is_audio, is_mac_metadata, read_info, shown, waveform};
 
 // clap reads this description to parse the command line: each variant of
 // `Command` becomes a subcommand (`Scan` → `samplz scan`), its fields become
@@ -210,10 +210,7 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
     let mut watched = 0;
     for root in &roots {
         if !root.is_dir() {
-            eprintln!(
-                "{} not found (disk unplugged?): not watched",
-                root.display()
-            );
+            eprintln!("{} not found (disk unplugged?): not watched", shown(root));
             continue;
         }
         // Watching starts before catching up: a file added meanwhile cannot
@@ -222,14 +219,14 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
         if let Err(error) = watcher.watch(root, samplz::watch::RecursiveMode::Recursive) {
             eprintln!(
                 "{}: changes in this folder are not followed ({error})",
-                root.display()
+                shown(root)
             );
             continue;
         }
         if let Err(error) = samplz::watch::catch_up(&mut db, root, &mut print) {
             eprintln!(
                 "{}: changes made while samplz was not running are not caught up with ({error})",
-                root.display()
+                shown(root)
             );
         }
         watched += 1;
@@ -280,7 +277,7 @@ fn list_folders(json: bool) -> Result<(), Box<dyn Error>> {
             out,
             "{:>6}  {}{missing}{off}",
             folder.samples,
-            folder.path.display()
+            shown(&folder.path)
         )?;
     }
     Ok(())
@@ -344,7 +341,7 @@ fn similar(file: &Path, count: usize, json: bool) -> Result<(), Box<dyn Error>> 
     }
 
     let mut out = io::stdout().lock();
-    writeln!(out, "Sounding like {}:\n", file.display())?;
+    writeln!(out, "Sounding like {}:\n", shown(&file))?;
     write!(out, "{:>5}  ", "DIST.")?;
     print_header(&mut out)?;
     for (distance, info) in &nearest {
@@ -369,7 +366,7 @@ fn add(file: &Path, collections: &[String], json: bool) -> Result<(), Box<dyn Er
         return print_json(&json!({ "file": file, "added": added }));
     }
 
-    println!("Put in {added} collection(s): {}", file.display());
+    println!("Put in {added} collection(s): {}", shown(&file));
     Ok(())
 }
 
@@ -396,7 +393,7 @@ fn set_favorite(files: &[PathBuf], favorite: bool, json: bool) -> Result<(), Box
         } else {
             "no longer a favorite:"
         };
-        println!("{state} {}", file.display());
+        println!("{state} {}", shown(&file));
     }
     if json {
         return print_json(&changed);
@@ -410,7 +407,7 @@ fn set_favorite(files: &[PathBuf], favorite: bool, json: bool) -> Result<(), Box
 fn ensure_saved(db: &Connection, file: &Path) -> Result<(PathBuf, i64), Box<dyn Error>> {
     let file = dunce::canonicalize(file)?;
     if !is_audio(&file) {
-        return Err(format!("{} is not a known audio file", file.display()).into());
+        return Err(format!("{} is not a known audio file", shown(&file)).into());
     }
     let info = read_info(&file)?;
     let file_id = db::save(db, &info)?;
@@ -430,7 +427,7 @@ fn wave(file: &Path, width: usize, json: bool) -> Result<(), Box<dyn Error>> {
     }
 
     print!("{}", waveform::draw(&peaks, width, 6));
-    println!("{}", file.display());
+    println!("{}", shown(&file));
     Ok(())
 }
 
@@ -448,7 +445,7 @@ fn compute_waveforms(json: bool) -> Result<(), Box<dyn Error>> {
             WaveformUpdate::Computed => {
                 computed += 1;
                 if !json {
-                    println!("+ {}", path.display());
+                    println!("+ {}", shown(&path));
                 }
             }
             WaveformUpdate::UpToDate => up_to_date += 1,
@@ -457,7 +454,7 @@ fn compute_waveforms(json: bool) -> Result<(), Box<dyn Error>> {
                 if json {
                     errors.push(json!({ "file": path, "error": error }));
                 } else {
-                    eprintln!("{}: {error}", path.display());
+                    eprintln!("{}: {error}", shown(&path));
                 }
                 unreadable += 1;
             }
@@ -505,7 +502,7 @@ fn remove(file: &Path, collections: &[String], json: bool) -> Result<(), Box<dyn
         return print_json(&json!({ "file": file, "removed": removed }));
     }
 
-    println!("Taken out of {removed} collection(s): {}", file.display());
+    println!("Taken out of {removed} collection(s): {}", shown(&file));
     Ok(())
 }
 
@@ -589,7 +586,7 @@ fn print_row(
             .unwrap_or("?".into()),
         info.bits.map(|b| format!("{b}")).unwrap_or("-".into()),
         info.channels.map(|c| format!("{c}")).unwrap_or("?".into()),
-        path.display()
+        shown(path)
     )
 }
 
@@ -605,7 +602,7 @@ fn format_duration(duration: Option<f64>) -> String {
 /// Plays a file on the default audio output and waits until it ends.
 fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     if is_mac_metadata(path) {
-        return Err(format!("{}: macOS metadata, not an audio file", path.display()).into());
+        return Err(format!("{}: macOS metadata, not an audio file", shown(path)).into());
     }
 
     // Some files open without error but produce no sample at all (Apple
@@ -625,7 +622,7 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     player.append(samplz::decoder(path)?);
 
     if !json {
-        println!("▶ Playing {}", path.display());
+        println!("▶ Playing {}", shown(path));
     }
     player.sleep_until_end();
     // `sleep_until_end` returns once rodio has handed over every sample, not

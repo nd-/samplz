@@ -14,7 +14,7 @@ use notify_debouncer_full::{
 };
 use rusqlite::Connection;
 
-use crate::{db, index, is_audio, is_hidden_below, read_info, scanned_folder_of};
+use crate::{db, index, is_audio, is_hidden_below, read_info, scanned_folder_of, shown};
 
 pub use notify_debouncer_full::notify::RecursiveMode;
 
@@ -58,14 +58,14 @@ pub fn catch_up(
     // Unplugged disk: every sample would look vanished, and forgetting them
     // would lose their collections.
     if !root.is_dir() {
-        report(format!("{}: not found, nothing changed", root.display()));
+        report(format!("{}: not found, nothing changed", shown(root)));
         return Ok(());
     }
     // The empty folder a disk is mounted on, the disk unplugged: the same.
     if !holds_anything(root) && !db::files_under(db, root)?.is_empty() {
         report(format!(
             "{}: empty (disk unplugged?), nothing changed",
-            root.display()
+            shown(root)
         ));
         return Ok(());
     }
@@ -99,7 +99,7 @@ pub fn catch_up(
 
     report(format!(
         "{}: {found} sample(s), {removed} removed, {unreadable} unreadable",
-        root.display(),
+        shown(root),
     ));
     Ok(())
 }
@@ -148,7 +148,7 @@ pub fn handle_event(
             }
             let renamed = db::rename(db, old, new)?;
             if renamed > 0 {
-                report(format!("→ {} → {}", old.display(), new.display()));
+                report(format!("→ {} → {}", shown(old), shown(new)));
             }
             // The new name may change things: `kick.tmp` turned into
             // `kick.wav` or a folder coming from elsewhere (nothing to rename
@@ -195,7 +195,7 @@ fn sync(
     if is_hidden_below(path, folders) {
         let forgotten = db::forget(db, path)?;
         if forgotten > 0 {
-            report(format!("- {} ({forgotten} sample(s))", path.display()));
+            report(format!("- {} ({forgotten} sample(s))", shown(path)));
         }
         return Ok(());
     }
@@ -221,21 +221,17 @@ fn sync(
         }
         let forgotten = db::forget(db, path)?;
         if forgotten > 0 {
-            report(format!("- {} ({forgotten} sample(s))", path.display()));
+            report(format!("- {} ({forgotten} sample(s))", shown(path)));
         }
     } else if is_folder {
         // A file replaced by a folder of the same name.
         if db::forget_file(db, path)? > 0 {
-            report(format!("- {}", path.display()));
+            report(format!("- {}", shown(path)));
         }
         if appeared {
             let (samples, _) = index(db, path, &mut |_| {});
             if !samples.is_empty() {
-                report(format!(
-                    "+ {} ({} sample(s))",
-                    path.display(),
-                    samples.len()
-                ));
+                report(format!("+ {} ({} sample(s))", shown(path), samples.len()));
             }
         }
     } else if is_file && is_audio(path) {
@@ -243,11 +239,11 @@ fn sync(
         // will produce a new event, and it will be tried again.
         if let Ok(info) = read_info(path) {
             db::save(db, &info)?;
-            report(format!("+ {}", path.display()));
+            report(format!("+ {}", shown(path)));
         }
     } else if db::forget(db, path)? > 0 {
         // Renamed to a name that is no longer audio (`kick.wav` → `kick.bak`).
-        report(format!("- {}", path.display()));
+        report(format!("- {}", shown(path)));
     }
     Ok(())
 }

@@ -8,6 +8,18 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - A Windows installer, ffmpeg included, updated by samplz itself like the Mac's and Linux's packages. Not yet signed: Windows warns before its first run.
 
+### Security
+
+- A ReCycle loop (.rex, .rx2) saying it holds more sound than its file does is no longer read: a file of a few kilobytes could ask for gigabytes of memory.
+- A sound whose header says a sample rate no sound has (a few hertz, or millions) plays untouched instead of crashing samplz when its tempo or pitch is changed.
+- The folders followed while samplz runs no longer take a link for a sample, as the scan never did, and a pipe named as a sound no longer stops them being followed.
+- A collection inside another is always exported below the folder chosen, whatever its name ("..").
+- The interface runs under a content security policy: only samplz's own scripts and styles are loaded.
+- Exporting or converting a sample no longer writes through a hidden link a pack came with, which could replace a file elsewhere on the disk.
+- The command line shows a file's name without its control characters, which a terminal would have obeyed.
+- An update is refused when its signature is not that of the version announced.
+- ffmpeg is told to read a sample from the disk only, never from an address a file named as a sound would give.
+
 ## [1.2.1] - 2026-12-15
 
 ### Fixed

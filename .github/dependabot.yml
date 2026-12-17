@@ -1,8 +1,10 @@
 # The actions are pinned by commit: Dependabot proposes the newer ones, the
 # version kept as a comment beside the hash. One pull request a week for
-# each kind, whatever it gathers, of versions out for a week at least: a
-# hijacked release is mostly found and pulled within days. A security fix
-# comes on its own, at once.
+# each kind, of versions out for a week at least: a hijacked release is
+# mostly found and pulled within days. A version that may change the API
+# comes alone, so that it does not hold back the others: a major one, and
+# for the crates a minor one too, 0.5 to 0.6 being a major step under 1.0.
+# A security fix comes on its own, at once.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -14,6 +16,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: cargo
     directory: /
     schedule:
@@ -23,6 +26,7 @@ updates:
     groups:
       crates:
         patterns: ["*"]
+        update-types: [patch]
   # The interface's test tools only: the app ships no JavaScript package.
   - package-ecosystem: npm
     directory: /tests/ui
@@ -33,3 +37,4 @@ updates:
     groups:
       test-tools:
         patterns: ["*"]
+        update-types: [minor, patch]

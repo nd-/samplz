@@ -22,25 +22,25 @@ dunce = "1.0"
 ebur128 = "0.1"
 # Folder watching (inotify on Linux, FSEvents on Mac), with event grouping
 # and matching of both ends of a rename
-notify-debouncer-full = "0.7"
+notify-debouncer-full = "0.8"
 # Spectra of a sound (FFT of real samples, over RustFFT), for its timbre
 realfft = "3.5"
 # Audio playback (relies on CoreAudio on Mac, ALSA on Linux)
 rodio = { version = "0.23", features = ["symphonia-all"] }
 # SQLite database; `bundled` compiles SQLite with the project, nothing to install on Mac or Linux;
 # `functions` lets the search use Rust's lowercase, which knows accents (`unicode_lower`)
-rusqlite = { version = "0.41", features = ["bundled", "functions"] }
+rusqlite = { version = "0.43", features = ["bundled", "functions"] }
 # Turns Rust values into JSON for the graphical interface (already a
 # dependency of Tauri, so nothing more to compile)
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Audio decoding and file info (same version as the one rodio uses)
-symphonia = { version = "0.5", features = ["all"] }
+symphonia = { version = "0.6", features = ["all"] }
 # Deleting a sample sends it to the system's trash (freedesktop on Linux,
 # the Finder's on Mac), where it can be got back
 trash = "5.3"
 # Recursive folder walking
-walkdir = "2.5"
+walkdir = "3.1"
 
 # The graphical interface (src-tauri/) is a second package of the same
 # workspace: one Cargo.lock and one target/ folder for both.

@@ -234,14 +234,36 @@ pub fn export_collection(
 }
 
 /// The folder a collection inside another is exported into: its name, which
-/// must stay one below the folder chosen. ".." would be the folder above,
-/// and a "\" or a ":" a path of its own on Windows.
+/// must stay one below the folder chosen, and be one Windows can make. ".."
+/// would be the folder above, a "\" or a ":" a path of its own on Windows;
+/// Windows also refuses `*?"<>|`, drops the dots and spaces ending a name
+/// (so "_.." would be made as "_", and what goes inside it not found), and
+/// takes "nul" or "com1", whatever follows a dot, for a device.
 fn folder_name(name: &str) -> String {
-    let name = name.replace(['/', '\\', ':'], "-");
-    if name.chars().all(|c| c == '.') {
+    let name: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || r#"/\:*?"<>|"#.contains(c) {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let name = name.trim_end_matches(['.', ' ']);
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let device = matches!(stem.as_str(), "con" | "prn" | "aux" | "nul")
+        || (stem.len() == 4
+            && (stem.starts_with("com") || stem.starts_with("lpt"))
+            && stem.ends_with(|c: char| c.is_ascii_digit()));
+    if name.is_empty() || device {
         format!("_{name}")
     } else {
-        name
+        name.to_string()
     }
 }
 
@@ -2951,8 +2973,14 @@ mod edge_case_tests {
         fs::create_dir_all(&out).unwrap();
         let db = memory_db();
         let top = db::create_collection(&db, "top", None).unwrap();
-        for (name, folder) in [("..", "_.."), ("a\\b:c", "a-b-c"), ("drums", "drums")] {
-            let sample = packs.join(folder).join("kick.wav");
+        let names = [
+            ("..", "_"),
+            ("a\\b:c", "a-b-c"),
+            ("nul.x", "_nul.x"),
+            ("hats.", "hats"),
+        ];
+        for (pack, (name, _)) in names.iter().enumerate() {
+            let sample = packs.join(pack.to_string()).join("kick.wav");
             write_wav(&sample);
             let id = db::save(&db, &read_info(&sample).unwrap()).unwrap();
             let inside = db::create_collection(&db, name, Some(top)).unwrap();
@@ -2960,8 +2988,8 @@ mod edge_case_tests {
         }
 
         let exported = export_collection(&db, top, &out).unwrap();
-        assert_eq!((exported.copied, exported.failed), (3, 0));
-        for folder in ["_..", "a-b-c", "drums"] {
+        assert_eq!((exported.copied, exported.failed), (4, 0));
+        for (_, folder) in names {
             assert!(out.join(folder).join("kick.wav").is_file(), "{folder}");
         }
         assert!(!dir.path().join("out/kick.wav").exists());

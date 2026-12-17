@@ -267,10 +267,10 @@ fn folder_name(name: &str) -> String {
     }
 }
 
-/// A path as written to a terminal or a log: a name can hold control
-/// characters, an escape sequence among them, which a terminal would obey
-/// (its title changed, its clipboard written, lines made up). Each is
-/// shown as U+FFFD.
+/// A path, or an error that may quote one, as written to a terminal or a
+/// log: a name can hold control characters, an escape sequence among them,
+/// which a terminal would obey (its title changed, its clipboard written,
+/// lines made up). Each is shown as U+FFFD.
 pub fn shown(path: impl AsRef<Path>) -> String {
     path.as_ref()
         .display()
@@ -629,7 +629,7 @@ fn save_batch(
             match db::save(&transaction, &info) {
                 Ok(_) => saved.push(info),
                 Err(error) => {
-                    eprintln!("{}: {error}", info.path.display());
+                    eprintln!("{}: {error}", shown(&info.path));
                     *unreadable += 1;
                 }
             }

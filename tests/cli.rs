@@ -699,3 +699,20 @@ fn reading_while_another_process_writes() {
     assert_eq!(names(&library.json(&["search", "kick"])), ["kick.wav"]);
     writer.execute_batch("ROLLBACK").unwrap();
 }
+
+/// Unix: Windows allows no control character in a name.
+#[cfg(unix)]
+#[test]
+fn an_error_quotes_a_name_without_its_control_characters() {
+    let library = Library::new();
+    let path = library.add("kick\u{1b}]0;title\u{7}.wav");
+    // Not scanned: refused by an error that quotes the path.
+    let output = library.run(&["similar", path.to_str().unwrap()]);
+    assert!(!output.status.success());
+    let said = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        said.contains("kick\u{fffd}]0;title\u{fffd}.wav"),
+        "{said:?}"
+    );
+    assert!(!said.trim_end().contains(char::is_control), "{said:?}");
+}

@@ -150,7 +150,7 @@ fn main() {
         {
             process::exit(0);
         }
-        eprintln!("Error: {error}");
+        eprintln!("Error: {}", shown(error.to_string()));
         process::exit(1);
     }
 }
@@ -218,15 +218,17 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
         // others followed.
         if let Err(error) = watcher.watch(root, samplz::watch::RecursiveMode::Recursive) {
             eprintln!(
-                "{}: changes in this folder are not followed ({error})",
-                shown(root)
+                "{}: changes in this folder are not followed ({})",
+                shown(root),
+                shown(error.to_string())
             );
             continue;
         }
         if let Err(error) = samplz::watch::catch_up(&mut db, root, &mut print) {
             eprintln!(
-                "{}: changes made while samplz was not running are not caught up with ({error})",
-                shown(root)
+                "{}: changes made while samplz was not running are not caught up with ({})",
+                shown(root),
+                shown(error.to_string())
             );
         }
         watched += 1;
@@ -249,13 +251,13 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
                     if let Err(error) =
                         samplz::watch::handle_event(&db, &folders, event, &mut print)
                     {
-                        eprintln!("Error: {error}");
+                        eprintln!("Error: {}", shown(error.to_string()));
                     }
                 }
             }
             Err(errors) => {
                 for error in errors {
-                    eprintln!("Watch error: {error}");
+                    eprintln!("Watch error: {}", shown(error.to_string()));
                 }
             }
         }

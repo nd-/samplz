@@ -35,7 +35,7 @@ rusqlite = { version = "0.41", features = ["bundled", "functions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Audio decoding and file info (same version as the one rodio uses)
-symphonia = { version = "0.5", features = ["all"] }
+symphonia = { version = "0.6", features = ["all"] }
 # Deleting a sample sends it to the system's trash (freedesktop on Linux,
 # the Finder's on Mac), where it can be got back
 trash = "5.3"

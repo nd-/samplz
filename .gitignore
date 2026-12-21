@@ -2,6 +2,8 @@
 /.playwright-mcp/
 # Test samples, kept out of the repository
 /samples
+# Demo library synthesised by scripts/screenshot.mjs
+/demo/
 
 # Files left by macOS (AppleDouble metadata, Finder index)
 ._*

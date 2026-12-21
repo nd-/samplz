@@ -115,15 +115,16 @@ machine yet (see "Known limitations").
     - Its captures, in `docs/images/`, are taken in that Chromium on the fake library, dressed
       with collections and colours: the whole window with numbered badges, explained one
       by one in "The window, part by part", and parts of it.
-    - The scripts are not kept in the repository. After a change of the interface, make both
-      again and check the list's numbers against the badges.
+    - Made by `node scripts/features-shots.mjs` (the captures) then
+      `node scripts/features-pdf.mjs` (the PDF, which needs pandoc). After a change of the
+      interface, make both again and check the list's numbers against the badges.
   - `CHANGELOG.md` (Keep a Changelog): what users can see change, under `## [Unreleased]` until
     a release; committed in the same commit as the change it describes. No version number is
     raised without asking.
   - No screenshot in the README for now. To take one: the real app driven through
     `tauri-driver` (as `tests/app`), on a demo library of synthesised samples named as packs
-    name them (one-shots under a "One Shots" folder), isolated in `/tmp`; the script is not
-    kept.
+    name them (one-shots under a "One Shots" folder, kept in `demo/Samples`, out of the
+    repository), isolated in `/tmp`: `scripts/screenshot.mjs`.
 - Licence: GPL-3.0-or-later (`LICENSE`, the FSF's text unchanged; "The samplz contributors" in
   the README; `license` in both `Cargo.toml`), contributions under the same terms, so that no
   one can make a closed version of it.

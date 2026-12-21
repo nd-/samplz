@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Refuses a commit whose staged changes hold a secret (a key, a token, a
+# password), found by betterleaks. Enabled once per clone:
+#   git config core.hooksPath .githooks
+# betterleaks is required: without it the commit is refused, rather than let
+# through unchecked. Install it with `brew install betterleaks` (Mac, Linux),
+# or see https://github.com/betterleaks/betterleaks.
+# A false positive: add `betterleaks:allow` to its line, or its fingerprint
+# (`printf '%s' "$TEXT" | betterleaks fingerprint`) to .betterleaksignore.
+# The continuous integration scans the commits pushed too (tests.yml).
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# A commit from an IDE gets a short PATH: Homebrew's folders are tried too.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:$HOME/go/bin"
+
+if ! command -v betterleaks >/dev/null 2>&1; then
+  echo "pre-commit: betterleaks is not installed; the commit is refused unchecked." >&2
+  echo "pre-commit: install it (brew install betterleaks), then commit again." >&2
+  exit 1
+fi
+
+# betterleaks v2 reads the staged diff on its standard input; pipefail makes
+# a failing `git diff` fail the hook too. Secrets are masked in its report.
+if ! git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+  betterleaks stdin --git-diff --redact --ignore-file .betterleaksignore --no-banner 2>&1; then
+  echo "pre-commit: a secret may be in the staged changes (above); the commit is refused." >&2
+  echo "pre-commit: unstage it, or, for a false positive, see the head of .githooks/pre-commit." >&2
+  exit 1
+fi

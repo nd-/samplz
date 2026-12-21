@@ -14,6 +14,36 @@ permissions:
   contents: read
 
 jobs:
+  # No secret in the repository: the whole history scanned by betterleaks,
+  # as the pre-commit hook (.githooks/pre-commit) scans each commit, since a
+  # hook can be skipped (--no-verify) or never enabled in a clone. Its Linux
+  # binary pinned by version and SHA-256 (from the release's checksums.txt),
+  # as the actions by their commit: Dependabot does not raise it.
+  secrets:
+    runs-on: ubuntu-24.04
+    env:
+      BETTERLEAKS_VERSION: 2.0.3
+      BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: betterleaks
+        run: |
+          archive="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/$archive"
+          echo "$BETTERLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" betterleaks
+          "$RUNNER_TEMP/betterleaks" version
+
+      - name: No secret in any commit
+        run: >-
+          "$RUNNER_TEMP/betterleaks" git . --redact --no-banner
+          --ignore-file .betterleaksignore
+
   linux:
     runs-on: ubuntu-24.04
     steps:

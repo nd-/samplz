@@ -70,6 +70,19 @@ machine yet (see "Known limitations").
       canvas colours, what is remembered at the next launch (`restart()`).
     - Out of WebDriver's reach: native drag and drop, the system's dialogs, and the window size
       `tauri-plugin-window-state` keeps. Playwright's own WebKit does not run on Fedora.
+- Before each commit: `.githooks/pre-commit` (the same `core.hooksPath`) pipes the staged diff
+  into betterleaks (`git diff --cached … | betterleaks stdin --git-diff --redact`, v2 having
+  no `--staged`), and refuses the commit on a finding, or when betterleaks is not installed
+  (`brew install betterleaks`; the hook adds Homebrew's folders to the short `PATH` of a commit
+  from an IDE).
+  - False positives: `betterleaks:allow` on the line, or the SHA-256 of the text in
+    `.betterleaksignore` (`betterleaks fingerprint`; never the text itself), which betterleaks
+    reads only when given (`--ignore-file`). It holds "YCE_120_Gm_Horns" (`src/analysis.rs`),
+    taken for a generic API key.
+  - The continuous integration's `secrets` job (`tests.yml`) scans the whole history the same
+    way (`betterleaks git .`, a few tenths of a second), since a hook can be skipped: its Linux
+    binary pinned by version and SHA-256 (`BETTERLEAKS_VERSION`, `BETTERLEAKS_SHA256`, from the
+    release's `checksums.txt`), raised by hand, Dependabot not following it.
 - Before each push: `.githooks/pre-push` runs `./tests/run.sh`, once
   `git config core.hooksPath .githooks` is set in the clone. It refuses a push while tracked
   files have changes not committed, the tests running on the working tree. Before the tests, when

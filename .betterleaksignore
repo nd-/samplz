@@ -1,0 +1,3 @@
+# betterleaks: secrets that are not, by the SHA-256 of their text (betterleaks fingerprint).
+# "YCE_120_Gm_Horns", a sample pack's file name quoted in src/analysis.rs.
+5fe03237823e3af7d9dc225ca54a442c6a4bcf6815943131e5636b510cec14f8

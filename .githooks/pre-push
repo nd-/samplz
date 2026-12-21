@@ -15,7 +15,9 @@ fi
 
 # docs/FEATURES.pdf is made by hand from docs/FEATURES.md and its images:
 # asked before the tests, rather than after minutes of them. Without a
-# terminal to answer in (a push from an IDE), only said.
+# terminal to answer in (a push from an IDE, from an agent), the push is
+# cancelled, a warning only printed going unread there; pushed all the same
+# with: SAMPLZ_PUSH_OLD_PDF=1 git push
 guide=$(git log -1 --format=%ct -- docs/FEATURES.md docs/images)
 pdf=$(git log -1 --format=%ct -- docs/FEATURES.pdf)
 if [ "${guide:-0}" -gt "${pdf:-0}" ]; then
@@ -27,6 +29,9 @@ if [ "${guide:-0}" -gt "${pdf:-0}" ]; then
       [yY]*) ;;
       *) echo "pre-push: push cancelled." >&2; exit 1 ;;
     esac
+  elif [ "${SAMPLZ_PUSH_OLD_PDF:-}" != 1 ]; then
+    echo "pre-push: push cancelled, with no terminal to ask in. Make the PDF again (node scripts/features-pdf.mjs), or push with SAMPLZ_PUSH_OLD_PDF=1." >&2
+    exit 1
   fi
 fi
 

@@ -87,7 +87,8 @@ machine yet (see "Known limitations").
   `git config core.hooksPath .githooks` is set in the clone. It refuses a push while tracked
   files have changes not committed, the tests running on the working tree. Before the tests, when
   `docs/FEATURES.md` or `docs/images` were committed after `docs/FEATURES.pdf`, it asks whether
-  to push without making the PDF again (only says so without a terminal, from an IDE).
+  to push without making the PDF again; without a terminal to ask in (an IDE, an agent), it
+  cancels the push, unless `SAMPLZ_PUSH_OLD_PDF=1` is set.
 - Continuous integration: `.github/workflows/tests.yml` runs `./tests/run.sh` at each push to
   `main` and each pull request.
   - On Ubuntu 24.04: every suite; the real app's under `xvfb-run`, `webkit2gtk-driver` for

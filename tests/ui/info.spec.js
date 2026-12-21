@@ -156,3 +156,16 @@ test("Ctrl+I folds the panel, which then reads no file, and is remembered", asyn
   await expect(panel(page)).not.toHaveClass(/collapsed/);
   await expect(value(page, "Artist")).toHaveText("Hutch");
 });
+
+test("a value cut short at the top shows whole in its tooltip, and no longer once the panel is wide enough", async ({ page }) => {
+  await select(page, BASS);
+  const format = value(page, "Format");
+  // Narrowest, the format no longer fits.
+  await page.evaluate(() => setInfoWidth(240));
+  await format.hover();
+  await expect(format).toHaveAttribute("title", "WAV · pcm_s24le · 24 bit · 44.1 kHz · mono");
+  await page.evaluate(() => setInfoWidth(600));
+  await value(page, "Key").hover();
+  await format.hover();
+  await expect(format).toHaveAttribute("title", "");
+});

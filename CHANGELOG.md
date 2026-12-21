@@ -7,6 +7,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 ### Added
 
 - A Windows installer, ffmpeg included, updated by samplz itself like the Mac's and Linux's packages. Not yet signed: Windows warns before its first run.
+- The inspector can be widened by dragging its left edge, or with the arrow keys, and remembers its width. A value cut short at its top (Format, Folder…) shows whole in its tooltip.
 
 ### Security
 

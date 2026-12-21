@@ -688,15 +688,25 @@ dialog::backdrop {
 
 #info {
 	position: relative;
-	inline-size: 320px;
+	inline-size: var(--info-width, 320px);
 	flex-shrink: 0;
 	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
 	border-inline-start: 1px solid var(--border);
 	background: var(--surface);
-	overflow-y: auto;
+}
+
+#info-resizer {
+	inset-inline-start: 0;
+	inset-inline-end: auto;
+	z-index: 1;
 }
 
 #inspector {
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 22px;
@@ -867,7 +877,8 @@ dialog::backdrop {
 	padding: var(--space-6) var(--space-2);
 }
 
-#info.collapsed #inspector {
+#info.collapsed #inspector,
+#info.collapsed #info-resizer {
 	display: none;
 }
 

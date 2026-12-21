@@ -5,6 +5,8 @@ const settingsDialog = document.getElementById("settings");
 const colorList = document.getElementById("color-list");
 
 if (stored("infoFolded") === "true") setInfoFolded(true);
+const savedInfoWidth = stored("infoWidth");
+setInfoWidth(savedInfoWidth === null ? null : Number(savedInfoWidth));
 
 // The Settings window's list of shortcuts: keys, then what they do.
 const shortcutList = [

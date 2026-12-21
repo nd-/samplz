@@ -545,7 +545,10 @@ samplz never moves, renames or deletes a file unless you ask for it.
     - several samples: "Batch edit" and how many;
     - always: Favorite, Play and collections.
 
-  Fold it with Ctrl+I. Fold the left column with Ctrl+B, or drag its edge to widen it.
+  Fold it with Ctrl+I, or drag its left edge to widen it (or, once the edge has the focus, ← to
+  widen, → to narrow, Home for the default width; a double-click also brings it back). A value
+  cut short at its top shows whole in its tooltip. Fold the left column with Ctrl+B, or drag its
+  edge to widen it.
 - **Themes:** light, dark, or System, which follows the computer. Contrast is checked against
   WCAG.
 - **Scale:** the whole interface from 50 % to 200 % (Settings), for a small or a very dense

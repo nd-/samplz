@@ -221,3 +221,43 @@ test("the playback bar made higher by its handle, its waveform with it, remember
 test("the page is not marked as on a Mac elsewhere", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveAttribute("data-platform", /./);
 });
+
+test("the inspector widened by its left edge, with the mouse or the keys, within limits", async ({ page }) => {
+  const panel = page.locator("#info");
+  const handle = page.getByRole("separator", { name: "Inspector width" });
+  const before = await width(panel);
+  expect(before).toBeCloseTo(320, 0);
+  // The edge is on the left: dragged left, the panel widens.
+  await drag(page, handle, -100);
+  expect(await width(panel)).toBeCloseTo(before + 100, 0);
+  await expect(handle).toHaveAttribute("aria-valuenow", String(before + 100));
+
+  await restart(page);
+  expect(await width(panel)).toBeCloseTo(before + 100, 0);
+  // Never narrower than 240 pixels, nor wider than half the window.
+  await drag(page, handle, 500);
+  expect(await width(panel)).toBeCloseTo(240, 0);
+  await drag(page, handle, -2000);
+  const half = await page.evaluate(() => Math.round(Math.max(320, innerWidth / 2)));
+  expect(await width(panel)).toBeCloseTo(half, 0);
+  // A double-click brings the default back, and forgets the width.
+  await handle.dblclick();
+  expect(await width(panel)).toBeCloseTo(before, 0);
+  expect(await stored(page, "infoWidth")).toBeNull();
+
+  // The keys: ← widens, → narrows, Home the default; the list's ← → stay out.
+  await handle.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  expect(await width(panel)).toBeCloseTo(before + 32, 0);
+  expect(Number(await stored(page, "infoWidth"))).toBeCloseTo(before + 32, 0);
+  await page.keyboard.press("ArrowRight");
+  expect(await width(panel)).toBeCloseTo(before + 16, 0);
+  await page.keyboard.press("Home");
+  expect(await width(panel)).toBeCloseTo(before, 0);
+  expect(await stored(page, "infoWidth")).toBeNull();
+
+  // Folded, the edge is gone.
+  await page.locator("#toggle-info").click();
+  await expect(handle).toBeHidden();
+});

@@ -121,7 +121,6 @@ function drawOne(sample) {
       term.textContent = label;
       const description = document.createElement("dd");
       description.textContent = value;
-      if (label === "Folder") description.title = folder;
       return [term, description];
     }),
   );
@@ -362,6 +361,78 @@ function toggleInfo() {
 }
 
 infoToggle.addEventListener("click", toggleInfo);
+
+// The inspector's width, changed by dragging its left edge, or with ← → once
+// the edge has the focus, so that a long folder or format can be read; a
+// double-click or Home brings the default back. Remembered between sessions,
+// on this computer only (applied at startup by `settings.js`, once the
+// waveform's code has run).
+const infoResizer = document.getElementById("info-resizer");
+const INFO_WIDTH = 320;
+const NARROWEST_INFO = 240;
+const INFO_STEP = 16;
+
+function widestInfo() {
+  return Math.round(Math.max(INFO_WIDTH, window.innerWidth / 2));
+}
+
+function setInfoWidth(width) {
+  if (width === null) infoColumn.style.removeProperty("--info-width");
+  else {
+    width = Math.round(Math.min(Math.max(width, NARROWEST_INFO), widestInfo()));
+    infoColumn.style.setProperty("--info-width", `${width}px`);
+  }
+  const now = width ?? INFO_WIDTH;
+  infoResizer.setAttribute("aria-valuenow", now);
+  infoResizer.setAttribute("aria-valuemin", NARROWEST_INFO);
+  infoResizer.setAttribute("aria-valuemax", widestInfo());
+  infoResizer.setAttribute("aria-valuetext", `${now} pixels`);
+  // The waveform and the list take the width freed or taken.
+  drawWaveform();
+  applyColumnWidths();
+}
+
+function saveInfoWidth(width) {
+  store("infoWidth", width);
+}
+
+function infoWidth() {
+  return infoColumn.getBoundingClientRect().width;
+}
+
+dragHandle(infoResizer, () => {
+  const startWidth = infoWidth();
+  // The edge is on the left: moving it left widens the panel.
+  return {
+    move: (dx) => setInfoWidth(startWidth - dx),
+    end: () => saveInfoWidth(infoWidth()),
+  };
+});
+infoResizer.addEventListener("dblclick", () => {
+  setInfoWidth(null);
+  saveInfoWidth(null);
+});
+infoResizer.addEventListener("keydown", (event) => {
+  let width;
+  if (event.key === "ArrowLeft") width = infoWidth() + INFO_STEP;
+  else if (event.key === "ArrowRight") width = infoWidth() - INFO_STEP;
+  else if (event.key === "Home") width = null;
+  else if (event.key === "End") width = widestInfo();
+  else return;
+  // The list's keys (← → choose regions) stay out of it.
+  event.preventDefault();
+  event.stopPropagation();
+  setInfoWidth(width);
+  saveInfoWidth(width === null ? null : infoWidth());
+});
+
+// A value cut short by the panel's width shows whole in its tooltip, worked
+// out when the pointer comes: the width may have changed since it was drawn.
+inspectProps.addEventListener("pointerover", (event) => {
+  const value = event.target.closest("dd");
+  if (!value) return;
+  value.title = value.scrollWidth > value.clientWidth ? value.textContent : "";
+});
 
 // A short light on what just changed, so that one sees the action took.
 function flash(elements) {

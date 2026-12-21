@@ -160,7 +160,8 @@ machine yet (see "Known limitations").
       (`letterShortcuts`, WCAG 2.1.4);
     - text boxes outlined at 3:1;
     - a switch on in bold too (the switches have no outline: their icon and word stand for it).
-  - Still not met: zooming the waveform and the two panes' handles from the keyboard, the type
+  - Still not met: zooming the waveform and the left column's and the playback bar's handles
+    from the keyboard (the inspector's has its keys), the type
     of a cell from the keyboard (the type picker opens by a double-click only), a text
     alternative for the waveform, 200 % in a small window and reflow at 320 px. Nothing was
     ever heard through a screen reader.
@@ -1843,6 +1844,14 @@ The two formats:
 - Inspector (`#info`, on the right of the list; folds with its › button or Ctrl+I, remembered
   in `localStorage`, `infoFolded`; `renderInfo` in `details.js`, called by `renderCollectionBar`, the
   file read again only for another sample):
+  - Width: 320 px by default, changed by dragging its left edge (`#info-resizer`, `setInfoWidth`:
+    240 px to half the window, double-click for the default), remembered in `localStorage`
+    (`infoWidth`, applied by `settings.js`, after `player.js`, since it redraws the waveform).
+    The edge is a focusable `separator` (`aria-valuenow` in pixels): ← widens and → narrows by
+    16 px, Home the default, End the widest, these keys stopping there. `#info` no longer
+    scrolls: `#inspector` does, so that the edge stays put.
+  - A value of the top (`#inspect-props dd`) cut short gets its whole text as tooltip, worked out
+    when the pointer comes over it (`pointerover`), the width having maybe changed since.
   - Nothing selected: a line saying what to do.
   - One sample (`drawOne`): its type (the family's dot, small capitals), its name without its
     extension in a box that renames the file (Enter, through `rename_sample` and

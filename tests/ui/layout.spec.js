@@ -115,9 +115,11 @@ test("Folder widened by its handle past the list's edge, remembered, back to tak
   const header = page.locator('th[data-sort="folder"]');
   const handle = header.locator(".resizer");
   await expect.poll(sideways).toBe(false);
-  // Taking the rest: as wide as what the other columns leave.
+  // Taking the rest: as wide as what the other columns leave, once the
+  // widths have followed the window's new size (a resize event, which a
+  // busy machine may handle after the first measure).
+  await expect.poll(() => width(header)).toBeGreaterThan(120);
   const rest = await width(header);
-  expect(rest).toBeGreaterThan(120);
 
   // Narrower than the rest changes nothing: it still fills the list.
   await drag(page, handle, -100);

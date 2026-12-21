@@ -1976,9 +1976,9 @@ dialog::backdrop {
 .held-chip {
 	display: inline-flex;
 	align-items: center;
-	block-size: 24px;
+	block-size: unset;
 	box-sizing: border-box;
-	padding-block: 0;
+	padding-block: 4px;
 	padding-inline: 8px 2px;
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--fg) 9%, var(--surface));

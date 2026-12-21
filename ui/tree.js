@@ -29,6 +29,55 @@ async function loadFolderTree() {
   renderFolderTree();
 }
 
+// The scanned folders' names as the tree shows them. Two named alike
+// ("samples" in Splice's folder and in another) are told apart by as many of
+// the folders above them as it takes, after a dash: "samples — Splice" and
+// "samples — Music", or "samples — a/Splice" and "samples — b/Splice" when
+// their parents share a name too. Names compared case ignored, "Samples"
+// reading as "samples". A path → name map; nothing is stored, so that the
+// names follow the folders scanned.
+function rootNames(paths) {
+  // The folders of a path, the last one first, cut on either separator.
+  const parts = (path) => {
+    const all = path.split(/[\\/]/).filter(Boolean);
+    return { name: all.at(-1) ?? path, above: all.slice(0, -1).reverse() };
+  };
+  const names = new Map();
+  const alike = new Map();
+  for (const path of paths) {
+    const key = parts(path).name.toLowerCase();
+    if (!alike.has(key)) alike.set(key, []);
+    alike.get(key).push(path);
+  }
+  for (const group of alike.values()) {
+    if (group.length === 1) {
+      names.set(group[0], parts(group[0]).name);
+      continue;
+    }
+    // Each gets the fewest folders above that no other of the group ends
+    // with too ("Splice" alone, though two others need "a/Packs" and
+    // "b/Packs"); a path that runs out of them keeps what it has.
+    const tail = (path, depth) => parts(path).above.slice(0, depth).reverse().join("/").toLowerCase();
+    for (const path of group) {
+      const { name, above } = parts(path);
+      let depth = 1;
+      const shared = () => group.some((other) => other !== path && tail(other, depth) === tail(path, depth));
+      while (depth < above.length && shared()) depth += 1;
+      const where = above.slice(0, depth).reverse().join("/");
+      names.set(path, where ? `${name} — ${where}` : name);
+    }
+  }
+  return names;
+}
+
+// The name of a folder of the tree, a scanned one told apart from those
+// named alike (`rootNames`); the context bar's chip says it so too.
+function folderName(path) {
+  const roots = folderNodes.filter((node) => node.parent === null).map((node) => node.path);
+  if (roots.includes(path)) return rootNames(roots).get(path);
+  return splitPath(path).name || path;
+}
+
 // The tree's lines: a folder holding nothing but one folder is shown with
 // it on one line ("Future Loops · Dub"), sample packs being often a few
 // empty folders deep; the line then opens the deepest of them.
@@ -39,8 +88,10 @@ function folderLines() {
     if (!inside.has(node.parent)) inside.set(node.parent, []);
     inside.get(node.parent).push(node);
   }
+  const roots = folderNodes.filter((node) => node.parent === null);
+  const shownNames = rootNames(roots.map((node) => node.path));
   const line = (node, level) => {
-    const names = [splitPath(node.path).name || node.path];
+    const names = [shownNames.get(node.path) ?? (splitPath(node.path).name || node.path)];
     let last = node;
     for (;;) {
       const below = inside.get(last.path) ?? [];
@@ -58,7 +109,7 @@ function folderLines() {
       below: (inside.get(last.path) ?? []).map((each) => line(each, level + 1)),
     };
   };
-  return folderNodes.filter((node) => node.parent === null).map((node) => line(node, 1));
+  return roots.map((node) => line(node, 1));
 }
 
 function renderFolderTree() {

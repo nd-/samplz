@@ -314,7 +314,7 @@ function renderContextBar() {
     chips.push(chip);
   }
   if (currentFolder !== null) {
-    const chip = filterChip(splitPath(currentFolder).name, "Close the folder", () => openFolder(null));
+    const chip = filterChip(folderName(currentFolder), "Close the folder", () => openFolder(null));
     chip.classList.add("folder");
     chip.title = currentFolder;
     chips.push(chip);

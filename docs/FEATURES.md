@@ -259,7 +259,8 @@ the first one active](images/search-collections.png)
       with its count;
     - your **collections**, as a tree (see *Collections*);
     - your **folders**, as a tree: the scanned folders and the folders below them, each with
-      its count. Click a folder to list its samples and those of the folders below; the search
+      its count. Two scanned folders with the same name are told apart by the folders above
+      them ("samples — Splice", "samples — Music"). Click a folder to list its samples and those of the folders below; the search
       box, the filters and Similar then work within it. Unfold a folder with its arrow, or with
       the keys: ↑ ↓ move, → unfolds, ← folds, Enter opens. A right-click shows it in the file
       manager or exports its samples;

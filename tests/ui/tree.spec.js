@@ -188,3 +188,23 @@ test("Similar and the right-click menu work within a folder; the section folds",
   await page.getByRole("button", { name: "Show the folders" }).click();
   await expect(tree(page)).toBeVisible();
 });
+
+test("scanned folders named alike are told apart by the folders above them, in the tree and the chip", async ({ page }) => {
+  await page.evaluate(async () => {
+    for (const folder of ["/home/me/Splice/samples", "/home/me/Music/Samples", "/a/Packs/samples", "/b/Packs/samples"]) {
+      await window.__TAURI__.core.invoke("add_folder", { folder });
+    }
+    await loadFolderTree();
+  });
+  await expect(folder(page, /^samples — Splice /)).toBeVisible();
+  await expect(folder(page, /^Samples — Music /)).toBeVisible();
+  // Their parents named alike too: one folder further up.
+  await expect(folder(page, /^samples — a\/Packs /)).toBeVisible();
+  await expect(folder(page, /^samples — b\/Packs /)).toBeVisible();
+  // A name of its own keeps it alone.
+  await expect(folder(page, /^lib /)).toBeVisible();
+  await expect(folder(page, /^samples — Splice /).locator(".name")).toHaveAttribute("title", "/home/me/Splice/samples");
+
+  await folder(page, /^samples — Splice /).click();
+  await expect(page.locator("#filter-chips .filter-chip.folder")).toContainText("samples — Splice");
+});

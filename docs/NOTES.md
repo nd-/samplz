@@ -1447,6 +1447,10 @@ The two formats:
     folder holding nothing but one folder shares its line ("Future Loops · Dub",
     `folderLines`), the line opening the deepest; a scanned folder not on disk says "not
     found", one switched off is greyed, says "off" and cannot be opened.
+  - Scanned folders named alike (case ignored) are told apart by as many folders above them as
+    it takes, after a dash ("samples — Splice", "samples — a/Packs"; `rootNames`, worked out at
+    each drawing, nothing stored), in the tree and the open folder's chip (`folderName`); the
+    full path stays in the tooltip. Not yet a name of one's choosing (TODO: a `label` column).
   - A click on a folder's line opens it in the list, the folders below included, as a
     collection (`openFolder`, `currentFolder` in `collections.js`): one of the Library's views,
     a collection or a folder is open, never two; its chip in the context bar closes it, Clear

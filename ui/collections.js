@@ -465,7 +465,7 @@ function collectionItemFor(collection, depth, now, searched) {
   fold.setAttribute("aria-hidden", "true");
   if (inside) {
     const folded = foldedCollections.has(collection.id);
-    fold.textContent = folded ? "▸" : "▾";
+    fold.replaceChildren(chevron());
     fold.title = `${folded ? "Unfold" : "Fold"} ${collection.name}`;
     item.setAttribute("aria-expanded", String(!folded));
     fold.addEventListener("click", (event) => {

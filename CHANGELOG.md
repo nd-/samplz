@@ -10,6 +10,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 - Scanned folders with the same name ("samples") are told apart in the Folders tree by the folders above them: "samples — Splice", "samples — Music".
 - The inspector can be widened by dragging its left edge, or with the arrow keys, and remembers its width. A value cut short at its top (Format, Folder…) shows whole in its tooltip.
 
+### Changed
+
+- The collections and folders that unfold, in the left column, show a chevron that turns down when unfolded, rather than a small triangle that read as a dot.
+
 ### Security
 
 - A ReCycle loop (.rex, .rx2) saying it holds more sound than its file does is no longer read: a file of a few kilobytes could ask for gigabytes of memory.

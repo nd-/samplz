@@ -189,6 +189,22 @@ function similarOn() {
   return similarPath.length > 0;
 }
 
+// The arrow of a line that folds and unfolds in the left column (a
+// collection holding others, a folder): a chevron drawn in the text's
+// colour, pointing right; the stylesheet turns it down when the line is
+// unfolded (`aria-expanded="true"`). Drawn rather than a glyph: "▸" and "▾"
+// read as a dot at the column's size.
+function chevron() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "chevron");
+  svg.setAttribute("viewBox", "0 0 10 10");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M3.5 1.5 7 5l-3.5 3.5");
+  svg.append(path);
+  return svg;
+}
+
 // Paths come from Mac, Linux or Windows: split on both separators.
 function splitPath(path) {
   const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));

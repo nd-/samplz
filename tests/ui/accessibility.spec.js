@@ -382,7 +382,7 @@ for (const theme of ["dark", "light"]) {
     await expect(page.locator("#context-menu .nested")).not.toHaveCount(0);
     found.push(...(await axeViolations(page, "a collection's Move to… menu")));
     await page.keyboard.press("Escape");
-    await page.locator("#collection-list .fold", { hasText: "▾" }).click();
+    await page.locator('#collection-list li[aria-expanded="true"] .fold').first().click();
     found.push(...(await axeViolations(page, "a collection folded")));
     await page.locator("#type-filter").click();
     await expect(page.locator("#type-picker")).toBeVisible();

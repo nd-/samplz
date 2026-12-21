@@ -1024,6 +1024,10 @@ dialog::backdrop {
 	.spinner {
 		animation-duration: 3s;
 	}
+
+	.chevron {
+		transition: none;
+	}
 }
 
 #collections {
@@ -1189,7 +1193,7 @@ dialog::backdrop {
 
 .folder-row .twisty {
 	flex: none;
-	inline-size: 24px;
+	inline-size: 1em;
 	margin-inline-start: -6px;
 	text-align: center;
 	line-height: 26px;
@@ -1255,10 +1259,27 @@ dialog::backdrop {
 
 #collection-list .fold {
 	flex: none;
-	inline-size: 24px;
+	inline-size: 1em;
 	line-height: 28px;
 	color: var(--muted);
 	text-align: center;
+}
+
+.chevron {
+	inline-size: 10px;
+	block-size: 10px;
+	vertical-align: middle;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	transition: transform 0.15s ease;
+}
+
+#collection-list li[aria-expanded="true"] .chevron,
+.folder-row[aria-expanded="true"] .chevron {
+	transform: rotate(90deg);
 }
 
 #collection-list .fold:hover {

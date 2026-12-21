@@ -163,7 +163,7 @@ function renderFolderTree() {
     if (line.below.length > 0) {
       const open = expandedFolders.has(line.path);
       row.setAttribute("aria-expanded", String(open));
-      twisty.textContent = open ? "▾" : "▸";
+      twisty.replaceChildren(chevron());
       if (open) {
         const group = document.createElement("ul");
         group.setAttribute("role", "group");

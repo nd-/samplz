@@ -1456,7 +1456,10 @@ The two formats:
     from the samples' paths, nothing read on disk but whether the scanned folders are there; a
     folder scanned inside another is a folder like the others there; asked with the counts,
     `loadLibraryCounts`, hence after every change).
-  - Folded at first, a folder's arrow unfolding it (`expandedFolders` in `localStorage`); a
+  - Folded at first, a folder's arrow unfolding it (`expandedFolders` in `localStorage`; the
+    arrow, as a collection's, is `chevron` of `base.js`, an SVG chevron pointing right and
+    turned down while unfolded, `aria-expanded="true"`: the glyphs "▸" "▾" read as a dot at
+    1em); a
     folder holding nothing but one folder shares its line ("Future Loops · Dub",
     `folderLines`), the line opening the deepest; a scanned folder not on disk says "not
     found", one switched off is greyed, says "off" and cannot be opened.

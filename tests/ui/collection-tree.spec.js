@@ -88,11 +88,12 @@ test("counts take in those inside, and opening a collection lists theirs too", a
 test("folded and unfolded with its button and with ← →, remembered", async ({ page }) => {
   await nest(page);
   const fold = item(page, "drums").locator(".fold");
-  await expect(fold).toHaveText("▾");
+  await expect(item(page, "drums")).toHaveAttribute("aria-expanded", "true");
+  // A chevron, turned down while unfolded.
+  await expect(fold.locator("svg.chevron")).toHaveCount(1);
   await fold.click();
   await expect(names(page)).toHaveText(["drums", "loops"]);
   await expect(item(page, "drums")).toHaveAttribute("aria-expanded", "false");
-  await expect(fold).toHaveText("▸");
   await expect(fold).toHaveAttribute("title", "Unfold drums");
   // Folding did not open it.
   await expect(page.locator("#status")).toHaveText("50 sample(s)");

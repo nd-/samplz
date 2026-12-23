@@ -32,8 +32,11 @@ body { margin: 0; }
 .cover .name { font-size: 26pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
 .cover .what { font: 500 9pt "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.08em; color: #5d6168; margin-block-start: 4pt; }
 .subtitle { color: #5d6168; margin: 6pt 0 16pt; padding-block-end: 12pt; border-block-end: 2px solid #f5a524; }
-h2 { font-size: 15pt; font-weight: 600; margin: 22pt 0 6pt; padding-block-start: 10pt; border-block-start: 1px solid #d5d6d1; break-after: avoid; }
-h3 { font-size: 11.5pt; font-weight: 600; margin: 14pt 0 4pt; break-after: avoid; }
+h2 { font-size: 20pt; font-weight: 600; letter-spacing: -0.02em; margin: 28pt 0 10pt; padding-block-end: 6pt; border-block-end: 2px solid #f5a524; break-after: avoid; }
+h2:first-of-type { margin-block-start: 6pt; }
+h3 { font-size: 15pt; font-weight: 600; margin: 22pt 0 6pt; padding-block-start: 10pt; border-block-start: 1px solid #d5d6d1; break-after: avoid; }
+h2 + h3 { border-block-start: 0; padding-block-start: 0; margin-block-start: 10pt; }
+h4 { font-size: 11.5pt; font-weight: 600; margin: 14pt 0 4pt; break-after: avoid; }
 p, ul, ol { margin: 0 0 6pt; }
 ul, ol { padding-inline-start: 18pt; }
 li { margin: 2pt 0; }

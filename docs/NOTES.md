@@ -86,8 +86,8 @@ machine yet (see "Known limitations").
 - Before each push: `.githooks/pre-push` runs `./tests/run.sh`, once
   `git config core.hooksPath .githooks` is set in the clone. It refuses a push while tracked
   files have changes not committed, the tests running on the working tree. Before the tests, when
-  `docs/FEATURES.md` or `docs/images` were committed after `docs/FEATURES.pdf`, it asks whether
-  to push without making the PDF again; without a terminal to ask in (an IDE, an agent), it
+  `docs/FEATURES.md` or `docs/images` were committed after `docs/FEATURES.pdf` or
+  `site/guide.html`, it asks whether to push without making them again; without a terminal to ask in (an IDE, an agent), it
   cancels the push, unless `SAMPLZ_PUSH_OLD_PDF=1` is set.
 - Continuous integration: `.github/workflows/tests.yml` runs `./tests/run.sh` at each push to
   `main` and each pull request.
@@ -108,7 +108,9 @@ machine yet (see "Known limitations").
     tests); keep both in step with a change they describe.
   - `docs/FEATURES.md`: every feature in detail, for users, the source for the website and the
     user documentation; a feature added or changed goes there too, with what is unfinished or
-    untried said.
+    untried said. Three parts (`##`: Welcome, Quick start, Using samplz), their chapters
+    (`###`) and the chapters' sections (`####`); "see *Regions*" names a section by its exact
+    title, which the site's page turns into a link.
   - `docs/FEATURES.pdf`: that file printed, made by hand, not at each change.
     - pandoc (`-f gfm`) to HTML, set in Geist with the logo of
       `src-tauri/icons/icon-samplz.svg` at its head and in its footer, printed to A4 by the
@@ -119,6 +121,14 @@ machine yet (see "Known limitations").
     - Made by `node scripts/features-shots.mjs` (the captures) then
       `node scripts/features-pdf.mjs` (the PDF, which needs pandoc). After a change of the
       interface, make both again and check the list's numbers against the badges.
+  - `site/guide.html`: that file as a page of the site, made by hand too, after the PDF
+    (whose size it says): `node scripts/features-site.mjs` (pandoc, and ImageMagick for the
+    WebP copies of the captures, `site/images/guide/`).
+    - One page rather than one per chapter, so that the browser's own search covers the
+      whole guide. Its menu, made of the headings, stays beside the text (above it, down to
+      the chapters, on a narrow screen); `guide.js` marks where the reader is.
+    - The version it shows is `tauri.conf.json`'s, as the PDF's: both are made again at each
+      release.
   - `CHANGELOG.md` (Keep a Changelog): what users can see change, under `## [Unreleased]` until
     a release; committed in the same commit as the change it describes. No version number is
     raised without asking.
@@ -736,7 +746,8 @@ The two formats:
     - Tried for real on the Mac: 1.0.0, installed from its `.dmg`, offered 1.1.0 and installed
       it (13 December 2026). Remaining: on Linux, with each package.
 13. ⏳ The presentation site, `site/`, for `https://samplz.app`.
-    - One page in English, its questions and answers (`faq.html`: where the library is, how to
+    - One page in English, the user guide (`guide.html`, see `docs/FEATURES.md` above), its
+      questions and answers (`faq.html`: where the library is, how to
       put a backup of the database back; each question a `<details>`, which a link to its `id`
       opens, `faq.js`) and its legal notice, plain HTML and CSS without a build. The look
       of a hardware panel in the app's colours: dark only, as the app is by default, the
@@ -771,7 +782,7 @@ The two formats:
       Matomo's own settings shorten the IP addresses. The AppImage counts as a download
       (`addDownloadExtensions`); the opt-out is in `legal.html`.
     - Published by `.github/workflows/site.yml` on GitHub Pages at each push to `main` that
-      changes `site/` or `docs/FEATURES.pdf`, which it copies in as `guide.pdf` (the home page's
+      changes `site/` or `docs/FEATURES.pdf`, which it copies in as `guide.pdf` (the guide's, the home page's
       and the FAQ's link; one copy in the repository, at a stable address); in the repository's settings, Pages takes its source from GitHub
       Actions, its custom domain `samplz.app`.
     - Remaining: `contact@samplz.app` forwarded.

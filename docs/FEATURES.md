@@ -1,13 +1,15 @@
 # samplz - sample manager
 
-What samplz does, feature by feature, written for users. This is the source for the website and
-the user documentation: each section can become a page or a block. The app is still a work in
-progress, so a feature that is not finished or not tried everywhere says so.
+What samplz does, feature by feature, written for users. The app is still a work in progress,
+so a feature that is not finished or not tried everywhere says so.
 
-samplz is a desktop sample manager for Linux and macOS. It finds a sound again, plays it at
-once and drags it into your DAW, without ever moving your files unless you ask.
+## Welcome
 
-## At a glance
+### Meet samplz
+
+samplz is a desktop sample manager for Linux and macOS, for musicians whose sample packs pile
+up on their disks. It finds a sound again, plays it at once and drags it into your DAW, without
+ever moving your files unless you ask.
 
 - **Your folders, as they are.** samplz indexes your sample folders and follows them live.
   Files stay where they are, so your DAW projects keep finding them.
@@ -26,7 +28,42 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **A command line too.** Scanning, searching, collections and Similar are also `samplz` commands,
   with JSON output for scripts.
 
-## The window, part by part
+## Quick start
+
+### System requirements
+
+- **Mac:** macOS 11 or later, on Apple silicon or Intel.
+- **Linux:** a 64-bit Intel or AMD computer (x86_64) with glibc 2.35 or later: Ubuntu 22.04,
+  Debian 12, Fedora 36 and later.
+- **Windows** is planned, but has never been built or tested.
+- **Nothing else to install:** each package carries its own ffmpeg, for conversions.
+- **No account, no licence key:** samplz is free software, and works without the network.
+
+### Installation
+
+The packages of each version are on [samplz.app](https://samplz.app/#download) and on
+[GitHub Releases](https://github.com/nd-/samplz/releases).
+
+- **Mac:** open the `.dmg` and drag samplz into Applications. It is signed with an Apple
+  Developer ID and notarised by Apple: macOS opens it without a warning.
+- **Debian, Ubuntu:** the `.deb`, with a double-click or `sudo apt install ./samplz_*.deb`.
+- **Fedora:** the `.rpm`. Fedora installs only a package signed by a key it knows: tell it
+  samplz's once, with `sudo rpm --import https://samplz.app/samplz.asc`, then double-click the
+  `.rpm` or run `sudo dnf install ./samplz-*.rpm`.
+- **Another Linux distribution:** the AppImage. A browser saves it without the right to run:
+  `chmod +x samplz_*.AppImage`, then run it. The `.deb` and the `.rpm` use the system's
+  WebKitGTK; the AppImage carries an older one of its own, which a much newer system may not
+  draw with.
+- **Updates:** once installed, samplz tells you when a new version is out and installs it for
+  you (see *The interface*).
+- **From its code:** samplz can also be built from its code, as its
+  [README](https://github.com/nd-/samplz#from-the-code) tells. The command line has no package:
+  it is only had this way.
+- **At the first launch,** add your sample folders: see *Adding folders*.
+
+## Using samplz
+
+### The window, part by part
 
 ![The samplz window, each part numbered from 1 to 16](images/interface.png)
 
@@ -56,25 +93,9 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 16. **Status line:** how many samples are listed, the sound playing, and the progress of the
     background measurements.
 
-## Platforms and formats
+### Your library
 
-- **Systems:** Linux and macOS. Windows is planned, but has never been built or tested.
-- **Audio formats:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when
-  they hold PCM audio, and ReCycle's loops, `.rex` and `.rx2` (see *ReCycle loops*).
-- **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
-  one-second loop really lasts one second.
-- **Unreadable files** are counted and skipped, and never stop a scan.
-- **Installation:** a `.dmg` for the Mac (Apple silicon and Intel, macOS 11 or later), and a
-  `.deb`, an `.rpm` and an AppImage for Linux (x86_64, glibc 2.35 or later: Ubuntu 22.04,
-  Debian 12, Fedora 36 and later), each with its own ffmpeg; or built from its code. The
-  `.deb` and the `.rpm` use the system's WebKitGTK, the AppImage carries an older one of its
-  own, which a much newer system may not draw with.
-  The Mac's is not signed with an Apple Developer ID yet: macOS asks to allow it, once, in
-  System Settings › Privacy & Security.
-
-## Your library
-
-### Adding folders
+#### Adding folders
 
 - **Folders… › Add a folder** opens the system's folder chooser. You can also drop a folder
   from your file manager anywhere on the window.
@@ -97,7 +118,15 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **Not covered:** Splice keeps the tempo, key and tags of its samples inside its own app, so
   samplz cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.
 
-### Following your folders live
+#### Audio formats
+
+- **Read:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they hold
+  PCM audio, and ReCycle's loops, `.rex` and `.rx2` (see *ReCycle loops*).
+- **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
+  one-second loop really lasts one second.
+- **Unreadable files** are counted and skipped, and never stop a scan.
+
+#### Following your folders live
 
 - While samplz is open, the scanned folders are followed: samples added, deleted, renamed or
   moved show up at once.
@@ -109,7 +138,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's
   trash or the `._*` files macOS leaves on shared drives.
 
-### The Folders window
+#### The Folders window
 
 - As wide as the window allows, so that long paths can be read. It lists the scanned folders,
   each with its number of samples, and "(not found)" when a folder is missing from the disk.
@@ -118,7 +147,7 @@ once and drags it into your DAW, without ever moving your files unless you ask.
 - **Remove a folder:** its samples leave the library but stay in their collections, and come
   back if the folder is scanned again. The audio files are never touched.
 
-### Measured in the background
+#### Measured in the background
 
 samplz measures every sample once, in the background, and keeps the result. The status line
 shows the progress ("Measuring the sounds"). Changing a file measures it again. The
@@ -134,13 +163,13 @@ measurements are:
 
 On a release build, this takes about 5 ms per sample.
 
-## What samplz works out
+### What samplz works out
 
 Each value below is worked out automatically, and each can be set by hand. A value set by hand
 always wins; a value that was guessed is shown greyed or with "≈". Nothing is written into your
 audio files.
 
-### Tempo
+#### Tempo
 
 samplz takes the tempo from the first of these sources that gives one:
 
@@ -168,7 +197,7 @@ Other ways to set it:
   the wrong octave is put right in two clicks.
 - **Automatic** goes back to the guess.
 
-### Key
+#### Key
 
 - From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so
   "Kick_A" is not in A, and "DM" or "CM" give no key, being as often initials or major as
@@ -179,20 +208,20 @@ Other ways to set it:
   next to each other, and sorting by Key puts them in that order. A Camelot key can be typed in
   a Key cell or searched (`key:8A`) whatever the setting.
 
-### Bars
+#### Bars
 
 A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5
 bars" means the length is not a whole number of bars, for instance because of a reverb tail. It
 is shown in the inspector, the playback bar and the Length cell's tooltip.
 
-### Loop or one-shot
+#### Loop or one-shot
 
 - Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop",
   "loops"; "one shot", "hit", "fx", "fill"…
 - Else a sample with a known tempo is guessed to be a loop.
 - Double-click the Loop cell to switch it.
 
-### Kind of sound
+#### Kind of sound
 
 ![The type picker: a search box, the families on the left, the subtypes of the one pointed at
 on the right](images/type-picker.png)
@@ -210,13 +239,13 @@ on the right](images/type-picker.png)
   There, each family and subtype shows how many samples of the list it holds; one holding
   none is greyed, without a count.
 
-### From inside the file
+#### From inside the file
 
 The inspector's Details list what the file says about itself: the title, the album (often the
 pack's name), the artist, the genre, the comment, the copyright and the software. It reads the
 `LIST/INFO` chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.
 
-### Duplicates
+#### Duplicates
 
 - samplz finds the samples that are **the same sound** under another name or in another folder:
   a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under
@@ -230,7 +259,7 @@ pack's name), the artist, the genre, the comment, the copyright and the software
   row menu.
 - A sample counts once it has been measured by the background pass.
 
-## Searching
+### Searching
 
 ![The search box with a tempo filter, then "#" typed: the collections are listed under it,
 the first one active](images/search-collections.png)
@@ -280,12 +309,12 @@ the first one active](images/search-collections.png)
 - **Sorting:** click any column header, and click again to reverse. The order is natural, so
   "kick 2" comes before "kick 10". Missing values always go last.
 
-## Listening
+### Listening
 
 samplz plays the sound itself rather than through the web view, so every format it reads plays,
 and short sounds are never cut.
 
-### Browsing
+#### Browsing
 
 - **↑ and ↓** move through the list and play each sample.
 - **Space** or the round play button plays and pauses, wherever the focus is: the regions you
@@ -300,7 +329,7 @@ and short sounds are never cut.
 - **Each row has its own play button**, which plays or stops that sample without changing the
   selection.
 
-### The playback bar
+#### The playback bar
 
 - **The selected sample's details:** its name, tempo, key, loop, length and loudness.
 - **Its waveform**, in grey, with the part already played lit in the accent colour, and a
@@ -316,7 +345,7 @@ and short sounds are never cut.
   ruler shows the whole sample again. A sound over 10 seconds keeps a peak every 10
   milliseconds, so that zooming goes down to a few seconds of a piece of music.
 
-### Regions
+#### Regions
 
 ![The playback bar: two regions chosen on the waveform, lit, the part already played in the
 accent colour](images/regions.png)
@@ -349,7 +378,7 @@ while you zoom.
 Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions
 into a file needs ffmpeg, bundled with the packages.
 
-### ReCycle loops
+#### ReCycle loops
 
 A ReCycle file is a loop already cut into slices by its author. samplz reads both of its
 formats: `.rex` (ReCycle 1) and `.rx2` (REX2).
@@ -369,7 +398,7 @@ another project, and was checked on a pack of 168 loops sold with their WAV: the
 mono and stereo, 16 and 24 bits. `.rex` was worked out from two files written by ReCycle 1, both
 mono and 16 bits; stereo `.rex` files were never tried.
 
-### Pitch and tempo
+#### Pitch and tempo
 
 - **Three groups**, each under its title: Transpose (Pitch and Fine), Tempo (BPM) and Vol, under
   the Play row of switches (LOOP, AUTO, TAPE). Each knob is a ring that fills from its rest
@@ -390,7 +419,7 @@ mono and 16 bits; stereo `.rex` files were never tried.
 - **Only Tape is remembered between launches**, so the next session never starts out of tune or
   out of tempo.
 
-## Similar: sounds like this one
+### Similar: sounds like this one
 
 ![Similar: the Compare by bar and its four sliders above the list, the reference at its top,
 and the Match column](images/similar.png)
@@ -417,9 +446,9 @@ and the Match column](images/similar.png)
   position.
 - **Samples not yet measured** by the background pass are counted in the status line.
 
-## Organising
+### Organising
 
-### Selection
+#### Selection
 
 ![The inspector with four samples selected: Batch edit, a collection holding some of them
 only shown dashed](images/inspector.png)
@@ -429,13 +458,13 @@ only shown dashed](images/inspector.png)
 - **Every action applies to the whole selection:** collections, favorites, tempo, key,
   loop, type, and the file actions.
 
-### Favorites
+#### Favorites
 
 - Click the ☆ of a row, or press **F** or **Ctrl+D** for the selection. If the whole selection
   is already favorite, it no longer is; otherwise it all becomes favorite.
 - **Favorites** in the left column shows them only.
 
-### Collections
+#### Collections
 
 - **Collections** are samples gathered by hand: what a sound is (`dark`, `vinyl`), where it
   goes (a track, a live set), anything. A sample can be in any number of them. They are not
@@ -477,14 +506,14 @@ only shown dashed](images/inspector.png)
 - The **Collections column** of the list shows each sample's collections, their paths in the
   tooltip.
 
-### Colours
+#### Colours
 
 - **A palette of colours,** editable in Settings: add, rename, change, delete. A new colour
   gets a name after its hue ("Dark teal").
 - **Right-click a collection** to give it a colour: a dot before its name, and its chip in the
   inspector coloured.
 
-## Working with files
+### Working with files
 
 samplz never moves, renames or deletes a file unless you ask for it.
 
@@ -513,7 +542,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
   samplz needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the
   encoder it lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).
 
-## The interface
+### The interface
 
 ![The left column: Library, Collections (one folded, one holding another) and Folders](images/left-column.png)
 
@@ -576,7 +605,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
   Similar compares by, volume, Loop, Autoplay and Tape.
 
-## Accessibility
+### Accessibility
 
 samplz aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the
 keyboard. This is a rule of the project: every new part of the interface is built and tested
@@ -603,7 +632,7 @@ for it.
   cannot be set from the keyboard, the waveform has no text alternative, and the layout does
   not hold at 200 % in a small window. The interface has never been tried with a screen reader.
 
-## Keyboard shortcuts
+### Keyboard shortcuts
 
 On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your system.
 
@@ -636,7 +665,7 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Right-click a row                  | Collections, tempo detection, rename, move, convert, export, trash            |
 | Right-click the header             | Show or hide columns                                                          |
 
-## Command line
+### Command line
 
 `samplz` works on the same library as the app, in the same database. It is useful for scripts,
 or to scan a large disk from a terminal.
@@ -664,7 +693,7 @@ or to scan a large disk from a terminal.
 - **Piping** into `head` ends quietly.
 - **`SAMPLZ_DB`** points samplz at another database, for experiments.
 
-## Privacy and data
+### Privacy and data
 
 - **Everything stays on your computer.** There is no account and no telemetry. samplz reaches
   the network for one thing only: at launch, it asks GitHub for the latest version's
@@ -682,7 +711,7 @@ or to scan a large disk from a terminal.
 - **Licence:** samplz is free software, under the GNU General Public License, version 3 or any
   later version.
 
-## Known limitations
+### Known limitations
 
 - **Windows** has never been built or tested.
 - **Apple Loops in ALAC** and Apple's `.m4r` ringtones cannot be decoded yet. ALAC-encoded CAF
@@ -691,6 +720,4 @@ or to scan a large disk from a terminal.
   that only changes upper or lower case may not be followed.
 - **Accented file names on Mac:** some file names on Mac may not be found by an accented
   search.
-- **Unchecked on Mac:** the folders of other apps that samplz detects have not been checked on
-  real installations, and live folder following has been tested on Linux only.
 - **Tempo from the sound** is an estimate: it often lands on half or double the tempo.

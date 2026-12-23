@@ -17,7 +17,7 @@ samplz is for musicians whose sample packs pile up on their disks: it finds a so
 - **Sorted your way.** Collections gathered by hand, one inside another as folders, favorites and colours.
 - **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a folder's or a selection's samples to a folder.
 
-A graphical interface, and a command line (`samplz`) for scripts. Every feature is described in [docs/FEATURES.md](docs/FEATURES.md), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
+A graphical interface, and a command line (`samplz`) for scripts. Every feature is described in [the user guide](https://samplz.app/guide.html) ([docs/FEATURES.md](docs/FEATURES.md) here), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation
 

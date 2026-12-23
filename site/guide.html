@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User guide · samplz, audio sample manager</title>
+  <meta name="description" content="The samplz user guide: installing it, the window part by part, searching, listening, Similar, collections, keyboard shortcuts and the command line.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta property="og:title" content="samplz user guide">
+  <meta property="og:description" content="The samplz user guide: installing it, the window part by part, searching, listening, Similar, collections, keyboard shortcuts and the command line.">
+  <meta property="og:image" content="https://samplz.app/images/hero-1440.webp">
+  <meta property="og:url" content="https://samplz.app/guide.html">
+  <link rel="canonical" href="https://samplz.app/guide.html">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="matomo.js" defer></script>
+  <script src="guide.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="samplz, home">
+      <img src="images/icon.svg" alt="" width="22" height="22">samplz
+    </a>
+    <nav aria-label="Site">
+      <a href="./#features">Features</a>
+      <a href="./#download">Download</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/nd-/samplz">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" class="guide">
+    <header class="guide-head">
+      <p class="led">Guide v1.2.2</p>
+      <h1>samplz user guide</h1>
+      <p class="lede">What samplz does, feature by feature, written for users. The app is still a work in progress, so a feature that is not finished or not tried everywhere says so.</p>
+      <p class="actions">
+        <a class="button primary" href="guide.pdf">Download the PDF</a>
+        <a class="button" href="./#download">Download samplz</a>
+      </p>
+      <p class="hint">The same guide to read offline or print: PDF, 1.1 MB.</p>
+    </header>
+
+    <div class="guide-body">
+      <nav class="guide-menu" aria-label="Guide">
+        <h2>Guide menu</h2>
+        <p class="part"><a href="#welcome">Welcome</a></p><ul><li><a href="#meet-samplz">Meet samplz</a></li></ul><p class="part"><a href="#quick-start">Quick start</a></p><ul><li><a href="#system-requirements">System requirements</a></li><li><a href="#installation">Installation</a></li></ul><p class="part"><a href="#using-samplz">Using samplz</a></p><ul><li><a href="#the-window-part-by-part">The window, part by part</a></li><li><a href="#your-library">Your library</a><ul><li><a href="#adding-folders">Adding folders</a></li><li><a href="#audio-formats">Audio formats</a></li><li><a href="#following-your-folders-live">Following your folders live</a></li><li><a href="#the-folders-window">The Folders window</a></li><li><a href="#measured-in-the-background">Measured in the background</a></li></ul></li><li><a href="#what-samplz-works-out">What samplz works out</a><ul><li><a href="#tempo">Tempo</a></li><li><a href="#key">Key</a></li><li><a href="#bars">Bars</a></li><li><a href="#loop-or-one-shot">Loop or one-shot</a></li><li><a href="#kind-of-sound">Kind of sound</a></li><li><a href="#from-inside-the-file">From inside the file</a></li><li><a href="#duplicates">Duplicates</a></li></ul></li><li><a href="#searching">Searching</a></li><li><a href="#listening">Listening</a><ul><li><a href="#browsing">Browsing</a></li><li><a href="#the-playback-bar">The playback bar</a></li><li><a href="#regions">Regions</a></li><li><a href="#recycle-loops">ReCycle loops</a></li><li><a href="#pitch-and-tempo">Pitch and tempo</a></li></ul></li><li><a href="#similar-sounds-like-this-one">Similar: sounds like this one</a></li><li><a href="#organising">Organising</a><ul><li><a href="#selection">Selection</a></li><li><a href="#favorites">Favorites</a></li><li><a href="#collections">Collections</a></li><li><a href="#colours">Colours</a></li></ul></li><li><a href="#working-with-files">Working with files</a></li><li><a href="#the-interface">The interface</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li><li><a href="#command-line">Command line</a></li><li><a href="#privacy-and-data">Privacy and data</a></li><li><a href="#known-limitations">Known limitations</a></li></ul>
+      </nav>
+
+      <article class="guide-text">
+
+<h2 id="welcome">Welcome</h2>
+<h3 id="meet-samplz">Meet samplz</h3>
+<p>samplz is a desktop sample manager for Linux and macOS, for musicians whose sample packs pile up on their disks. It finds a sound again, plays it at once and drags it into your DAW, without ever moving your files unless you ask.</p>
+<ul>
+<li><strong>Your folders, as they are.</strong> samplz indexes your sample folders and follows them live. Files stay where they are, so your DAW projects keep finding them.</li>
+<li><strong>Worked out from your samples.</strong> Tempo, key, loop or one-shot, the kind of sound, the length in bars and the loudness are read from names, file headers and the sound itself.</li>
+<li><strong>One search box.</strong> Words, collections and filters such as <code>bpm:118-124</code>, <code>key:Am</code>, <code>loop:yes</code> or <code>type:kick</code>.</li>
+<li><strong>Heard right away.</strong> The arrow keys browse and play. Pitch and tempo can be changed separately, so you hear a loop in your track's key and tempo.</li>
+<li><strong>One sound leads to another.</strong> Similar lists the samples that sound most like the one you are listening to.</li>
+<li><strong>Sorted your way.</strong> Collections, one inside another as folders, favorites and colours, kept in samplz's database and never written into your audio files.</li>
+<li><strong>Made for your DAW.</strong> Drag samples or parts of them into it, and rename, move, convert, export or trash files from samplz.</li>
+<li><strong>A command line too.</strong> Scanning, searching, collections and Similar are also <code>samplz</code> commands, with JSON output for scripts.</li>
+</ul>
+<h2 id="quick-start">Quick start</h2>
+<h3 id="system-requirements">System requirements</h3>
+<ul>
+<li><strong>Mac:</strong> macOS 11 or later, on Apple silicon or Intel.</li>
+<li><strong>Linux:</strong> a 64-bit Intel or AMD computer (x86_64) with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 and later.</li>
+<li><strong>Windows</strong> is planned, but has never been built or tested.</li>
+<li><strong>Nothing else to install:</strong> each package carries its own ffmpeg, for conversions.</li>
+<li><strong>No account, no licence key:</strong> samplz is free software, and works without the network.</li>
+</ul>
+<h3 id="installation">Installation</h3>
+<p>The packages of each version are on <a href="https://samplz.app/#download">samplz.app</a> and on <a href="https://github.com/nd-/samplz/releases">GitHub Releases</a>.</p>
+<ul>
+<li><strong>Mac:</strong> open the <code>.dmg</code> and drag samplz into Applications. It is signed with an Apple Developer ID and notarised by Apple: macOS opens it without a warning.</li>
+<li><strong>Debian, Ubuntu:</strong> the <code>.deb</code>, with a double-click or <code>sudo apt install ./samplz_*.deb</code>.</li>
+<li><strong>Fedora:</strong> the <code>.rpm</code>. Fedora installs only a package signed by a key it knows: tell it samplz's once, with <code>sudo rpm --import https://samplz.app/samplz.asc</code>, then double-click the <code>.rpm</code> or run <code>sudo dnf install ./samplz-*.rpm</code>.</li>
+<li><strong>Another Linux distribution:</strong> the AppImage. A browser saves it without the right to run: <code>chmod +x samplz_*.AppImage</code>, then run it. The <code>.deb</code> and the <code>.rpm</code> use the system's WebKitGTK; the AppImage carries an older one of its own, which a much newer system may not draw with.</li>
+<li><strong>Updates:</strong> once installed, samplz tells you when a new version is out and installs it for you (see <a href="#the-interface">The interface</a>).</li>
+<li><strong>From its code:</strong> samplz can also be built from its code, as its <a href="https://github.com/nd-/samplz#from-the-code">README</a> tells. The command line has no package: it is only had this way.</li>
+<li><strong>At the first launch,</strong> add your sample folders: see <a href="#adding-folders">Adding folders</a>.</li>
+</ul>
+<h2 id="using-samplz">Using samplz</h2>
+<h3 id="the-window-part-by-part">The window, part by part</h3>
+<figure>
+<a href="images/guide/interface.webp"><img loading="lazy" width="1400" height="900" src="images/guide/interface.webp" alt="The samplz window, each part numbered from 1 to 16" /></a>
+<figcaption aria-hidden="true">The samplz window, each part numbered from 1 to 16</figcaption>
+</figure>
+<ol type="1">
+<li><strong>Search box:</strong> words, <code>#collections</code> and filters such as <code>bpm:120</code>. See <a href="#searching">Searching</a>.</li>
+<li><strong>Library:</strong> All samples, Favorites, Unsorted and Duplicates, each with its count.</li>
+<li><strong>Collections:</strong> samples gathered by hand, one collection inside another as folders. Rows of the list can be dropped on one.</li>
+<li><strong>Folders:</strong> the scanned folders as a tree. A click on one lists its samples.</li>
+<li><strong>Type:</strong> the kinds of sound the library holds. The "…" button opens every type.</li>
+<li><strong>Format:</strong> the files' formats (WAV, MP3, REX…). A click shows one only.</li>
+<li><strong>The bar above the list:</strong> the view open, how many samples it lists, and the filters in use, as chips.</li>
+<li><strong>Column headers:</strong> click one to sort, drag its edge to resize it, right-click to show or hide columns.</li>
+<li><strong>A row:</strong> its play button, its small waveform, its name and its values. The selected row is lit.</li>
+<li><strong>The inspector:</strong> the selected sample's name, key, tempo, length and format, then Favorite and Play, its collections and its details.</li>
+<li><strong>Transport:</strong> previous, play or pause, next.</li>
+<li><strong>The waveform:</strong> the time ruler above it, a dashed line before each attack, and the playhead. See <a href="#regions">Regions</a>.</li>
+<li><strong>Play</strong> (the LOOP, AUTO and TAPE switches) above <strong>Transpose</strong> (Pitch and Fine) and <strong>Tempo</strong> (BPM). See <a href="#pitch-and-tempo">Pitch and tempo</a>.</li>
+<li><strong>Volume</strong> knob.</li>
+<li><strong>Folders…</strong>, <strong>Settings…</strong> and <strong>Support</strong>, which opens samplz's Ko-fi page in your browser.</li>
+<li><strong>Status line:</strong> how many samples are listed, the sound playing, and the progress of the background measurements.</li>
+</ol>
+<h3 id="your-library">Your library</h3>
+<h4 id="adding-folders">Adding folders</h4>
+<ul>
+<li><p><strong>Folders… › Add a folder</strong> opens the system's folder chooser. You can also drop a folder from your file manager anywhere on the window.</p></li>
+<li><p>A progress bar shows how far the scan has gone. Meanwhile the list is dimmed under a spinning wheel, with the folder's name and how many files are done; it stays usable. Files added or renamed during a long scan are not missed.</p></li>
+<li><p><strong>Sample folders of other apps.</strong> At first launch, samplz offers the folders where these apps keep their sounds, when it finds them on your computer, each with a box to tick:</p>
+<ul>
+<li>Splice;</li>
+<li>Ableton Live (its User Library, packs and browser folders, wherever they were moved);</li>
+<li>FL Studio;</li>
+<li>Logic Pro, GarageBand and Apple Loops;</li>
+<li>Native Instruments;</li>
+<li>Akai MPC;</li>
+<li>Loopcloud.</li>
+</ul>
+<p>The folders you leave unticked are not offered again. <strong>Folders… › Detect sample folders</strong> offers them all again later. These locations come from each vendor's documentation and have not all been checked on a real installation yet.</p></li>
+<li><p><strong>Not covered:</strong> Splice keeps the tempo, key and tags of its samples inside its own app, so samplz cannot read them. Cubase, Studio One and Reason keep their sounds in closed archives.</p></li>
+</ul>
+<h4 id="audio-formats">Audio formats</h4>
+<ul>
+<li><strong>Read:</strong> WAV, AIFF (<code>.aif</code>, <code>.aiff</code>), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they hold PCM audio, and ReCycle's loops, <code>.rex</code> and <code>.rx2</code> (see <a href="#recycle-loops">ReCycle loops</a>).</li>
+<li><strong>Exact lengths:</strong> MP3 and OGG lengths are read without the encoder's added silence, so a one-second loop really lasts one second.</li>
+<li><strong>Unreadable files</strong> are counted and skipped, and never stop a scan.</li>
+</ul>
+<h4 id="following-your-folders-live">Following your folders live</h4>
+<ul>
+<li>While samplz is open, the scanned folders are followed: samples added, deleted, renamed or moved show up at once.</li>
+<li><strong>A rename or a move keeps the sample's collections and favorite</strong>, for a file or a whole folder.</li>
+<li><strong>Changes made while samplz was closed</strong> are caught up with at the next launch.</li>
+<li><strong>An unplugged disk loses nothing.</strong> When a scanned folder disappears, its samples stay in the library, in their collections, until it comes back.</li>
+<li><strong>What is never a sample:</strong> hidden files and folders below a scanned folder, such as a disk's trash or the <code>._*</code> files macOS leaves on shared drives.</li>
+</ul>
+<h4 id="the-folders-window">The Folders window</h4>
+<ul>
+<li>As wide as the window allows, so that long paths can be read. It lists the scanned folders, each with its number of samples, and "(not found)" when a folder is missing from the disk.</li>
+<li><strong>Switch a folder off</strong> with its box: its samples leave every list and search, but the folder is still followed. Tick it again and they are back at once, with nothing scanned again.</li>
+<li><strong>Remove a folder:</strong> its samples leave the library but stay in their collections, and come back if the folder is scanned again. The audio files are never touched.</li>
+</ul>
+<h4 id="measured-in-the-background">Measured in the background</h4>
+<p>samplz measures every sample once, in the background, and keeps the result. The status line shows the progress ("Measuring the sounds"). Changing a file measures it again. The measurements are:</p>
+<ul>
+<li><strong>its waveform;</strong></li>
+<li><strong>its loudness:</strong> integrated LUFS (EBU R128, the broadcast standard), sample peak and RMS;</li>
+<li><strong>its crest factor</strong>, the gap between peak and RMS: high for a sparse, punchy sound, low for a dense or compressed one;</li>
+<li><strong>its attacks</strong>, which cut the waveform into regions (see <a href="#regions">Regions</a>);</li>
+<li><strong>a tempo detected from the sound,</strong> for loops (see <a href="#tempo">Tempo</a>);</li>
+<li><strong>a fingerprint of its timbre</strong>, used by Similar.</li>
+</ul>
+<p>On a release build, this takes about 5 ms per sample.</p>
+<h3 id="what-samplz-works-out">What samplz works out</h3>
+<p>Each value below is worked out automatically, and each can be set by hand. A value set by hand always wins; a value that was guessed is shown greyed or with "≈". Nothing is written into your audio files.</p>
+<h4 id="tempo">Tempo</h4>
+<p>samplz takes the tempo from the first of these sources that gives one:</p>
+<ol type="1">
+<li><strong>The file name</strong>, in the conventions sample packs use: "Djembe 100BPM D#m", "YCE_120_Gm_Horns".</li>
+<li><strong>The WAV file's ACID chunk:</strong> its length in beats, divided by the duration. A ReCycle loop's own tempo counts the same way.</li>
+<li><strong>The loop's length</strong>, when it gives a whole tempo between 70 and 180 BPM ("≈ 120").</li>
+<li><strong>The sound itself</strong>, as a last resort, for loops and for long sounds. On a test library of 1,672 loops whose name gave the tempo, this was right about 6 times in 10. Most of the misses were half or double the tempo. A sound over 64 seconds, a piece of music rather than a loop, has its tempo found from its pulse alone, each half minute of it voting: on 664 pieces of electronic music and 198 pieces of pop and rock of known tempo, right about 4 times in 5, and right or at half or double the tempo more than 9 times in 10.</li>
+</ol>
+<p>Other ways to set it:</p>
+<ul>
+<li><strong>By hand:</strong> double-click a BPM cell and type the tempo. Empty or <code>-</code> means no tempo, to silence a wrong guess.</li>
+<li><strong>Detect BPM…</strong> in the row menu picks one method (name, file, length or sound) and shows what each one gives for the sample.</li>
+<li><strong>Double tempo</strong> and <strong>Halve tempo</strong>, at the end of Detect BPM…, double or halve each selected sample's own tempo, kept as set by hand. The sound says the beat more surely than whether a groove is counted at 80 or at 160 (a dub is often read at twice its tempo): an album read at the wrong octave is put right in two clicks.</li>
+<li><strong>Automatic</strong> goes back to the guess.</li>
+</ul>
+<h4 id="key">Key</h4>
+<ul>
+<li>From the file name ("Am", "F#m", "Cmaj"; a lone letter counts only next to a tempo, so "Kick_A" is not in A, and "DM" or "CM" give no key, being as often initials or major as minor), else from the ACID chunk's root note.</li>
+<li>Double-click a Key cell to set it, in any spelling: it is shown in sharps.</li>
+<li><strong>Camelot notation</strong> (Settings › Display › Keys): keys are shown as on the Camelot wheel DJs use, "8A" for A minor, "8B" for C major. Two keys mix well when their numbers are the same or next to each other, and sorting by Key puts them in that order. A Camelot key can be typed in a Key cell or searched (<code>key:8A</code>) whatever the setting.</li>
+</ul>
+<h4 id="bars">Bars</h4>
+<p>A loop's length in bars of four beats: "4 bars", "1 bar", or "2 beats" under a bar. "≈ 4.5 bars" means the length is not a whole number of bars, for instance because of a reverb tail. It is shown in the inspector, the playback bar and the Length cell's tooltip.</p>
+<h4 id="loop-or-one-shot">Loop or one-shot</h4>
+<ul>
+<li>Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop", "loops"; "one shot", "hit", "fx", "fill"…</li>
+<li>Else a sample with a known tempo is guessed to be a loop.</li>
+<li>Double-click the Loop cell to switch it.</li>
+</ul>
+<h4 id="kind-of-sound">Kind of sound</h4>
+<figure>
+<a href="images/guide/type-picker.webp"><img loading="lazy" width="444" height="350" src="images/guide/type-picker.webp" alt="The type picker: a search box, the families on the left, the subtypes of the one pointed at on the right" /></a>
+<figcaption aria-hidden="true">The type picker: a search box, the families on the left, the subtypes of the one pointed at on the right</figcaption>
+</figure>
+<ul>
+<li>Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop". There are 12 families and about 130 subtypes, after LANDR's and Splice's categories.</li>
+<li>Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and <code>HITS/Kick/MP2_Drums_1.wav</code> is a kick.</li>
+<li>Double-click the Type cell to open the <strong>type picker</strong>:
+<ul>
+<li>type to search;</li>
+<li>your five last types are listed first;</li>
+<li>the families sit on the left, the subtypes on the right;</li>
+<li>it works with the keyboard.</li>
+</ul></li>
+<li>The Type section's <strong>"…"</strong> opens the same picker to filter the list by any type or subtype. There, each family and subtype shows how many samples of the list it holds; one holding none is greyed, without a count.</li>
+</ul>
+<h4 id="from-inside-the-file">From inside the file</h4>
+<p>The inspector's Details list what the file says about itself: the title, the album (often the pack's name), the artist, the genre, the comment, the copyright and the software. It reads the <code>LIST/INFO</code> chunk of WAV files, ID3 tags of MP3, and Vorbis comments of FLAC and OGG.</p>
+<h4 id="duplicates">Duplicates</h4>
+<ul>
+<li>samplz finds the samples that are <strong>the same sound</strong> under another name or in another folder: a pack copied twice, a download kept next to its sorted copy, or one loop a pack sells under two names.</li>
+<li><strong>Duplicates</strong>, in the left column, lists them with their count. The samples of one sound are listed together, each with its folder under its name, a line between two sounds.</li>
+<li>Sounds are compared on their waveform and their length, not on the file's bytes, so two files that differ only by their metadata are still found. A copy converted to a lossy format (MP3, OGG) is another sound.</li>
+<li>samplz only shows them. Nothing is deleted for you: trash the copies you do not want from the row menu.</li>
+<li>A sample counts once it has been measured by the background pass.</li>
+</ul>
+<h3 id="searching">Searching</h3>
+<figure>
+<a href="images/guide/search-collections.webp"><img loading="lazy" width="650" height="87.5" src="images/guide/search-collections.webp" alt="The search box with a tempo filter, then &quot;#&quot; typed: the collections are listed under it, the first one active" /></a>
+<figcaption aria-hidden="true">The search box with a tempo filter, then "#" typed: the collections are listed under it, the first one active</figcaption>
+</figure>
+<ul>
+<li><strong>One search box</strong> at the top. Press <code>/</code> to reach it from anywhere.</li>
+<li><strong>Every word must match,</strong> in the file's path or in the name of a collection holding the sample (or holding that collection). Case and accents are ignored.</li>
+<li><strong>Filters</strong>, which combine with each other and with words:</li>
+</ul>
+<div class="table" role="region" tabindex="0" aria-label="Searching, table"><table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Finds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#kicks</code></td>
+<td>the samples of the collection "kicks" and of those inside it; <code>#track-12/drops</code> when several are named "drops". Type <code>#</code> and your collections are listed under the box: <strong>← →</strong> choose one, <strong>Tab</strong>, <strong>Enter</strong> or a click writes it, <strong>Esc</strong> closes the list. Several combine: <code>#kicks #dark</code> lists the samples in both</td>
+</tr>
+<tr>
+<td><code>bpm:120</code></td>
+<td>a tempo of 120</td>
+</tr>
+<tr>
+<td><code>bpm:118-124</code></td>
+<td>a tempo between 118 and 124</td>
+</tr>
+<tr>
+<td><code>key:Am</code></td>
+<td>the key of A minor, in any spelling (<code>key:bbm</code>) or in Camelot (<code>key:8A</code>)</td>
+</tr>
+<tr>
+<td><code>loop:yes</code>, <code>loop:no</code></td>
+<td>loops, or one-shots</td>
+</tr>
+<tr>
+<td><code>dup:yes</code>, <code>dup:no</code></td>
+<td>samples that are the same sound as another one, or not</td>
+</tr>
+<tr>
+<td><code>type:drums</code></td>
+<td>a family</td>
+</tr>
+<tr>
+<td><code>type:kick</code></td>
+<td>a subtype, in any family</td>
+</tr>
+<tr>
+<td><code>type:guitar/electric</code></td>
+<td>a subtype of one family</td>
+</tr>
+<tr>
+<td><code>ext:wav</code></td>
+<td>files of one format, by their extension (<code>ext:mp3</code>, <code>ext:rx2</code>…)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Left column:</strong>
+<ul>
+<li><strong>All samples</strong>, <strong>Favorites</strong>, <strong>Unsorted</strong> (in no collection) and <strong>Duplicates</strong>, each with its count;</li>
+<li>your <strong>collections</strong>, as a tree (see <a href="#collections">Collections</a>);</li>
+<li>your <strong>folders</strong>, as a tree: the scanned folders and the folders below them, each with its count. Two scanned folders with the same name are told apart by the folders above them ("samples — Splice", "samples — Music"). Click a folder to list its samples and those of the folders below; the search box, the filters and Similar then work within it. Unfold a folder with its arrow, or with the keys: ↑ ↓ move, → unfolds, ← folds, Enter opens. A right-click shows it in the file manager or exports its samples;</li>
+<li>the <strong>types</strong> your library holds, each with its colour and count: a click filters, a second click clears;</li>
+<li>the <strong>formats</strong> your library holds (WAV, MP3, AIFF, REX…), by their extension, most used first, each with its count: a click filters (<code>ext:wav</code>), a second click clears.</li>
+<li><strong>Every count follows the list.</strong> Click or type a filter, open a view, a collection or a folder, and each view, collection, folder, type and format counts the samples listed that are in it: with MP3 chosen, WAV counts none; with a collection open, the folders count its samples only. What would give nothing is greyed, without a count, and stays where it is.</li>
+</ul></li>
+<li><strong>The bar above the list</strong> names the view (All samples, Favorites, Unsorted or Duplicates) and counts the samples listed. What narrows the list shows there as chips: Favorites, Unsorted or Duplicates, the open collection or folder, and each word of the search. A chip's × takes it out, and <strong>Clear</strong> takes them all out.</li>
+<li><strong>Sorting:</strong> click any column header, and click again to reverse. The order is natural, so "kick 2" comes before "kick 10". Missing values always go last.</li>
+</ul>
+<h3 id="listening">Listening</h3>
+<p>samplz plays the sound itself rather than through the web view, so every format it reads plays, and short sounds are never cut.</p>
+<h4 id="browsing">Browsing</h4>
+<ul>
+<li><strong>↑ and ↓</strong> move through the list and play each sample.</li>
+<li><strong>Space</strong> or the round play button plays and pauses, wherever the focus is: the regions you chose on the waveform, or the whole sample when none is chosen. <strong>Esc</strong> stops, selects nothing and forgets the regions chosen.</li>
+<li><strong>Autoplay</strong> (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so you can sort or drag in silence.</li>
+<li><strong>Loop</strong> (the LOOP switch, or L) loops every sample played. Switching it never restarts the sound playing.</li>
+<li><strong>Previous and next</strong> buttons sit around the play button.</li>
+<li><strong>Volume</strong> knob. Its travel is tuned to sound even; a double-click brings it back to 80 %.</li>
+<li><strong>Each row has its own play button</strong>, which plays or stops that sample without changing the selection.</li>
+</ul>
+<h4 id="the-playback-bar">The playback bar</h4>
+<ul>
+<li><strong>The selected sample's details:</strong> its name, tempo, key, loop, length and loudness.</li>
+<li><strong>Its waveform</strong>, in grey, with the part already played lit in the accent colour, and a playhead.</li>
+<li><strong>The time played</strong> and the total length under the waveform, and a <strong>time ruler</strong> above it.</li>
+<li><strong>While a sample is analysed</strong> (its waveform, loudness, tempo and attacks, measured the first time it is shown, or when the background pass has not reached it yet), a box in the middle of the waveform shows how far it is, and how many samples the background pass has left.</li>
+<li><strong>Make the bar taller</strong> by dragging its top edge: the waveform grows with it. A double-click on that edge gives the bar its own height back.</li>
+<li><strong>Zoom:</strong> the mouse wheel over the waveform zooms on the time under the pointer. Sideways scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the ruler shows the whole sample again. A sound over 10 seconds keeps a peak every 10 milliseconds, so that zooming goes down to a few seconds of a piece of music.</li>
+</ul>
+<h4 id="regions">Regions</h4>
+<figure>
+<a href="images/guide/regions.webp"><img loading="lazy" width="1400" height="136" src="images/guide/regions.webp" alt="The playback bar: two regions chosen on the waveform, lit, the part already played in the accent colour" /></a>
+<figcaption aria-hidden="true">The playback bar: two regions chosen on the waveform, lit, the part already played in the accent colour</figcaption>
+</figure>
+<p>samplz cuts each sound into <strong>regions</strong> at its attacks: each drum hit of a loop, each stab of a phrase, the whole length of a piece of music. A dashed line marks the start of each region. Attacks too close to tell apart on screen make one region: on a piece seen whole, a region holds a few hits, and zooming in parts them, down to each one. Regions chosen stay chosen while you zoom.</p>
+<ul>
+<li><strong>Click a region</strong> to play it alone, once.</li>
+<li><strong>Drag along the waveform</strong> to choose several regions: they play from the first one's start to the last one's end, and loop when Loop is on.</li>
+<li><strong>Shift+click</strong> extends the choice from the first region chosen.</li>
+<li><strong>With several regions chosen</strong>, a click on one of them keeps them all, and a click on any other region chooses none and stops the sound: click again to choose that one, or drag to choose others.</li>
+<li><strong>With Autoplay off</strong>, clicking and dragging on the waveform choose regions without playing them, as a click on a row selects it in silence. The keys below still play.</li>
+<li><strong>Once regions are chosen, they are what plays:</strong> Space, the play button and a click on the sample's row play them alone. Whatever else was playing stops when you choose them, and Space then plays them rather than pausing.</li>
+<li><strong>← and →</strong> play the region before or after.</li>
+<li><strong>Enter</strong>, <strong>Space</strong> or the play button plays the chosen regions again. <strong>Esc</strong> forgets them: the whole sample plays again. The play button of a row always plays the whole sample.</li>
+<li><strong>Drag the chosen regions out of the waveform</strong>, upwards or downwards, into your DAW or file manager. Dragging along the waveform chooses other regions instead. They arrive as a WAV file of their own, cut to the sample.</li>
+</ul>
+<p>Sounds without a clear attack, such as pads or short hats, are a single region. Cutting regions into a file needs ffmpeg, bundled with the packages.</p>
+<h4 id="recycle-loops">ReCycle loops</h4>
+<p>A ReCycle file is a loop already cut into slices by its author. samplz reads both of its formats: <code>.rex</code> (ReCycle 1) and <code>.rx2</code> (REX2).</p>
+<ul>
+<li><strong>Its regions are its slices</strong>, where ReCycle cut them, rather than the attacks samplz finds.</li>
+<li><strong>It is a loop</strong>, at the tempo the file says when that tempo gives its length a whole number of beats; otherwise the tempo is worked out as for any other loop.</li>
+<li><strong>A <code>.rex</code> plays as the loop it was:</strong> the file keeps a short silence after each slice, which samplz leaves out, when playing, measuring, converting and dragging regions out alike.</li>
+<li><strong>A <code>.rx2</code>'s sound is compressed</strong> without loss; samplz decompresses it. Its codec shows as "dwop".</li>
+<li>Dragged whole into a DAW, it is the ReCycle file itself that is handed over. Converted, it becomes an ordinary sound file, without its slices.</li>
+</ul>
+<p>Neither format is published. <code>.rx2</code> is read after a description of the format published by another project, and was checked on a pack of 168 loops sold with their WAV: the same samples, mono and stereo, 16 and 24 bits. <code>.rex</code> was worked out from two files written by ReCycle 1, both mono and 16 bits; stereo <code>.rex</code> files were never tried.</p>
+<h4 id="pitch-and-tempo">Pitch and tempo</h4>
+<ul>
+<li><strong>Three groups</strong>, each under its title: Transpose (Pitch and Fine), Tempo (BPM) and Vol, under the Play row of switches (LOOP, AUTO, TAPE). Each knob is a ring that fills from its rest position, its value written inside.</li>
+<li><strong>Pitch</strong> in semitones (±24), the large knob of Transpose, and <strong>Fine</strong> in cents (±50), the small one beside it: drag a knob up or down, turn it with the mouse wheel, or use the arrow keys once it has the focus. Double-click it to reset it.</li>
+<li><strong>BPM:</strong> a target tempo, written inside the Tempo knob. Turn the knob, or type the tempo on it once it has the focus and press Enter (Esc gives up). Every sample whose tempo is known plays at it. Double-click the knob, or press Backspace on it, to play each sample at its own tempo: the ring then stays empty and shows "—".</li>
+<li><strong>Pitch and tempo change one without the other</strong>, through Signalsmith Stretch, and a change is heard at once.</li>
+<li><strong>Tape</strong> (the TAPE switch, in the Play row) links them instead, like a tape or a turntable: faster is higher.</li>
+<li><strong>The playback bar shows what you hear</strong>, with the file's own values in brackets: "100 BPM (120) · Bm (Am)".</li>
+<li><strong>Only Tape is remembered between launches</strong>, so the next session never starts out of tune or out of tempo.</li>
+</ul>
+<h3 id="similar-sounds-like-this-one">Similar: sounds like this one</h3>
+<figure>
+<a href="images/guide/similar.webp"><img loading="lazy" width="1400" height="430" src="images/guide/similar.webp" alt="Similar: the Compare by bar and its four sliders above the list, the reference at its top, and the Match column" /></a>
+<figcaption aria-hidden="true">Similar: the Compare by bar and its four sliders above the list, the reference at its top, and the Match column</figcaption>
+</figure>
+<ul>
+<li><strong>S</strong> on a sample lists the whole library, the sounds most like it first. Each sample has a Match percentage, and its exact distance in the tooltip.</li>
+<li><strong>Compared on timbre:</strong> the tone colour (MFCC), brightness, noisiness, attack and length. No AI model or GPU is needed: a library of 3,000 samples ranks in a fraction of a second.</li>
+<li><strong>Compare by:</strong> while Similar is on, a bar above the list shows four sliders, Timbre, Brightness, Attack and Length, from 0 to 200 %; the keys stay with the list, Tab reaches them. Raise what matters to you, or set one to 0 to leave it out: with Length at 0, a loop can be found that sounds like a one-shot. The list is ranked again as you move them, and they are remembered. At 100 % everywhere, the timbre counts for most of the comparison. Not available on the command line yet.</li>
+<li><strong>Shift+S adds a reference.</strong> The list then shows the sounds like all the references at once, for instance a kick both punchy and dark.</li>
+<li><strong>The references are shown before the search box,</strong> joined by "+". Each one has its ×. A click on one drops the references added after it. In the list, their rows stand on a background of their own, names in bold, with a line in the accent under the last one. <strong>R</strong> plays the references in turn.</li>
+<li><strong>The search box, Favorites and the open collection or folder</strong> filter the neighbours: for instance, the snares that sound like this one, in this collection.</li>
+<li><strong>Dropping the last reference</strong> gives you your list back as it was: search, sort and position.</li>
+<li><strong>Samples not yet measured</strong> by the background pass are counted in the status line.</li>
+</ul>
+<h3 id="organising">Organising</h3>
+<h4 id="selection">Selection</h4>
+<figure>
+<a href="images/guide/inspector.webp"><img loading="lazy" width="320" height="352" src="images/guide/inspector.webp" alt="The inspector with four samples selected: Batch edit, a collection holding some of them only shown dashed" /></a>
+<figcaption aria-hidden="true">The inspector with four samples selected: Batch edit, a collection holding some of them only shown dashed</figcaption>
+</figure>
+<ul>
+<li><strong>Click</strong> selects one sample. <strong>Ctrl+click</strong> (⌘+click on Mac) adds or removes one. <strong>Shift+click</strong> or <strong>Shift+↑ ↓</strong> selects a range. <strong>Ctrl+A</strong> selects the whole list.</li>
+<li><strong>Every action applies to the whole selection:</strong> collections, favorites, tempo, key, loop, type, and the file actions.</li>
+</ul>
+<h4 id="favorites">Favorites</h4>
+<ul>
+<li>Click the ☆ of a row, or press <strong>F</strong> or <strong>Ctrl+D</strong> for the selection. If the whole selection is already favorite, it no longer is; otherwise it all becomes favorite.</li>
+<li><strong>Favorites</strong> in the left column shows them only.</li>
+</ul>
+<h4 id="collections">Collections</h4>
+<ul>
+<li><p><strong>Collections</strong> are samples gathered by hand: what a sound is (<code>dark</code>, <code>vinyl</code>), where it goes (a track, a live set), anything. A sample can be in any number of them. They are not saved searches.</p></li>
+<li><p><strong>One inside another, as folders, one level deep:</strong> "Textures › Dark", "Track 12 › Drops". A collection inside another holds none. Opening a collection lists its samples and those of the collections inside it, and each counts them all, once.</p></li>
+<li><p><strong>Names</strong> are lowercase, a space becoming a dash: "Track 12" is <code>track-12</code>. Two collections side by side cannot share a name; in different places they can.</p></li>
+<li><p><strong>Create one</strong> with the "+" of the Collections section, with "New collection inside…" in a collection's right-click menu, or by typing a name that does not exist yet in the inspector's box or the row menu (<code>track-12/drops</code> makes both, one inside the other).</p></li>
+<li><p><strong>Add samples</strong> by:</p>
+<ul>
+<li>the inspector's box: <strong>Ctrl+T</strong> goes to it; type one or more names, separated by spaces, then <strong>Enter</strong>. Up to 8 suggestions, the fullest first, filtered by what you type: a click adds one, and <strong>Tab</strong> completes the word you are typing with the first one;</li>
+<li>the row menu, where the collections are listed as in the left column;</li>
+<li>dragging rows onto a collection;</li>
+<li>dropping files from your file manager.</li>
+</ul>
+<p>A toast confirms "Added 3 samples to keepers".</p></li>
+<li><p><strong>Take samples out</strong> with the row's × in an open collection, Del, the × of a collection in the inspector, or <strong>Backspace</strong> in its empty box (the last collection). The samples stay in the library.</p></li>
+<li><p><strong>Several samples selected:</strong> a collection holding only some of them is dashed in the inspector, with how many it holds ("2/4"). Its × takes them all out.</p></li>
+<li><p><strong>Right-click a collection</strong> (or Shift+F10 on it) for its menu:</p>
+<ul>
+<li><strong>Export to…</strong>;</li>
+<li><strong>Rename…</strong> (or F2 on it): its samples, its colour and the collections inside it stay;</li>
+<li><strong>New collection inside…</strong>, for a collection at the top;</li>
+<li><strong>Move to…</strong>, for a collection holding none: the top, or another collection at the top;</li>
+<li><strong>Add to the search</strong>: <code>#name</code> in the search box, to combine it with others;</li>
+<li>its colour.</li>
+</ul></li>
+<li><p><strong>Move a collection</strong> by dragging it onto another at the top, or onto the section's title to bring it back to the top. With the keys: "Move to…" in its menu.</p></li>
+<li><p><strong>Fold and unfold</strong> a collection with its arrow, or ← and → on it. Remembered.</p></li>
+<li><p><strong>Delete a collection</strong> with its × or "Delete…" in its menu, confirmed: those inside it go with it, the samples stay in the library.</p></li>
+<li><p>The <strong>Collections column</strong> of the list shows each sample's collections, their paths in the tooltip.</p></li>
+</ul>
+<h4 id="colours">Colours</h4>
+<ul>
+<li><strong>A palette of colours,</strong> editable in Settings: add, rename, change, delete. A new colour gets a name after its hue ("Dark teal").</li>
+<li><strong>Right-click a collection</strong> to give it a colour: a dot before its name, and its chip in the inspector coloured.</li>
+</ul>
+<h3 id="working-with-files">Working with files</h3>
+<p>samplz never moves, renames or deletes a file unless you ask for it.</p>
+<ul>
+<li><p><strong>Drag into your DAW</strong> or a file manager: the selection is offered as copies, never moved. Dragging a single row that is not selected drags that row alone.</p></li>
+<li><p><strong>Rename</strong> a file, from the inspector's name box or the row menu. The extension is kept, and so are the collections.</p></li>
+<li><p><strong>Move to a folder</strong> inside your scanned folders. Collections and favorite follow, even across disks.</p></li>
+<li><p><strong>Move to the trash</strong>, always confirmed. The file goes to the system's trash and can be put back, but its collections are lost.</p></li>
+<li><p><strong>Show in Finder</strong> or in the file manager.</p></li>
+<li><p><strong>Copy path:</strong> the selection's file paths go to the clipboard, one per line.</p></li>
+<li><p><strong>Export</strong> a collection, a folder or the selection to a folder:</p>
+<ul>
+<li>files are copied, and the originals stay where they are;</li>
+<li>flat, except a collection's: those inside it go into folders of their names;</li>
+<li>nothing is overwritten: a different file with the same name gets a number, an identical one is left;</li>
+<li>exporting again copies nothing twice.</li>
+</ul></li>
+<li><p><strong>Convert</strong> to WAV, AIFF, FLAC, MP3 or OGG:</p>
+<ul>
+<li>with the bit depth, bit rate or quality, and an optional mixdown to mono;</li>
+<li>the copy is written next to the original, which is kept;</li>
+<li>the copy goes into the original's collections.</li>
+</ul>
+<p>The packages bundle their own ffmpeg, which writes every format. Built from the code, samplz needs ffmpeg installed; a format your ffmpeg cannot write is greyed, with the encoder it lacks: Homebrew's ffmpeg, on a Mac, has no OGG Vorbis (libvorbis).</p></li>
+</ul>
+<h3 id="the-interface">The interface</h3>
+<figure>
+<a href="images/guide/left-column.webp"><img loading="lazy" width="182" height="357.5" src="images/guide/left-column.webp" alt="The left column: Library, Collections (one folded, one holding another) and Folders" /></a>
+<figcaption aria-hidden="true">The left column: Library, Collections (one folded, one holding another) and Folders</figcaption>
+</figure>
+<figure>
+<a href="images/guide/settings.webp"><img loading="lazy" width="668" height="472" src="images/guide/settings.webp" alt="Settings, the Display tab: theme, accent, rows, keys and scale" /></a>
+<figcaption aria-hidden="true">Settings, the Display tab: theme, accent, rows, keys and scale</figcaption>
+</figure>
+<ul>
+<li><p><strong>Three columns:</strong> library, collections, folders and filters on the left, the sample list in the middle, the inspector on the right. The playback bar is at the bottom.</p></li>
+<li><p><strong>The list:</strong></p>
+<ul>
+<li>each row has a play button, a small waveform with the part played lit, the name, and the values in a monospaced face;</li>
+<li>rows are <strong>compact or comfortable</strong> (Settings);</li>
+<li>only the rows on screen are drawn, so a long list stays fast: a search over 3,000 samples shows in a few milliseconds.</li>
+</ul></li>
+<li><p><strong>Columns:</strong></p>
+<ul>
+<li>Play, Waveform and Name;</li>
+<li>Length, BPM, Key, Loop and Type;</li>
+<li>LUFS, RMS and Crest;</li>
+<li>Channels, Codec, sample Rate, Bits and Size;</li>
+<li>Added, the day the sample joined the library: sort by it to find the last packs you added;</li>
+<li>Collections and Folder;</li>
+<li>Favorite.</li>
+</ul>
+<p>At first, the list shows Play, Waveform, Name, Length, BPM, Key, Type, Added, Collections and Favorite. Right-click the header to show or hide the others. Drag a header's edge to resize a column, and double-click the edge to fit the column to its content.</p></li>
+<li><p><strong>The inspector:</strong></p>
+<ul>
+<li>one sample: its type, its name (editable, which renames the file), key, tempo, length, format and folder, then the details and the file's own metadata;</li>
+<li>several samples: "Batch edit" and how many;</li>
+<li>always: Favorite, Play and collections.</li>
+</ul>
+<p>Fold it with Ctrl+I, or drag its left edge to widen it (or, once the edge has the focus, ← to widen, → to narrow, Home for the default width; a double-click also brings it back). A value cut short at its top shows whole in its tooltip. Fold the left column with Ctrl+B, or drag its edge to widen it.</p></li>
+<li><p><strong>Themes:</strong> light, dark, or System, which follows the computer. Contrast is checked against WCAG.</p></li>
+<li><p><strong>Scale:</strong> the whole interface from 50 % to 200 % (Settings), for a small or a very dense screen.</p></li>
+<li><p><strong>Accent colour:</strong> amber by default, or one of seven other colours (Settings). Only the hue changes, so the accent stays readable on both themes.</p></li>
+<li><p><strong>Fonts:</strong> Geist and Geist Mono, bundled with the app.</p></li>
+<li><p><strong>Scroll bars:</strong> on a Mac, always shown, in the theme's colours, even when macOS is set to show them only while scrolling; so you can see when the list is wider than the window. Elsewhere, the system's own.</p></li>
+<li><p><strong>Errors</strong> appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.</p></li>
+<li><p><strong>About</strong> (Settings): the version, the licence, a link to the source code, a button to support samplz on Ko-fi, and <strong>Check for updates</strong>.</p></li>
+<li><p><strong>Updates:</strong> at each launch samplz asks GitHub whether a newer version is out. When one is, an <strong>Update to 1.1.0</strong> button appears in the header; it opens a window saying what changes, where <strong>Install and restart</strong> downloads the new version, checks its signature, installs it in place of this one and starts samplz again. Your library, collections and settings stay as they are. It works with every package: the Mac's <code>.dmg</code>, the AppImage, and the <code>.deb</code> and <code>.rpm</code>, which ask for your password to install. Settings › Options switches the check at launch off; Settings › About › Check for updates still looks when asked. Not tried yet on a real installation: the first version it can find is the one after 1.0.0.</p></li>
+<li><p><strong>Remembered between launches:</strong> window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.</p></li>
+</ul>
+<h3 id="accessibility">Accessibility</h3>
+<p>samplz aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the keyboard. This is a rule of the project: every new part of the interface is built and tested for it.</p>
+<ul>
+<li><strong>Keyboard:</strong> browsing, playing, searching, sorting into collections, the regions of the waveform, the folders and the windows all have their keys (see <a href="#keyboard-shortcuts">Keyboard shortcuts</a>). The focus is shown by a line in the accent colour, and Esc closes what was opened.</li>
+<li><strong>Screen readers:</strong> the collections listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.</li>
+<li><strong>Seeing:</strong> text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.</li>
+<li><strong>Checked by the tests:</strong> every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.</li>
+<li><strong>Menus, sorting and editing with the keys:</strong> Shift+F10 opens the menu of the current row, or of the header, folder or collection the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key, and renames the collection the keyboard is on.</li>
+<li><strong>Single-key shortcuts</strong> (S, L, F, R, /) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.</li>
+<li><strong>Not conformant yet.</strong> A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the side panels still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.</li>
+</ul>
+<h3 id="keyboard-shortcuts">Keyboard shortcuts</h3>
+<p>On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your system.</p>
+<div class="table" role="region" tabindex="0" aria-label="Keyboard shortcuts, table"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>↑ ↓</td>
+<td>Browse the list and play</td>
+</tr>
+<tr>
+<td>Space</td>
+<td>Play or pause: the chosen regions, or the sample</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Play the chosen regions again, or the sample</td>
+</tr>
+<tr>
+<td>← →</td>
+<td>Play the region before or after</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Stop, close a menu, select nothing, forget the chosen regions</td>
+</tr>
+<tr>
+<td>L</td>
+<td>Loop on or off</td>
+</tr>
+<tr>
+<td>F, Ctrl+D</td>
+<td>Favorite the selection, or no longer</td>
+</tr>
+<tr>
+<td>/</td>
+<td>Go to the search box</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Similar: sounds like the current sample</td>
+</tr>
+<tr>
+<td>Shift+S</td>
+<td>Similar: add the current sample or the selection to the references</td>
+</tr>
+<tr>
+<td>R</td>
+<td>Similar: play the references in turn</td>
+</tr>
+<tr>
+<td>Ctrl+A</td>
+<td>Select the whole list</td>
+</tr>
+<tr>
+<td>Ctrl+click, Shift+click, Shift+↑ ↓</td>
+<td>Add to the selection, select a range</td>
+</tr>
+<tr>
+<td>Shift+F10</td>
+<td>The menu of the current row, or of what the keyboard is on</td>
+</tr>
+<tr>
+<td>F2, Shift+F2</td>
+<td>Edit the current row's tempo, its key; on a collection, rename it</td>
+</tr>
+<tr>
+<td>Ctrl+T</td>
+<td>Go to the inspector's Collections box</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>Complete the collection being typed, in that box or after <code>#</code> in the search</td>
+</tr>
+<tr>
+<td>← →, Enter, Esc</td>
+<td>In the collections listed under the search box: choose, write, close the list</td>
+</tr>
+<tr>
+<td>↑ ↓, → ←, Enter</td>
+<td>In the folders of the left column: move, unfold or fold, open</td>
+</tr>
+<tr>
+<td>→ ←</td>
+<td>On a collection: unfold or fold it</td>
+</tr>
+<tr>
+<td>Ctrl+B</td>
+<td>Show or hide the left column</td>
+</tr>
+<tr>
+<td>Ctrl+I</td>
+<td>Show or hide the inspector</td>
+</tr>
+<tr>
+<td>Del</td>
+<td>Take the selection out of the open collection</td>
+</tr>
+<tr>
+<td>Double-click a cell</td>
+<td>Edit the tempo, key, loop or type</td>
+</tr>
+<tr>
+<td>Right-click a row</td>
+<td>Collections, tempo detection, rename, move, convert, export, trash</td>
+</tr>
+<tr>
+<td>Right-click the header</td>
+<td>Show or hide columns</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="command-line">Command line</h3>
+<p><code>samplz</code> works on the same library as the app, in the same database. It is useful for scripts, or to scan a large disk from a terminal.</p>
+<div class="table" role="region" tabindex="0" aria-label="Command line, table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>samplz scan &lt;folder&gt;</code></td>
+<td>Add a folder's samples to the library</td>
+</tr>
+<tr>
+<td><code>samplz list</code></td>
+<td>List the samples, with their collections</td>
+</tr>
+<tr>
+<td><code>samplz search &lt;words&gt; [--fav]</code></td>
+<td>Search, with the same words and filters as the app</td>
+</tr>
+<tr>
+<td><code>samplz add &lt;file&gt; &lt;collection&gt;…</code></td>
+<td>Put a sample in collections, made when missing</td>
+</tr>
+<tr>
+<td><code>samplz remove &lt;file&gt; &lt;collection&gt;…</code></td>
+<td>Take a sample out of collections</td>
+</tr>
+<tr>
+<td><code>samplz collections</code></td>
+<td>The collections, indented, and their sample counts</td>
+</tr>
+<tr>
+<td><code>samplz fav &lt;file&gt;…</code>, <code>unfav</code></td>
+<td>Mark favorites</td>
+</tr>
+<tr>
+<td><code>samplz folders</code></td>
+<td>The scanned folders and their sample counts</td>
+</tr>
+<tr>
+<td><code>samplz remove-folder &lt;folder&gt;</code></td>
+<td>Stop following a folder, its samples hidden</td>
+</tr>
+<tr>
+<td><code>samplz watch</code></td>
+<td>Catch up, then follow the folders live until Ctrl+C</td>
+</tr>
+<tr>
+<td><code>samplz waveforms</code></td>
+<td>Measure every sample not yet measured</td>
+</tr>
+<tr>
+<td><code>samplz similar &lt;file&gt; [-n 20]</code></td>
+<td>The samples that sound most like a file</td>
+</tr>
+<tr>
+<td><code>samplz play &lt;file&gt;</code></td>
+<td>Play a file</td>
+</tr>
+<tr>
+<td><code>samplz wave &lt;file&gt;</code></td>
+<td>Draw its waveform in the terminal</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong><code>--json</code></strong> on any command gives one JSON document for scripts. <code>watch</code> writes one object per change, as it happens.</li>
+<li><strong>Errors</strong> go to stderr, with exit code 1.</li>
+<li><strong>Piping</strong> into <code>head</code> ends quietly.</li>
+<li><strong><code>SAMPLZ_DB</code></strong> points samplz at another database, for experiments.</li>
+</ul>
+<h3 id="privacy-and-data">Privacy and data</h3>
+<ul>
+<li><strong>Everything stays on your computer.</strong> There is no account and no telemetry. samplz reaches the network for one thing only: at launch, it asks GitHub for the latest version's description (<code>latest.json</code> of its releases), and downloads the new version when you ask it to install it. The request carries nothing about you or your library; it can be switched off in Settings › Options. The Support button and the links of Settings › About open their page in your browser, only when you press them.</li>
+<li><strong>Collections, favorites and the values set by hand</strong> live in a SQLite database: <code>~/.local/share/samplz/samplz.db</code> on Linux, <code>~/Library/Application Support/samplz/samplz.db</code> on Mac. They are never written into your audio files.</li>
+<li><strong>A copy of the database</strong> is made before an update changes its layout, in <code>backups/</code> beside it (<code>samplz-v22.db</code>, after the layout it leaves); the two latest are kept. If an update lost something, quit samplz, put the copy in place of <code>samplz.db</code> (its <code>-wal</code> and <code>-shm</code> files set aside with it) and install the version you had: step by step in <a href="https://samplz.app/faq.html">https://samplz.app/faq.html</a>.</li>
+<li><strong>Licence:</strong> samplz is free software, under the GNU General Public License, version 3 or any later version.</li>
+</ul>
+<h3 id="known-limitations">Known limitations</h3>
+<ul>
+<li><strong>Windows</strong> has never been built or tested.</li>
+<li><strong>Apple Loops in ALAC</strong> and Apple's <code>.m4r</code> ringtones cannot be decoded yet. ALAC-encoded CAF files are counted as unreadable.</li>
+<li><strong>Case of file names:</strong> on Mac, the library compares file paths case-sensitively, so a rename that only changes upper or lower case may not be followed.</li>
+<li><strong>Accented file names on Mac:</strong> some file names on Mac may not be found by an accented search.</li>
+<li><strong>Tempo from the sound</strong> is an estimate: it often lands on half or double the tempo.</li>
+</ul>
+
+      </article>
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <p>samplz · <a href="./">Home</a> · <a href="faq.html">FAQ</a> · <a href="legal.html">Legal notice and privacy</a> · <a href="https://github.com/nd-/samplz">GitHub</a> · <a class="support" href="https://ko-fi.com/nicod_"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"/></svg>Support on Ko-fi</a></p>
+  </footer>
+</body>
+</html>

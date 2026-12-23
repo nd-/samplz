@@ -644,6 +644,267 @@ main,
   white-space: pre;
 }
 
+/* The user guide (guide.html, made by scripts/features-site.mjs): its menu
+   beside the text, which stays in view while the text scrolls. */
+.guide {
+  --text: #c6c8cd;
+  padding-block: 2rem 3rem;
+}
+
+.guide-head h1 {
+  margin-block: 1.25rem 0.75rem;
+  font-size: clamp(2rem, 1.4rem + 2.5vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.guide-head .lede {
+  margin-inline: 0;
+  margin-block-end: 1.5rem;
+}
+
+.guide-head .actions {
+  justify-content: flex-start;
+}
+
+.guide-body {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 46rem);
+  gap: 3.5rem;
+  margin-block-start: 2.5rem;
+  padding-block-start: 2.5rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.guide-menu {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-block-size: 100vh;
+  overflow-y: auto;
+  padding-block: 1rem;
+  padding-inline-end: 0.5rem;
+  font-size: 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.guide-menu h2 {
+  margin-block-end: 0.5rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.guide-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-menu .part {
+  margin-block: 1.25rem 0.25rem;
+  font-weight: 600;
+}
+
+.guide-menu a {
+  display: block;
+  padding-block: 0.3rem;
+  padding-inline: 0.75rem;
+  border-inline-start: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.guide-menu .part a {
+  color: var(--fg);
+}
+
+.guide-menu ul ul a {
+  padding-inline-start: 1.75rem;
+  font-size: 0.85rem;
+}
+
+.guide-menu a:hover {
+  color: var(--fg);
+}
+
+/* Where the reader is (guide.js): a bar and a brighter text, not the colour
+   alone. */
+.guide-menu a[aria-current] {
+  border-inline-start-color: var(--amber);
+  color: var(--amber);
+  font-weight: 500;
+}
+
+.guide-menu :focus-visible {
+  outline-offset: -2px;
+}
+
+.guide-text {
+  color: var(--text);
+}
+
+.guide-text > :first-child {
+  margin-block-start: 0;
+}
+
+.guide-text :is(h2, h3, h4) {
+  color: var(--fg);
+  scroll-margin-block-start: 1.5rem;
+}
+
+.guide-text h2 {
+  margin-block: 4rem 1.5rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 2px solid var(--amber);
+  font-size: 2.75rem;
+  letter-spacing: -0.03em;
+}
+
+.guide-text h3 {
+  margin-block: 3rem 1rem;
+  font-size: 2rem;
+}
+
+.guide-text h2 + h3 {
+  margin-block-start: 1.5rem;
+}
+
+.guide-text h4 {
+  margin-block: 2.25rem 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.guide-text p,
+.guide-text ul,
+.guide-text ol {
+  margin-block: 0 0.9rem;
+}
+
+.guide-text ul,
+.guide-text ol {
+  padding-inline-start: 1.3rem;
+}
+
+.guide-text li {
+  margin-block: 0.4rem;
+}
+
+.guide-text li > ul {
+  margin-block-start: 0.4rem;
+}
+
+.guide-text li::marker {
+  color: var(--muted);
+}
+
+.guide-text strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* A path or a command may be longer than a phone is wide. */
+.guide-text code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.guide-text figure {
+  margin: 1.5rem 0 2rem;
+}
+
+.guide-text figure a {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  border-radius: 10px;
+}
+
+.guide-text figure img {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.guide-text figcaption {
+  margin-block-start: 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-text .table {
+  overflow-x: auto;
+  margin-block: 1rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.guide-text table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.guide-text th,
+.guide-text td {
+  padding: 0.6rem 0.85rem;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.guide-text th {
+  background: var(--tile);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.guide-text tr:last-child td {
+  border-block-end: 0;
+}
+
+/* The first column holds what is typed or pressed: kept on one line while
+   the window is wide enough for the second. */
+.guide-text td:first-child {
+  min-inline-size: 9rem;
+}
+
+.guide-text td:first-child code {
+  white-space: nowrap;
+}
+
+/* Narrower, the menu comes before the text, down to its chapters. */
+@media (max-width: 60rem) {
+  .guide-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .guide-menu {
+    position: static;
+    max-block-size: none;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--tile);
+  }
+
+  .guide-menu ul ul {
+    display: none;
+  }
+
+  .guide-menu > ul {
+    columns: 14rem 2;
+  }
+
+  .guide-menu a {
+    border-inline-start: 0;
+    padding-inline: 0;
+  }
+}
+
 @media (max-width: 52rem) {
   .bento {
     grid-template-columns: 1fr 1fr;

@@ -40,7 +40,7 @@ symphonia = { version = "0.5", features = ["all"] }
 # the Finder's on Mac), where it can be got back
 trash = "5.3"
 # Recursive folder walking
-walkdir = "2.5"
+walkdir = "3.1"
 
 # The graphical interface (src-tauri/) is a second package of the same
 # workspace: one Cargo.lock and one target/ folder for both.

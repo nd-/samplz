@@ -112,14 +112,23 @@ machine yet (see "Known limitations").
     (`###`) and the chapters' sections (`####`); "see *Regions*" names a section by its exact
     title, which the site's page turns into a link.
   - `docs/FEATURES.pdf`: that file printed, made by hand, not at each change.
-    - pandoc (`-f gfm`) to HTML, set in Geist with the logo of
-      `src-tauri/icons/icon-samplz.svg` at its head and in its footer, printed to A4 by the
-      interface tests' Chromium (`page.pdf`).
+    - pandoc (`-f gfm`) to HTML, set in Geist and laid out as a booklet, printed to A4 by the
+      interface tests' Chromium (`page.pdf`): a dark cover with the logo of
+      `src-tauri/icons/icon-samplz.svg` and the version, the contents with their page numbers,
+      then the chapters, each opening a page under a dark band that reaches the paper's edges.
+      The chapters are Welcome, Quick start and each chapter of "Using samplz", numbered
+      from Quick start on; a running title names the chapter on its other pages.
+    - Chromium draws nothing of the text in a page's margins, has no running titles and
+      cannot say the page a heading falls on. So the pages have no margin but the bottom
+      one; each chapter is a table, whose cells' sides are the side margins and whose head,
+      repeated on every page, is the top one and holds the running title; and the guide is
+      printed twice, the first time with a numbered mark at each heading, which `pdftotext`
+      (poppler) finds page by page to fill the contents of the second.
     - Its captures, in `docs/images/`, are taken in that Chromium on the fake library, dressed
       with collections and colours: the whole window with numbered badges, explained one
       by one in "The window, part by part", and parts of it.
     - Made by `node scripts/features-shots.mjs` (the captures) then
-      `node scripts/features-pdf.mjs` (the PDF, which needs pandoc). After a change of the
+      `node scripts/features-pdf.mjs` (the PDF, which needs pandoc and poppler). After a change of the
       interface, make both again and check the list's numbers against the badges.
   - `site/guide.html`: that file as a page of the site, made by hand too, after the PDF
     (whose size it says): `node scripts/features-site.mjs` (pandoc, and ImageMagick for the

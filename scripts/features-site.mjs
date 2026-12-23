@@ -99,7 +99,7 @@ const html = `<!doctype html>
     <nav aria-label="Site">
       <a href="./#features">Features</a>
       <a href="./#download">Download</a>
-      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="guide.html" aria-current="page">User guide</a>
       <a href="faq.html">FAQ</a>
       <a href="https://github.com/nd-/samplz">GitHub</a>
     </nav>

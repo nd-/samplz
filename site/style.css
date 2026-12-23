@@ -720,6 +720,10 @@ main,
   color: var(--fg);
 }
 
+.guide-menu > ul > li > a {
+  font-weight: bold;
+}
+
 .guide-menu ul ul a {
   padding-inline-start: 1.75rem;
   font-size: 0.85rem;
@@ -756,19 +760,21 @@ main,
 
 .guide-text h2 {
   margin-block: 4rem 1.5rem;
-  padding-block-end: 0.75rem;
-  border-block-end: 2px solid var(--amber);
   font-size: 2.75rem;
   letter-spacing: -0.03em;
 }
 
 .guide-text h3 {
-  margin-block: 3rem 1rem;
+  position: relative;
+  margin-block: 4rem 1rem;
   font-size: 2rem;
-}
-
-.guide-text h2 + h3 {
-  margin-block-start: 1.5rem;
+  &:before {
+    content:'';
+    position: absolute;
+    top: -1rem;
+    width: 4rem;
+    border-block-end: 6px solid var(--amber);
+  }
 }
 
 .guide-text h4 {

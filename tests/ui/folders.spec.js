@@ -103,6 +103,46 @@ test("a folder located at the wrong place says so, and can be tried again", asyn
   await page.locator("#error-box button").click();
 });
 
+const RENAMED = { folder: "/Volumes/Old disk", to: "/Volumes/New disk" };
+
+async function launchRenamed(page, answer) {
+  await page.addInitScript(
+    ([renamed, answer]) => {
+      window.__renamed = [renamed];
+      window.__answer = answer;
+    },
+    [RENAMED, answer],
+  );
+  await reload(page);
+  await expect.poll(async () => (await calls(page, "renamed_folders")).length).toBeGreaterThan(0);
+}
+
+test("at launch, a folder that seems renamed is asked about, then followed", async ({ page }) => {
+  await launchRenamed(page, true);
+  await expect(page.locator("#status")).toHaveText("/Volumes/New disk: 0 sample(s) found again.");
+  expect((await asked(page))[0]).toContain("/Volumes/Old disk is not found, but /Volumes/New disk holds its samples.");
+  expect(await calls(page, "locate_folder")).toEqual([RENAMED]);
+  // The question alone: the Folders window stays closed.
+  await expect(dialog(page)).toBeHidden();
+});
+
+test("refused at launch, a new name is not asked about again, but still offered in the window", async ({ page }) => {
+  await launchRenamed(page, false);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("declinedRenames"))).toContain("New disk");
+  expect(await asked(page)).toHaveLength(1);
+  await reload(page);
+  await expect.poll(async () => (await calls(page, "renamed_folders")).length).toBe(1);
+  await openFolders(page);
+  await expect(folder(page, "/Volumes/Old disk").locator(".missing")).toHaveText(" (not found, renamed to New disk?)");
+  expect(await asked(page)).toHaveLength(0);
+  expect(await calls(page, "locate_folder")).toHaveLength(0);
+
+  await dialog(page).getByRole("button", { name: "Use New disk" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#folders-status")).toHaveText("/Volumes/New disk: 0 sample(s) found again.");
+  await expect(page.locator("#add-folder")).toBeFocused();
+});
+
 test("the list's keys are off while the window is open", async ({ page }) => {
   await openFolders(page);
   await page.keyboard.press("ArrowDown");

@@ -6,7 +6,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ### Added
 
-- A scanned folder renamed or moved, "not found" until now, is told where it is with Locate…, in the Folders window: its samples keep their collections, favorites and what was set by hand.
+- A scanned folder renamed or moved, "not found" until now, is told where it is with Locate…, in the Folders window: its samples keep their collections, favorites and what was set by hand. Renamed where it was, samplz finds it by itself and asks at launch whether to follow it.
 
 ### Security
 

@@ -779,6 +779,14 @@ fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, Stri
     Ok(hidden)
 }
 
+/// The scanned folders not found that seem renamed, to offer following them
+/// there (see `samplz::renamed_folders`).
+#[tauri::command(async)]
+fn renamed_folders() -> Result<Vec<samplz::Renamed>, String> {
+    let db = db::open().map_err(|e| e.to_string())?;
+    samplz::renamed_folders(&db).map_err(|e| e.to_string())
+}
+
 /// Tells the library where a scanned folder not found now is (see
 /// `samplz::locate_folder`), then follows it there and catches up with what
 /// changed in it meanwhile.
@@ -1351,6 +1359,7 @@ fn main() {
             folders,
             remove_folder,
             locate_folder,
+            renamed_folders,
             set_folder_enabled
         ])
         .run(tauri::generate_context!())

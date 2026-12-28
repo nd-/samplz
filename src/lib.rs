@@ -590,14 +590,7 @@ pub fn locate_folder(
         return Err(format!("\"{}\" is not a folder", new.display()).into());
     }
     let new = dunce::canonicalize(new)?;
-    // A folder holding `old`'s place is refused too: what the library knows
-    // at the new path gives way to what moves there (`db::rename`), and would
-    // take `old`'s own samples with it.
-    let taken = scanned.iter().any(|folder| {
-        !folder.starts_with(old)
-            && (folder.starts_with(&new) || (new.starts_with(folder) && !old.starts_with(folder)))
-    });
-    if taken || old.starts_with(&new) {
+    if !can_take_the_place(&scanned, old, &new) {
         return Err(format!(
             "{} is already in the library, or holds a folder that is",
             new.display()
@@ -605,11 +598,7 @@ pub fn locate_folder(
         .into());
     }
     let known = db::files_under(db, old)?;
-    let found = known
-        .iter()
-        .filter_map(|path| path.strip_prefix(old).ok())
-        .filter(|below| new.join(below).is_file())
-        .count();
+    let found = count_found(&known, old, &new);
     if found == 0 || found * 2 < known.len() {
         return Err(format!(
             "{} holds {found} of the {} sample(s) of {}: not the same folder",
@@ -627,6 +616,76 @@ pub fn locate_folder(
         found,
         missing: known.len() - found,
     })
+}
+
+/// Whether `new` may stand for the scanned folder `old`: not in the library
+/// already, nor holding a folder that is. One holding `old`'s own place is
+/// refused too: what the library knows at the new path gives way to what
+/// moves there (`db::rename`), and would take `old`'s samples with it.
+fn can_take_the_place(scanned: &[PathBuf], old: &Path, new: &Path) -> bool {
+    !old.starts_with(new)
+        && !scanned.iter().any(|folder| {
+            !folder.starts_with(old)
+                && (folder.starts_with(new)
+                    || (new.starts_with(folder) && !old.starts_with(folder)))
+        })
+}
+
+/// How many of the samples `known` below `old` are at the same place below `new`.
+fn count_found<'a>(known: impl IntoIterator<Item = &'a PathBuf>, old: &Path, new: &Path) -> usize {
+    known
+        .into_iter()
+        .filter_map(|path| path.strip_prefix(old).ok())
+        .filter(|below| new.join(below).is_file())
+        .count()
+}
+
+/// A scanned folder no longer on disk, and the one beside it that holds its
+/// samples.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Renamed {
+    pub folder: PathBuf,
+    pub to: PathBuf,
+}
+
+/// How many samples of a missing folder are looked for in each folder beside
+/// it: a big library is not gone through once per neighbour.
+const SAMPLES_LOOKED_FOR: usize = 100;
+
+/// The scanned folders not found that seem renamed: a folder beside where
+/// they were holds at least half of their samples, more than any other. Only
+/// a guess, to be confirmed by the user before `locate_folder`: beside an
+/// unplugged disk, it may be its backup.
+pub fn renamed_folders(db: &Connection) -> Result<Vec<Renamed>, Box<dyn Error>> {
+    let scanned = db::folders(db)?;
+    let mut renamed = Vec::new();
+    for old in scanned.iter().filter(|folder| !folder.is_dir()) {
+        let Some(beside) = old.parent().and_then(|parent| parent.read_dir().ok()) else {
+            continue;
+        };
+        let known = db::files_under(db, old)?;
+        let step = known.len().div_ceil(SAMPLES_LOOKED_FOR).max(1);
+        let looked_for: Vec<&PathBuf> = known.iter().step_by(step).collect();
+        let mut candidates: Vec<(usize, PathBuf)> = beside
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .filter(|entry| !is_hidden(&entry.file_name()))
+            .map(|entry| entry.path())
+            .filter(|path| can_take_the_place(&scanned, old, path))
+            .map(|path| (count_found(looked_for.iter().copied(), old, &path), path))
+            .filter(|(found, _)| *found > 0 && found * 2 >= looked_for.len())
+            .collect();
+        candidates.sort_by_key(|(found, _)| std::cmp::Reverse(*found));
+        // Two folders alike: nothing tells which one it became.
+        let alike = matches!(candidates.as_slice(), [first, second, ..] if first.0 == second.0);
+        if let Some((_, to)) = candidates.into_iter().next().filter(|_| !alike) {
+            renamed.push(Renamed {
+                folder: old.clone(),
+                to,
+            });
+        }
+    }
+    Ok(renamed)
 }
 
 /// The number of audio files in `folder` and its subfolders, without reading
@@ -1581,6 +1640,39 @@ mod tests {
         assert_eq!(collections_of(&db, id), ["drums"]);
         assert_eq!(db::files_under(&db, &alike).unwrap().len(), 1);
         assert!(db::files_under(&db, &old).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_folder_renamed_is_guessed_from_the_folders_beside_it() {
+        let dir = TempDir::new();
+        let mut db = memory_db();
+        let (old, _) = packs(&mut db, &dir);
+        assert_eq!(renamed_folders(&db).unwrap(), []);
+        // Beside it, a folder of other sounds and a file.
+        write_wav(&dir.path().join("Other").join("tom.wav"));
+        write_wav(&dir.path().join("kick.wav"));
+        let new = dir.path().join("Sounds");
+        fs::rename(&old, &new).unwrap();
+        let guessed = Renamed {
+            folder: old.clone(),
+            to: new.clone(),
+        };
+        assert_eq!(renamed_folders(&db).unwrap(), [guessed]);
+
+        // A copy of it: nothing tells which one it became.
+        let copy = dir.path().join("Copy");
+        write_wav(&copy.join("kick.wav"));
+        write_wav(&copy.join("deep").join("snare.wav"));
+        assert_eq!(renamed_folders(&db).unwrap(), []);
+        // The copy is a folder of the library: it is the other one.
+        db::add_folder(&db, &copy).unwrap();
+        assert_eq!(renamed_folders(&db).unwrap().len(), 1);
+
+        locate_folder(&mut db, &old, &new).unwrap();
+        assert_eq!(renamed_folders(&db).unwrap(), []);
+        // Gone with nothing in its place: an unplugged disk.
+        fs::remove_dir_all(&new).unwrap();
+        assert_eq!(renamed_folders(&db).unwrap(), []);
     }
 
     #[test]

@@ -132,8 +132,10 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
 - While samplz is open, the scanned folders are followed: samples added, deleted, renamed or
   moved show up at once.
 - **A rename or a move keeps the sample's collections and favorite**, for a file or a
-  whole folder below a scanned one. A scanned folder itself renamed or moved is "not found":
-  tell samplz where it is with Locate… (see *The Folders window*).
+  whole folder below a scanned one. A scanned folder itself renamed is "not found":
+  at the next launch, samplz looks beside it for a folder holding its samples, and asks whether
+  to follow it there. Moved elsewhere, tell samplz where with Locate… (see *The Folders
+  window*).
 - **Changes made while samplz was closed** are caught up with at the next launch.
 - **An unplugged disk loses nothing.** When a scanned folder disappears, its samples stay in the
   library, in their collections, until it comes back.
@@ -148,7 +150,8 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
   is still followed. Tick it again and they are back at once, with nothing scanned again.
 - **Locate a folder not found:** renamed, moved, or its disk under another name, it has a
   **Locate…** button. Choose where it is now, and its samples follow with their collections,
-  favorites and what you set by hand. A folder holding less than half of its samples is refused.
+  favorites and what you set by hand. When a folder beside it holds its samples, a **Use**
+  button with its name spares you the choosing. A folder holding less than half of its samples is refused.
   Do not remove it to add it under its new name: its samples would be out of their collections.
 - **Remove a folder:** its samples leave the library but stay in their collections, and come
   back if the folder is scanned again. The audio files are never touched.

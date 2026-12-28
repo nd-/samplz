@@ -12,4 +12,5 @@ invoke("sound_types")
 loadCollections();
 loadColors();
 loadLibraryCounts();
-offerSampleFolders();
+// One question at a time.
+offerSampleFolders().then(offerRenamedFolders);

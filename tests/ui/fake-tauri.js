@@ -8,7 +8,8 @@
 // `window.__answer` is what `dialog.ask` answers (true by default), each
 // question kept in `window.__asked`; `window.__chosenFolder` is what the
 // folder chooser gives (`null`: cancelled), its options kept in
-// `window.__opened`, `window.__sampleFolders` the
+// `window.__opened`, `window.__renamed` the folders not found that seem
+// renamed (`{ folder, to }`), `window.__sampleFolders` the
 // folders of sample apps found (`{ source, path }`), `window.__ffmpeg` whether ffmpeg is installed,
 // `window.__convertFormats` the formats it can write,
 // `window.__unreadable` the paths whose file cannot be read.
@@ -488,6 +489,7 @@
       for (const sample of leaving) hidden.add(sample.path);
       return leaving.length;
     },
+    renamed_folders: () => window.__renamed.filter(({ folder }) => folders.some((f) => f.path === folder && !f.found)),
     locate_folder: ({ folder, to }) => {
       if (folders.some((f) => f.path === to)) throw `${to} is already in the library, or holds a folder that is`;
       Object.assign(folders.find((f) => f.path === folder), { path: to, found: true });
@@ -707,6 +709,7 @@
   let dragDrop = () => {};
   window.__dragDrop = (payload) => dragDrop({ payload });
   window.__sampleFolders = [];
+  window.__renamed = [];
   window.__emit = (name, payload) => {
     for (const handler of listeners.get(name) ?? []) handler({ event: name, payload });
   };

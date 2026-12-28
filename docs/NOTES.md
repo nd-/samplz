@@ -1215,8 +1215,13 @@ The two formats:
     samples' paths (`db::move_folder`, the scanned folders inside it too), so the `id`s stay;
     then it is followed and caught up with. Refused when it holds less than half of the
     samples known, `catch_up` forgetting the others, and when it is in the library already or
-    holds a folder that is. Not automatic: a folder renamed looks like a disk unplugged, and
-    nothing is seen while samplz is closed. No CLI command yet.
+    holds a folder that is. No CLI command yet.
+  - Its new name is guessed (`samplz::renamed_folders`): the folder beside it holding the most
+    of its samples, half at least, on 100 of them (`SAMPLES_LOOKED_FOR`); none when two are
+    alike. Asked at launch, after the sample folders (`offerRenamedFolders`; a refusal kept in
+    `localStorage`, `declinedRenames`), and offered as a "Use …" button in the window
+    (`showRenamed`). Never followed without asking: beside an unplugged disk, it may be its
+    backup.
   - A Remove button each, confirmed through `window.__TAURI__.dialog.ask` (`dialog:default`).
     Commands `folders` and `remove_folder` (which stops watching through
     `Library::update_watched`).

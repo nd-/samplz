@@ -217,6 +217,7 @@ withApp("a scanned folder renamed is located, its collections kept, and followed
   const moved = join(app.dir, "Renamed");
   renameSync(app.samples, moved);
   await app.waitFor('return invoke("folders").then((all) => all[0].found)', false);
+  assert.deepEqual(await app.run('return invoke("renamed_folders")'), [{ folder: app.samples, to: moved }]);
   const located = await app.run(
     `return invoke("locate_folder", { folder: ${JSON.stringify(app.samples)}, to: ${JSON.stringify(moved)} })`,
   );

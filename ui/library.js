@@ -320,6 +320,7 @@ async function showFolders() {
     item.append(enabled, path, count);
     if (!folder.found) {
       const locate = document.createElement("button");
+      locate.className = "locate";
       locate.textContent = "Locate…";
       locate.title = "Renamed or moved? Choose where it is now: its samples keep their collections";
       locate.setAttribute("aria-label", `Locate… ${folder.path}`);
@@ -339,6 +340,56 @@ async function showFolders() {
     foldersStatus.textContent = "";
     openDialog(foldersDialog);
   }
+  if (folders.some((folder) => !folder.found)) await showRenamed(folders, items);
+}
+
+// Once the window is open, since the disk is looked through: beside
+// "Locate…", the folder a missing one seems to have become.
+async function showRenamed(folders, items) {
+  let renamed;
+  try {
+    renamed = await invoke("renamed_folders");
+  } catch {
+    // Only a guess: Locate… is there without it.
+    return;
+  }
+  for (const { folder: path, to } of renamed) {
+    const index = folders.findIndex((folder) => folder.path === path);
+    if (index < 0) continue;
+    const { name } = splitPath(to);
+    items[index].querySelector(".missing").textContent = ` (not found, renamed to ${name}?)`;
+    const use = document.createElement("button");
+    use.textContent = `Use ${name}`;
+    use.title = `${to} holds its samples: they keep their collections`;
+    use.addEventListener("click", () => followFolder(folders[index], to, use));
+    items[index].querySelector(".locate").before(use);
+  }
+}
+
+// At launch, a folder that seems renamed is asked about, once for each new
+// name: refused, it is still offered in the Folders window. Never followed
+// without asking: beside an unplugged disk, it may be its backup.
+async function offerRenamedFolders() {
+  let renamed;
+  try {
+    renamed = await invoke("renamed_folders");
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  const declined = storedJson("declinedRenames", []);
+  for (const { folder, to } of renamed) {
+    const rename = `${folder}\n${to}`;
+    if (declined.includes(rename)) continue;
+    const same = await window.__TAURI__.dialog.ask(
+      `${folder} is not found, but ${to} holds its samples.\n\n` +
+        "Was it renamed? Its samples then keep their collections, favorites and what you set by hand.",
+      { title: "Folder renamed?", kind: "info" },
+    );
+    if (same) await followFolder({ path: folder }, to);
+    else declined.push(rename);
+  }
+  store("declinedRenames", JSON.stringify(declined));
 }
 
 async function setFolderEnabled(folder, enabled) {
@@ -364,22 +415,30 @@ async function locateFolder(folder, button) {
     title: `Where is ${folder.path} now?`,
     defaultPath: folder.path,
   });
-  if (to === null) return;
-  button.disabled = true;
-  foldersStatus.textContent = `Looking for its samples in ${to}…`;
+  if (to !== null) await followFolder(folder, to, button);
+}
+
+// `button`: the one pressed in the Folders window, none at launch.
+async function followFolder(folder, to, button = null) {
+  if (button) button.disabled = true;
+  scanStatus(`Looking for its samples in ${to}…`);
   try {
     const located = await invoke("locate_folder", { folder: folder.path, to });
     await refresh();
-    await showFolders();
-    // The button is gone with its line: the focus stays in the window.
-    addFolderButton.focus();
+    if (foldersDialog.open) {
+      await showFolders();
+      // The button is gone with its line: the focus stays in the window.
+      addFolderButton.focus();
+    }
     const missing = located.missing > 0 ? `, ${located.missing} no longer there` : "";
-    foldersStatus.textContent = `${located.folder}: ${located.found} sample(s) found again${missing}.`;
+    scanStatus(`${located.folder}: ${located.found} sample(s) found again${missing}.`);
     await showLibraryProblems();
   } catch (error) {
     foldersStatus.textContent = `Error: ${error}`;
-    button.disabled = false;
-    button.focus();
+    if (button) {
+      button.disabled = false;
+      button.focus();
+    }
     showError(error);
   }
 }

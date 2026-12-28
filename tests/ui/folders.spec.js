@@ -61,8 +61,46 @@ test("removing a folder is confirmed, its samples leave the list", async ({ page
   await expect(page.locator("#samples tr[data-index]")).toHaveCount(0);
 
   // The last one gone, the window says how to add one.
-  await folder(page, "/Volumes/Old disk").locator("button").click();
+  await folder(page, "/Volumes/Old disk").getByRole("button", { name: "Remove" }).click();
+  expect((await asked(page)).at(-1)).toContain("Renamed or moved? Use Locate… instead");
   await expect(folders(page)).toHaveText(["No folder yet: add one below, or drop it on the window."]);
+});
+
+const locate = (page) => dialog(page).getByRole("button", { name: "Locate… /Volumes/Old disk" });
+
+test("a folder not found is located, its samples following it", async ({ page }) => {
+  await page.evaluate(() => window.__library.add("/Volumes/Old disk/Drums/Rim.wav"));
+  await openFolders(page);
+  await expect(folder(page, "/lib").getByRole("button", { name: /Locate/ })).toHaveCount(0);
+  await set(page, { __chosenFolder: "/Volumes/New disk" });
+  // With the keys alone.
+  await locate(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#folders-status")).toHaveText("/Volumes/New disk: 1 sample(s) found again.");
+  expect(await calls(page, "locate_folder")).toEqual([{ folder: "/Volumes/Old disk", to: "/Volumes/New disk" }]);
+  expect((await page.evaluate(() => window.__opened)).at(-1)).toMatchObject({ directory: true, defaultPath: "/Volumes/Old disk" });
+  await expect(folder(page, "/Volumes/New disk").locator(".count")).toHaveText("1 sample(s)");
+  await expect(folder(page, "/Volumes/New disk").locator(".missing")).toHaveCount(0);
+  await expect(locate(page)).toHaveCount(0);
+  await expect(page.locator("#add-folder")).toBeFocused();
+});
+
+test("a folder located at the wrong place says so, and can be tried again", async ({ page }) => {
+  await openFolders(page);
+  // The chooser cancelled: nothing asked.
+  await locate(page).click();
+  await expect.poll(() => page.evaluate(() => window.__opened.length)).toBe(1);
+  expect(await calls(page, "locate_folder")).toHaveLength(0);
+
+  await set(page, { __chosenFolder: "/lib" });
+  await locate(page).click();
+  await expect(page.locator("#folders-status")).toHaveText("Error: /lib is already in the library, or holds a folder that is");
+  await expect(folder(page, "/Volumes/Old disk").locator(".missing")).toHaveCount(1);
+  await expect(locate(page)).toBeEnabled();
+  await expect(locate(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#error-box")).toContainText("/lib is already in the library");
+  await page.locator("#error-box button").click();
 });
 
 test("the list's keys are off while the window is open", async ({ page }) => {

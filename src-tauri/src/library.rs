@@ -50,7 +50,7 @@ impl Library {
     }
 
     /// Keeps a problem for the page; following goes on regardless.
-    fn problem(&self, message: String) {
+    pub fn problem(&self, message: String) {
         eprintln!("{message}");
         if let Ok(mut problems) = self.problems.lock() {
             problems.push(message);

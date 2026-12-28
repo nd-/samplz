@@ -7,7 +7,8 @@
 // `window.__emit(name, payload)` sends an event as Rust would, and
 // `window.__answer` is what `dialog.ask` answers (true by default), each
 // question kept in `window.__asked`; `window.__chosenFolder` is what the
-// folder chooser gives (`null`: cancelled), `window.__sampleFolders` the
+// folder chooser gives (`null`: cancelled), its options kept in
+// `window.__opened`, `window.__sampleFolders` the
 // folders of sample apps found (`{ source, path }`), `window.__ffmpeg` whether ffmpeg is installed,
 // `window.__convertFormats` the formats it can write,
 // `window.__unreadable` the paths whose file cannot be read.
@@ -487,6 +488,13 @@
       for (const sample of leaving) hidden.add(sample.path);
       return leaving.length;
     },
+    locate_folder: ({ folder, to }) => {
+      if (folders.some((f) => f.path === to)) throw `${to} is already in the library, or holds a folder that is`;
+      Object.assign(folders.find((f) => f.path === folder), { path: to, found: true });
+      const moved = samples.filter((sample) => under(folder, sample));
+      for (const sample of moved) sample.path = to + sample.path.slice(folder.length);
+      return { folder: to, found: moved.length, missing: 0 };
+    },
     // Three new samples, the progress told as a scan does.
     // In the fake, a path without an extension is a folder.
     folders_among: ({ paths }) => paths.filter((path) => !/\.[^/]+$/.test(path)),
@@ -691,6 +699,7 @@
   window.__answer = true;
   window.__asked = [];
   window.__chosenFolder = null;
+  window.__opened = [];
   window.__ffmpeg = true;
   window.__convertFormats = ["wav", "aiff", "flac", "mp3", "ogg"];
   window.__unreadable = [];
@@ -731,7 +740,10 @@
         window.__asked.push(message);
         return window.__answer;
       },
-      open: async () => window.__chosenFolder,
+      open: async (options) => {
+        window.__opened.push(options);
+        return window.__chosenFolder;
+      },
     },
     drag: {
       startDrag: async (options) => {

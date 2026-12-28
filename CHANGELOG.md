@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- A scanned folder renamed or moved, "not found" until now, is told where it is with Locate…, in the Folders window: its samples keep their collections, favorites and what was set by hand.
+
 ### Security
 
 - The command line shows its error messages without their control characters too, as it does a file's name.

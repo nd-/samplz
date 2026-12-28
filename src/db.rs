@@ -560,6 +560,25 @@ pub fn remove_folder(db: &Connection, folder: &Path) -> Result<usize, Box<dyn Er
     Ok(hidden)
 }
 
+/// Moves the scanned folder `old` to `new`, with the scanned folders inside
+/// it, its samples keeping their `id` (see `rename`). Returns the number of
+/// samples moved.
+pub fn move_folder(db: &Connection, old: &Path, new: &Path) -> Result<usize, Box<dyn Error>> {
+    let moved = rename(db, old, new)?;
+    let from = path_as_text(old)?;
+    db.execute(
+        &format!(
+            "UPDATE folders SET path = :new || substr(path, length(:path) + 1) WHERE {UNDER_PATH}"
+        ),
+        named_params! {
+            ":path": from,
+            ":prefix": folder_prefix(from),
+            ":new": path_as_text(new)?,
+        },
+    )?;
+    Ok(moved)
+}
+
 /// The number of samples shown (not hidden) in `folder` or its subfolders.
 pub fn count_under(db: &Connection, folder: &Path) -> Result<u32, Box<dyn Error>> {
     let folder = path_as_text(folder)?;

@@ -558,6 +558,77 @@ pub fn remove_folder(db: &mut Connection, folder: &Path) -> Result<usize, Box<dy
     Ok(hidden)
 }
 
+/// What `locate_folder` found.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Located {
+    /// The folder, as an absolute path.
+    pub folder: PathBuf,
+    /// Samples of the library found there again.
+    pub found: usize,
+    /// Samples of the library that are not there.
+    pub missing: usize,
+}
+
+/// Tells the library that the scanned folder `old`, no longer on disk, is now
+/// `new` (renamed, moved, its disk mounted elsewhere): its samples keep their
+/// collections and what was set by hand. Refused unless `new` holds at least
+/// half of them: catching up then forgets those that are not there, and a
+/// folder chosen by mistake would lose the collections of all the others.
+pub fn locate_folder(
+    db: &mut Connection,
+    old: &Path,
+    new: &Path,
+) -> Result<Located, Box<dyn Error>> {
+    let scanned = db::folders(db)?;
+    if !scanned.iter().any(|folder| folder == old) {
+        return Err(format!("{} is not a scanned folder", old.display()).into());
+    }
+    if old.is_dir() {
+        return Err(format!("{} is still on the disk", old.display()).into());
+    }
+    if !new.is_dir() {
+        return Err(format!("\"{}\" is not a folder", new.display()).into());
+    }
+    let new = dunce::canonicalize(new)?;
+    // A folder holding `old`'s place is refused too: what the library knows
+    // at the new path gives way to what moves there (`db::rename`), and would
+    // take `old`'s own samples with it.
+    let taken = scanned.iter().any(|folder| {
+        !folder.starts_with(old)
+            && (folder.starts_with(&new) || (new.starts_with(folder) && !old.starts_with(folder)))
+    });
+    if taken || old.starts_with(&new) {
+        return Err(format!(
+            "{} is already in the library, or holds a folder that is",
+            new.display()
+        )
+        .into());
+    }
+    let known = db::files_under(db, old)?;
+    let found = known
+        .iter()
+        .filter_map(|path| path.strip_prefix(old).ok())
+        .filter(|below| new.join(below).is_file())
+        .count();
+    if found == 0 || found * 2 < known.len() {
+        return Err(format!(
+            "{} holds {found} of the {} sample(s) of {}: not the same folder",
+            new.display(),
+            known.len(),
+            old.display()
+        )
+        .into());
+    }
+    let transaction = db::begin_write(db)?;
+    db::move_folder(&transaction, old, &new)?;
+    transaction.commit()?;
+    Ok(Located {
+        folder: new,
+        found,
+        missing: known.len() - found,
+    })
+}
+
 /// The number of audio files in `folder` and its subfolders, without reading
 /// them: fast, used to show a scan's progress.
 pub fn count_audio_files(folder: &Path) -> usize {
@@ -1464,6 +1535,101 @@ mod tests {
         // The path no longer resolves: taken as given.
         assert_eq!(remove_folder(&mut db, &disk).unwrap(), 1);
         assert!(db::folders(&db).unwrap().is_empty());
+    }
+
+    /// `Packs` scanned, `kick.wav` (in a collection) and `deep/snare.wav`.
+    fn packs(db: &mut Connection, dir: &TempDir) -> (PathBuf, i64) {
+        let old = dir.path().join("Packs");
+        write_wav(&old.join("kick.wav"));
+        write_wav(&old.join("deep").join("snare.wav"));
+        scan(db, &old, &mut |_, _| {}).unwrap();
+        let id = db::file_id(db, &old.join("kick.wav")).unwrap().unwrap();
+        put_in(db, id, "drums");
+        (old, id)
+    }
+
+    #[test]
+    fn a_folder_renamed_is_located_with_its_collections() {
+        let dir = TempDir::new();
+        let mut db = memory_db();
+        let (old, id) = packs(&mut db, &dir);
+        // Scanned on its own too, and switched off: it follows, still off.
+        db::add_folder(&db, &old.join("deep")).unwrap();
+        db::set_folder_enabled(&db, &old.join("deep"), false).unwrap();
+        // Its name starts alike, but it is another folder.
+        let alike = dir.path().join("Packs 2");
+        write_wav(&alike.join("hat.wav"));
+        scan(&mut db, &alike, &mut |_, _| {}).unwrap();
+        let new = dir.path().join("Sounds");
+        fs::rename(&old, &new).unwrap();
+
+        let located = locate_folder(&mut db, &old, &new).unwrap();
+        assert_eq!(
+            located,
+            Located {
+                folder: new.clone(),
+                found: 2,
+                missing: 0
+            }
+        );
+        assert_eq!(
+            db::folders(&db).unwrap(),
+            [alike.clone(), new.clone(), new.join("deep")]
+        );
+        assert_eq!(db::disabled_folders(&db).unwrap(), [new.join("deep")]);
+        assert_eq!(db::file_id(&db, &new.join("kick.wav")).unwrap(), Some(id));
+        assert_eq!(collections_of(&db, id), ["drums"]);
+        assert_eq!(db::files_under(&db, &alike).unwrap().len(), 1);
+        assert!(db::files_under(&db, &old).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_folder_located_says_how_many_samples_are_missing() {
+        let dir = TempDir::new();
+        let mut db = memory_db();
+        let (old, _) = packs(&mut db, &dir);
+        let new = dir.path().join("Sounds");
+        fs::rename(&old, &new).unwrap();
+        fs::remove_file(new.join("deep").join("snare.wav")).unwrap();
+        let located = locate_folder(&mut db, &old, &new).unwrap();
+        assert_eq!((located.found, located.missing), (1, 1));
+    }
+
+    #[test]
+    fn a_folder_is_not_located_at_the_wrong_place() {
+        let dir = TempDir::new();
+        let mut db = memory_db();
+        let (old, id) = packs(&mut db, &dir);
+        write_wav(&old.join("hat.wav"));
+        index(&db, &old, &mut |_| {});
+        // Still there.
+        let new = dir.path().join("Sounds");
+        write_wav(&new.join("kick.wav"));
+        assert!(locate_folder(&mut db, &old, &new).is_err());
+
+        fs::remove_dir_all(&old).unwrap();
+        // One of its three samples only, a folder without any, none at all.
+        let other = dir.path().join("Other");
+        write_wav(&other.join("tom.wav"));
+        for wrong in [&new, &other, &dir.path().join("nowhere")] {
+            assert!(locate_folder(&mut db, &old, wrong).is_err());
+        }
+        // The folder it was in, though its samples would be there.
+        for name in ["kick.wav", "hat.wav"] {
+            write_wav(&dir.path().join(name));
+        }
+        assert!(locate_folder(&mut db, &old, dir.path()).is_err());
+        // Already followed, itself or with the folder holding it.
+        for name in ["hat.wav", "deep/snare.wav"] {
+            write_wav(&new.join(name));
+        }
+        scan(&mut db, &new, &mut |_, _| {}).unwrap();
+        assert!(locate_folder(&mut db, &old, &new).is_err());
+        // Not a scanned folder.
+        assert!(locate_folder(&mut db, &other, &new).is_err());
+
+        assert_eq!(db::file_id(&db, &old.join("kick.wav")).unwrap(), Some(id));
+        assert_eq!(collections_of(&db, id), ["drums"]);
     }
 
     #[test]

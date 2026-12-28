@@ -1210,6 +1210,13 @@ The two formats:
     folder, and not inside a folder switched off, whichever holds the other; worked out at each
     query, so changes on disk need nothing more.
   - `samplz folders` says "(off)", `enabled` in its JSON; no CLI command to switch one yet.
+  - Not found, a folder also has "Locate…" (`locateFolder` → `locate_folder` →
+    `samplz::locate_folder`): the folder chosen takes its place in `folders` and in the
+    samples' paths (`db::move_folder`, the scanned folders inside it too), so the `id`s stay;
+    then it is followed and caught up with. Refused when it holds less than half of the
+    samples known, `catch_up` forgetting the others, and when it is in the library already or
+    holds a folder that is. Not automatic: a folder renamed looks like a disk unplugged, and
+    nothing is seen while samplz is closed. No CLI command yet.
   - A Remove button each, confirmed through `window.__TAURI__.dialog.ask` (`dialog:default`).
     Commands `folders` and `remove_folder` (which stops watching through
     `Library::update_watched`).

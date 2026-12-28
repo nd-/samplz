@@ -317,7 +317,16 @@ async function showFolders() {
     const remove = document.createElement("button");
     remove.textContent = "Remove";
     remove.addEventListener("click", () => removeFolder(folder));
-    item.append(enabled, path, count, remove);
+    item.append(enabled, path, count);
+    if (!folder.found) {
+      const locate = document.createElement("button");
+      locate.textContent = "Locate…";
+      locate.title = "Renamed or moved? Choose where it is now: its samples keep their collections";
+      locate.setAttribute("aria-label", `Locate… ${folder.path}`);
+      locate.addEventListener("click", () => locateFolder(folder, locate));
+      item.append(locate);
+    }
+    item.append(remove);
     return item;
   });
   if (items.length === 0) {
@@ -347,11 +356,40 @@ async function setFolderEnabled(folder, enabled) {
   }
 }
 
+// A folder renamed or moved: its samples follow it to where it now is, with
+// their collections. Rust refuses a folder that does not hold them.
+async function locateFolder(folder, button) {
+  const to = await window.__TAURI__.dialog.open({
+    directory: true,
+    title: `Where is ${folder.path} now?`,
+    defaultPath: folder.path,
+  });
+  if (to === null) return;
+  button.disabled = true;
+  foldersStatus.textContent = `Looking for its samples in ${to}…`;
+  try {
+    const located = await invoke("locate_folder", { folder: folder.path, to });
+    await refresh();
+    await showFolders();
+    // The button is gone with its line: the focus stays in the window.
+    addFolderButton.focus();
+    const missing = located.missing > 0 ? `, ${located.missing} no longer there` : "";
+    foldersStatus.textContent = `${located.folder}: ${located.found} sample(s) found again${missing}.`;
+    await showLibraryProblems();
+  } catch (error) {
+    foldersStatus.textContent = `Error: ${error}`;
+    button.disabled = false;
+    button.focus();
+    showError(error);
+  }
+}
+
 async function removeFolder(folder) {
   const confirmed = await confirmAction(
     `Remove ${folder.path} from the library?\n\n` +
       `Its ${folder.samples} sample(s) leave the list. They stay in their collections, ` +
-      "and come back if the folder is added again. The audio files are not touched.",
+      "and come back if the folder is added again. The audio files are not touched." +
+      (folder.found ? "" : "\n\nRenamed or moved? Use Locate… instead: added under another name, its samples would be out of their collections."),
     "Remove folder",
   );
   if (!confirmed) return;

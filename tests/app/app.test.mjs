@@ -210,6 +210,30 @@ withApp("a folder unticked in the Folders window leaves its samples out, in the 
   assert.equal(app.cli("list").length, 3);
 });
 
+withApp("a scanned folder renamed is located, its collections kept, and followed again", async (app) => {
+  // The system's folder chooser is out of WebDriver's reach: the command
+  // itself, as the page sends it.
+  app.cli("add", join(app.samples, "Kick 01.wav"), "drums");
+  const moved = join(app.dir, "Renamed");
+  renameSync(app.samples, moved);
+  await app.waitFor('return invoke("folders").then((all) => all[0].found)', false);
+  const located = await app.run(
+    `return invoke("locate_folder", { folder: ${JSON.stringify(app.samples)}, to: ${JSON.stringify(moved)} })`,
+  );
+  assert.deepEqual(located, { folder: moved, found: 3, missing: 0 });
+  assert.deepEqual(
+    app.cli("search", "#drums").map((sample) => sample.path),
+    [join(moved, "Kick 01.wav")],
+  );
+  // Followed where it now is, a change seen live.
+  renameSync(join(moved, "Kick 01.wav"), join(moved, "Kick 02.wav"));
+  await app.waitFor("return samples.some((sample) => sample.path.endsWith('/Renamed/Kick 02.wav'))", true);
+  assert.equal(app.cli("search", "#drums").length, 1);
+  await app.restart();
+  await app.waitFor("return samples.length", 3);
+  assert.equal(app.cli("folders")[0].found, true);
+});
+
 withApp("samples exported are copied by Rust, the originals kept, nothing twice", async (app) => {
   // The system's folder chooser is out of WebDriver's reach: the command
   // itself, as the page sends it.

@@ -779,6 +779,31 @@ fn remove_folder(folder: PathBuf, library: State<Library>) -> Result<usize, Stri
     Ok(hidden)
 }
 
+/// Tells the library where a scanned folder not found now is (see
+/// `samplz::locate_folder`), then follows it there and catches up with what
+/// changed in it meanwhile.
+#[tauri::command(async)]
+fn locate_folder(
+    folder: PathBuf,
+    to: PathBuf,
+    library: State<Library>,
+) -> Result<samplz::Located, String> {
+    let mut db = db::open().map_err(|e| e.to_string())?;
+    let located = samplz::locate_folder(&mut db, &folder, &to).map_err(|e| e.to_string())?;
+    // Located from here on: what fails below is told, not taken for a refusal.
+    if let Err(error) = library.update_watched() {
+        eprintln!("Watched folders not updated: {error}");
+    }
+    if let Err(error) = samplz::watch::catch_up(&mut db, &located.folder, &mut |_| {}) {
+        library.problem(format!(
+            "{}: what changed in it was not applied ({error})",
+            located.folder.display()
+        ));
+    }
+    library.update_waveforms();
+    Ok(located)
+}
+
 /// Switches a scanned folder on or off (its box in the Folders window): off,
 /// it is still followed, its samples left out of every list. On again, the
 /// samples not measured meanwhile are.
@@ -1325,6 +1350,7 @@ fn main() {
             add_folder,
             folders,
             remove_folder,
+            locate_folder,
             set_folder_enabled
         ])
         .run(tauri::generate_context!())

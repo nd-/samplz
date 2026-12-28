@@ -282,7 +282,7 @@ fn vote(tempos: &[(f64, f32)]) -> Option<f64> {
             total + f64::from(*confidence),
         )
     });
-    (total > 0.0).then(|| sum / total)
+    (total > 0.0).then_some(sum / total)
 }
 
 /// How usual a tempo is: around 110, within about `width` octaves.

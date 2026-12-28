@@ -35,7 +35,8 @@ ever moving your files unless you ask.
 - **Mac:** macOS 11 or later, on Apple silicon or Intel.
 - **Linux:** a 64-bit Intel or AMD computer (x86_64) with glibc 2.35 or later: Ubuntu 22.04,
   Debian 12, Fedora 36 and later.
-- **Windows** is planned, but has never been built or tested.
+- **Windows:** each version has an installer, not signed yet and never tried on a real machine:
+  Windows is not supported yet.
 - **Nothing else to install:** each package carries its own ffmpeg, for conversions.
 - **No account, no licence key:** samplz is free software, and works without the network.
 
@@ -227,7 +228,7 @@ is shown in the inspector, the playback bar and the Length cell's tooltip.
 on the right](images/type-picker.png)
 
 - Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop".
-  There are 12 families and about 130 subtypes, after LANDR's and Splice's categories.
+  There are 12 families and about 120 subtypes, after LANDR's and Splice's categories.
 - Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and
   `HITS/Kick/MP2_Drums_1.wav` is a kick.
 - Double-click the Type cell to open the **type picker**:
@@ -416,8 +417,8 @@ mono and 16 bits; stereo `.rex` files were never tried.
   turntable: faster is higher.
 - **The playback bar shows what you hear**, with the file's own values in brackets: "100 BPM
   (120) · Bm (Am)".
-- **Only Tape is remembered between launches**, so the next session never starts out of tune or
-  out of tempo.
+- **Pitch, Fine and BPM are not remembered between launches** (Tape and the volume are), so the
+  next session never starts out of tune or out of tempo.
 
 ### Similar: sounds like this one
 
@@ -501,8 +502,8 @@ only shown dashed](images/inspector.png)
 - **Move a collection** by dragging it onto another at the top, or onto the section's title
   to bring it back to the top. With the keys: "Move to…" in its menu.
 - **Fold and unfold** a collection with its arrow, or ← and → on it. Remembered.
-- **Delete a collection** with its × or "Delete…" in its menu, confirmed: those inside it go
-  with it, the samples stay in the library.
+- **Delete a collection** with its × or "Delete…" in its menu, confirmed (unless Settings ›
+  Options says not to ask): those inside it go with it, the samples stay in the library.
 - The **Collections column** of the list shows each sample's collections, their paths in the
   tooltip.
 
@@ -595,12 +596,13 @@ samplz never moves, renames or deletes a file unless you ask for it.
   support samplz on Ko-fi, and **Check for updates**.
 - **Updates:** at each launch samplz asks GitHub whether a newer version is out. When one is,
   an **Update to 1.1.0** button appears in the header; it opens a window saying what changes,
-  where **Install and restart** downloads the new version, checks its signature, installs it
-  in place of this one and starts samplz again. Your library, collections and settings stay as they
-  are. It works with every package: the Mac's `.dmg`, the AppImage, and the `.deb` and `.rpm`,
-  which ask for your password to install. Settings › Options switches the check at launch
-  off; Settings › About › Check for updates still looks when asked. Not tried yet on a real
-  installation: the first version it can find is the one after 1.0.0.
+  where **Install and restart** downloads the new version, checks its signature, installs it in
+  place of this one and starts samplz again. Your library, collections and settings stay as
+  they are. It is made for every package: the Mac's `.dmg`, the AppImage, the `.deb` and
+  `.rpm`, which ask for your password to install, and the Windows installer. Settings › Options
+  switches the check at launch off; Settings › About › Check for updates still looks when
+  asked. Tried on a Mac, from 1.0.0 to 1.1.0; not yet on Linux with each package, nor on
+  Windows.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
   Similar compares by, volume, Loop, Autoplay and Tape.
@@ -628,9 +630,10 @@ for it.
 - **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they
   get in the way of a screen reader or of dictation.
 - **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open:
-  zooming the waveform and resizing the side panels still need the pointer, a sample's type
-  cannot be set from the keyboard, the waveform has no text alternative, and the layout does
-  not hold at 200 % in a small window. The interface has never been tried with a screen reader.
+  zooming the waveform and resizing the left column and the playback bar still need the
+  pointer, a sample's type cannot be set from the keyboard, the waveform has no text
+  alternative, and the layout does not hold at 200 % in a small window. The interface has never
+  been tried with a screen reader.
 
 ### Keyboard shortcuts
 
@@ -713,7 +716,9 @@ or to scan a large disk from a terminal.
 
 ### Known limitations
 
-- **Windows** has never been built or tested.
+- **Windows:** the installer is built and the automated tests pass there, but samplz has never
+  been tried on a real machine: playing, dragging into a DAW and following folders are
+  untested.
 - **Apple Loops in ALAC** and Apple's `.m4r` ringtones cannot be decoded yet. ALAC-encoded CAF
   files are counted as unreadable.
 - **Case of file names:** on Mac, the library compares file paths case-sensitively, so a rename

@@ -17,6 +17,6 @@ Only the latest release is fixed.
 
 - Updates are checked by samplz against a key built into the app: an update that is not signed
   with it is refused.  
-- The Mac's app is signed with an Apple Developer ID and notarized.  
+- The Mac's app is signed with an Apple Developer ID and notarised.  
 - The .rpm is signed with the OpenPGP key published at <https://samplz.app/samplz.asc>.  
 - The Windows installer is not signed yet.

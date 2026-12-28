@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Security
+
+- The command line shows its error messages without their control characters too, as it does a file's name.
+
 ## [1.2.2] - 2026-12-21
 
 Thanx Nodens for the tests!

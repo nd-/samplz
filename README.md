@@ -2,7 +2,7 @@
 
 # <img src="src-tauri/icons/icon-samplz.svg" alt="" width="40" align="center"> samplz
 
-Audio sample manager for Linux and macOS (and Windows, maybe, someday).  
+Audio sample manager for Linux and macOS (and Windows, not tried on a real machine yet).  
 Scan sample folders, gather them in collections, find them again and listen to them.
 
 ## What it does
@@ -26,7 +26,8 @@ A graphical interface, and a command line (`samplz`) for scripts. Every feature 
 Each version's packages are attached to its page of [GitHub Releases](https://github.com/nd-/samplz/releases), ffmpeg included (conversion needs nothing else):
 
 - **Mac**: `samplz_<version>_universal.dmg`, for Apple silicon and Intel, macOS 11 or later. Open it and drag samplz into Applications. It is signed with an Apple Developer ID and notarised by Apple: macOS opens it without a warning.
-- **Linux**, x86_64, from Ubuntu 22.04, Debian 12 or Fedora 36 on (glibc 2.35 or later): the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager, `sudo apt install ./samplz_*.deb` or `sudo dnf install ./samplz-*.rpm`; they use the system's own WebKitGTK. Elsewhere the AppImage, which carries its own: a browser saves it without the right to run, so `chmod +x samplz_*.AppImage`, then run it.
+- **Linux**, x86_64, from Ubuntu 22.04, Debian 12 or Fedora 36 on (glibc 2.35 or later): the `.deb` (Debian, Ubuntu) or the `.rpm` (Fedora), installed with the system's package manager, `sudo apt install ./samplz_*.deb` or `sudo dnf install ./samplz-*.rpm`, once Fedora knows samplz's key (`sudo rpm --import https://samplz.app/samplz.asc`); they use the system's own WebKitGTK. Elsewhere the AppImage, which carries its own: a browser saves it without the right to run, so `chmod +x samplz_*.AppImage`, then run it.
+- **Windows**: `samplz_<version>_x64-setup.exe`, not signed yet (Windows warns before its first run) and never tried on a real machine: not supported yet.
 
 Once installed, samplz tells you when a new version is out and installs it for you (Settings › Options switches the check off).
 

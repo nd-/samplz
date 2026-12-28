@@ -8,8 +8,8 @@
 // from its pulse alone (`Onsets::steady_tempo`): each block of 30 s goes
 // through bpm-key's estimator and the blocks vote. Measured within 4 %: right
 // 78.5 % of the time on the 664 two-minute pieces of GiantSteps Tempo
-// (electronic music) and 80.3 % on 198 pieces rendered from MIDI files of
-// steady tempo (pop and rock), right or at another octave 93.2 % and 97.5 %;
+// (electronic music) and 80.8 % on 198 pieces rendered from MIDI files of
+// steady tempo (pop and rock), right or at another octave 93.2 % and 98.0 %;
 // the pulse of samplz alone gave 50.6 % and 76.8 %, often taking a 128 for
 // an 85 (2:3).
 //

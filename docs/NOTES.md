@@ -225,7 +225,8 @@ machine yet (see "Known limitations").
   `\\?\C:\…` paths, different from the ones `notify` reports). Never hard-code `/` as a
   separator (`std::path::MAIN_SEPARATOR`).
 - `notify-debouncer-full` 0.7 (re-exports `notify` 8): folder watching. Groups the events of a
-  single file for 1 s, and matches both ends of a rename (`RenameMode::Both`), on Mac too.
+  single file for 1 s, and matches both ends of a rename (`RenameMode::Both`; not tried on
+  the Mac, where FSEvents sends them apart).
 - `clap` 4 (feature `derive`): subcommands are the `enum Command` in `main.rs`; the `///`
   comments become `samplz help`.
 - `trash` 5: "Move file(s) to the trash" (freedesktop trash on Linux, the Finder's on Mac, the
@@ -287,8 +288,11 @@ not exist on Linux.
   - `src/sound_type.rs`: the kind of sound.
   - `src/query.rs`: the search box's text and filters, shared by the command line and the
     interface.
-- The interface's Rust side: `src-tauri/src/main.rs` (commands, audio thread) and
-  `src-tauri/src/library.rs` (live following, background waveforms).
+  - `src/test_support.rs`: what the tests share (paths written the system's way).
+- The interface's Rust side: `src-tauri/src/main.rs` (commands, audio thread),
+  `src-tauri/src/library.rs` (live following, background waveforms),
+  `src-tauri/src/looping.rs` (a sound going round) and `src-tauri/src/stretch.rs` (tempo and
+  pitch).
 - Its page, in `ui/`:
   - `index.html`, `style.css`, `theme.js` (the theme, applied before the first paint).
   - The scripts, classic ones loaded in order by `index.html` (`base.js` shared helpers and
@@ -409,8 +413,8 @@ Tables:
     `#name` reads in the search and the inspector's box takes names separated by spaces.
   - The tree is read whole by `db::Tree` (the collections are few) to work out paths, those
     inside one and the `#name`s; `db::search` then names the `id`s in its query.
-  - a sample forgotten by the database leaves its
-  collections, a hidden one stays in them and comes back with its folder.
+  - A sample forgotten by the database leaves its collections, a hidden one stays in them and
+    comes back with its folder.
 - `colors`: the palette (name, `#rrggbb`, position; 10 colours from migration 4).
   `collections` have a `color_id` (`ON DELETE SET NULL`).
 
@@ -456,8 +460,8 @@ Waveforms:
     `SampleInfo::crest_db`, shown in the RMS and Crest columns and the inspector's Details;
   - the tempo detected from the sound (`detected_bpm`, see `pulse` below);
   - the timbre (`timbre`, see `src/timbre.rs` below);
-  - `measured` = 9 (`MEASURED` in `db.rs`; migration 22 left the sounds of 10.24 s or less
-    at 9, the others measured again for their finer peaks).
+  - `measured` = 9 (`MEASURED` in `db.rs`; migration 22 took the sounds of 10.24 s or
+    less to 9 as they were, the others measured again for their finer peaks).
 - A row with `measured` below `MEASURED` is stale: the background thread measures it again
   once, telling the page every 5 s so that the columns fill in; the older
   loudness is shown meanwhile.
@@ -680,7 +684,8 @@ The two formats:
     - The Mac job signs and notarises: Tauri imports the certificate into a keychain of its
       own, signs, notarises and staples the `.app`, then the job notarises and staples the
       `.dmg`, and `spctl` checks both.
-    - Secrets of the repository: `APPLE_CERTIFICATE` (the `.p12` in base64),
+    - Secrets, in the repository's `release` environment (open to the tags `v*` and to `main`
+      only, each run waiting for an approval): `APPLE_CERTIFICATE` (the `.p12` in base64),
       `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` ("Developer ID Application: <name>
       (<Team ID>)"), `APPLE_API_ISSUER`, `APPLE_API_KEY` (the App Store Connect API key's Key
       ID) and `APPLE_API_PRIVATE_KEY` (the `.p8`'s text, written to a file of the job,
@@ -737,21 +742,21 @@ The two formats:
     - Release workflow (`.github/workflows/release.yml`): `src-tauri/tauri.updater.json`
       (`bundle.createUpdaterArtifacts`) is merged by the workflow only (`--config` given
       twice), so that a build without the private key still works; the builds get
-      `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the repository's
-      secrets) and leave a `.sig` beside each package (`.AppImage.sig`, `.deb.sig`, `.rpm.sig`,
-      `samplz.app.tar.gz.sig`, the `.tar.gz` made after the `.app` is notarised); the Mac's
-      `samplz.app.tar.gz` is attached as `samplz_<version>_universal.app.tar.gz`.
+      `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the same
+      environment's secrets) and leave a `.sig` beside each package (`.AppImage.sig`,
+      `.deb.sig`, `.rpm.sig`, `samplz.app.tar.gz.sig`, the `.tar.gz` made after the `.app` is
+      notarised); the Mac's `samplz.app.tar.gz` is attached as
+      `samplz_<version>_universal.app.tar.gz`.
     - Manifest: the job `manifest` downloads the release's `.sig` files and writes
       `latest.json` (the changelog's section as notes; the universal `.app` for
       `darwin-aarch64` and `darwin-x86_64`, the AppImage for `linux-x86_64` and
       `linux-x86_64-appimage`, the `.deb` and `.rpm` for their own keys).
-    - The key: made with
-      `cargo tauri signer generate -w ~/.tauri/samplz/updater/samplz-updater.key`, its `.pub`
-      in `tauri.conf.json`, the two secrets set
-      (`gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/samplz/updater/samplz-updater.key`).
-      Its password
-      is kept by the user alone; the key is never in the repository nor pasted anywhere, and
-      copies are kept: losing it means the installed versions can no longer be updated.
+    - The key: made with `cargo tauri signer generate -w
+      ~/.tauri/samplz/updater/samplz-updater.key`, its `.pub` in `tauri.conf.json`, the two
+      secrets set (`gh secret set TAURI_SIGNING_PRIVATE_KEY --env release <
+      ~/.tauri/samplz/updater/samplz-updater.key`). Its password is kept by the user alone; the
+      key is never in the repository nor pasted anywhere, and copies are kept: losing it means
+      the installed versions can no longer be updated.
     - Tried for real on the Mac: 1.0.0, installed from its `.dmg`, offered 1.1.0 and installed
       it (13 December 2026). Remaining: on Linux, with each package.
 13. ⏳ The presentation site, `site/`, for `https://samplz.app`.
@@ -785,8 +790,9 @@ The two formats:
     - Credits and licence in `legal.html`, as the README's: a dependency credited there is
       credited here too, by hand (`tests/credits.rs` checks the README only). The fonts'
       licences are copied into `site/fonts`.
-    - At each release, the version in `index.html` and `download.js` is changed (the packages'
-      links name it): `grep -rn 1.0.0 site` finds every place.
+    - At each release, the version in `site/index.html` is changed (the packages' links name
+      it): `grep -n 1.2.2 site/index.html`, with the version replaced, finds every place.
+      `guide.html` takes its own from `tauri.conf.json` when made again.
     - `matomo.js`: the publisher's Matomo (`stats.samplz.app`, site 7), without cookies;
       Matomo's own settings shorten the IP addresses. The AppImage counts as a download
       (`addDownloadExtensions`); the opt-out is in `legal.html`.
@@ -922,7 +928,7 @@ The two formats:
   - Everything placed along the waveform goes through `viewPercent`: the canvas's columns, the
     ruler (finer steps when zoomed, small ticks shifted to start at a whole one), the attacks'
     marks, the region lit, the playhead (`placePlayhead`), and the pointer back to a time
-    (`regionAt`); what is outside the part shown is placed past `#wave-box`'s edges, which cut
+    (`timeAt`); what is outside the part shown is placed past `#wave-box`'s edges, which cut
     it.
   - Zoom stops where one of the peaks the page got would be wider than 4 px (`maxPeakWidth`):
     the 1024, or a long sound's finer ones (one every 10 ms, see Waveforms), down to about 4 s
@@ -941,7 +947,7 @@ The two formats:
 
 - Playback bar's height: a handle above it (`#player-resizer`) changes it by dragging, the
   waveform taking the height (`setPlayerHeight`): never under what its controls need, nor over
-  half the window (`max-height: 50vh`); a double-click restores its own height; kept in
+  half the window (`max-block-size: 50vh`); a double-click restores its own height; kept in
   `localStorage` (`playerHeight`).
 - Preview controls, in the playback bar (`#player`, `playOrPause`, `Looping`, `AudioRequest`):
   - Layout: `#player` sits above the status line, 104 px at least, about 137 px with its two
@@ -980,15 +986,16 @@ The two formats:
     request to notice a sound's end, then sends `playback-ended` with the number the page gave
     the sound (`play`'s `id`); the page ignores the end of a sound already replaced. The thread
     is started in Tauri's `setup`, for its `AppHandle`.
-  - The header holds the search box, Folders…, Settings… and Support; these buttons and the
-    LOOP and AUTO switches have an icon before their word (`.icon`: inline SVG in the text's
-    colour, `aria-hidden`, the word naming the control; no icon font nor library).
+  - The header holds the search box, Update when a version is found, Folders…, Settings… and
+    Support; these buttons and the LOOP, AUTO and TAPE switches have an icon before their word
+    (`.icon`: inline SVG in the text's colour, `aria-hidden`, the word naming the control; no
+    icon font nor library).
 - Pitch and tempo (`#pitch-options`, `makeKnob`, `src-tauri/src/stretch.rs`):
-  - Groups: knobs in three groups (`.knob-group`, a box of `--surface` titled in small capitals
-    over a line, `.knob-head`):
+  - Groups: knobs in three groups (`#player-knobs`, `.knob-group`, a box of `--surface` titled
+    in small capitals over a line, `.knob-head`):
     - Transpose (`role="group"`: Pitch in semitones, -24 to +24, a large 48 px knob, and Fine
       in cents, ±50, a small 32 px one beside it, lower);
-    - Tempo (`role="group"`: BPM alone; TAPE sits in the Play row, `#player-knobs`);
+    - Tempo (`role="group"`: BPM alone; TAPE sits in the Play row);
     - Vol, its title the slider's label.
   - Knob names are for screen readers only (`.for-readers` labels, tooltips giving unit and
     range); each value is written inside its ring without unit (`#pitch-value`, `#fine-value`,
@@ -1026,8 +1033,8 @@ The two formats:
     speed.
   - The bar shows the tempo and key heard, the file's own in brackets ("100 BPM (120) · Bm
     (Am)").
-  - Only Tape is remembered (`localStorage`): a library heard out of tune at the next start
-    would mislead.
+  - Tape and Vol are remembered (`localStorage`), never Pitch, Fine nor BPM: a library heard
+    out of tune at the next start would mislead.
 
 ### Regions
 
@@ -1242,9 +1249,10 @@ The two formats:
   - Then what narrows the list as chips (`filterChip`): the view (Favorites, Unsorted,
     Duplicates: the first chip, its × back to All samples, `openView("all")`,
     `.filter-chip.view`); the open collection after its colour's dot, its × closing it
-    (`openCollection(null)`; redrawn with the collections); each word of the search box written
+    (`openCollection(null)`; redrawn with the collections); the open folder, its × closing it;
+    and each word of the search box written
     as typed ("bpm:120", "#kick", so that the chips teach the box's writing), its × taking it
-    out (`setSearchWords`); and the open folder, its × closing it.
+    out (`setSearchWords`).
   - Clear goes back to All samples and empties the box.
   - At the right the hints ("↑↓ browse · space play…"), which give way first in a narrow
     window.
@@ -1443,7 +1451,7 @@ The two formats:
     - The menu waits for `collections_holding` before showing, and Esc or a press elsewhere
       meanwhile cancels it: each opening is numbered in `menuOpening`, which closing moves on.
     - In an open collection, remove from it.
-  - Files actions of the row menu (an explicit action, see the design decisions):
+  - File actions of the row menu (an explicit action, see the design decisions):
     - "Rename file…" (one sample: the button turns into a box holding the name without its
       extension, which is kept; `rename_sample`).
     - "Move file(s) to the trash…" (the selection, always asked first, whatever the Settings
@@ -1464,7 +1472,8 @@ The two formats:
     sound playing on (`refresh({ stopIfGone: false })`).
     - Removing is not confirmed (only links go); deleting a collection (×) is.
     - Commands `collections`, `create_collection`, `delete_collection`, `add_to_collection`,
-      `remove_from_collection`; `search` takes the open `collection`. No CLI command yet.
+      `remove_from_collection`; `search` takes the open `collection`. On the command
+      line `samplz add`, `remove` and `collections`; none to rename or delete one yet.
   - Folding and width: the column folds into a thin strip (‹ / › button, Ctrl+B / Cmd+B),
     remembered in `localStorage`.
     - Its width changes by dragging its right edge (`#collections-resizer`, 120 px to half the
@@ -1490,9 +1499,9 @@ The two formats:
     each drawing, nothing stored), in the tree and the open folder's chip (`folderName`); the
     full path stays in the tooltip. Not yet a name of one's choosing (TODO: a `label` column).
   - A click on a folder's line opens it in the list, the folders below included, as a
-    collection (`openFolder`, `currentFolder` in `collections.js`): one of the Library's views,
-    a collection or a folder is open, never two; its chip in the context bar closes it, Clear
-    too.
+    collection (`openFolder` in `tree.js`, `currentFolder` in `collections.js`): one of the
+    Library's views, a collection or a folder is open, never two; its chip in the context bar
+    closes it, Clear too.
   - `search` and `similar` are sent `folder` only then (`query::Filters`, which gathers the
     text, the favorites, the collection and the folder; whole folder names compared,
     `Path::starts_with`, after the SQL query like `bpm:`), so that the search box, the filters
@@ -1574,8 +1583,9 @@ The two formats:
   - The encoding is done by **ffmpeg**, a separate program (`src/convert.rs`: `SAMPLZ_FFMPEG`,
     else the `samplz-ffmpeg` bundled next to the app's program, else `ffmpeg` in the `PATH`,
     then in `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin`, since an app opened
-    from the Finder or the Dock gets a minimal `PATH`; written to a hidden `.name.ext.part` the
-    folder watcher ignores, then renamed): every format, and no sound held in samplz's memory.
+    from the Finder or the Dock gets a minimal `PATH`; written to a hidden
+    `.name.ext.<unique>.part` the folder watcher ignores, then renamed): every format, and no
+    sound held in samplz's memory.
   - The packages bundle an LGPL, audio-only ffmpeg as a Tauri sidecar (`externalBin`), signed
     with the app on Mac (step 11).
 
@@ -1632,7 +1642,9 @@ The two formats:
       a colour by painting a pixel, the computed value being `oklch(…)`, not `rgb(…)`; the logo
       keeps its amber.
   - `--signal` is the same accent, for what is switched on; `--selected` is the accent at 15 %
-    over the background (selection, open collection, the inspector's chips); `--surface` the side columns
+    over the background (the regions chosen on the waveform, the type picker's open family, the
+    suggestion chosen under the search box, the Settings' tab shown; the list's selected rows
+    have their own mix, at 18 %); `--surface` the side columns
     and windows, `--header` the header, the list's header and the playback bar, `--field` text
     boxes; `--hover`, `--stripe`, `--signal-soft`, `--button`, `--button-hover` derived with
     `color-mix`.
@@ -1648,8 +1660,8 @@ The two formats:
   - The header (48 px): the app's name and its logo (the five bars of
     `src-tauri/icons/icon-samplz.svg`, inline), as wide as the collections column
     (`--collections-width`, set on the page by `setCollectionsWidth`), the search box with its
-    `/` hint (the key goes to it, its text selected), then Folders… and Settings… at the right
-    end.
+    `/` hint (the key goes to it, its text selected), then at the right end
+    Update when a version is found, Folders…, Settings… and Support.
 - Focus: nothing is styled on `:focus` (`outline: none`, no border nor background of its own).
   - `:focus-visible` gets a 2 px line in the accent, 1 px off, for every control alike: a text
     box always (it matches whenever focused), a button, a slider or a switch only when reached
@@ -1660,10 +1672,10 @@ The two formats:
     keys, it is outlined like any button.
   - The list (`main`), focused only to get the keys, shows nothing; a tempo or a key being
     edited keeps its own inner line, the cell cutting anything drawn outside it.
-- Spacing: every padding, margin and gap of `ui/style.css` comes from the `--space-1` …
+- Spacing: most paddings, margins and gaps of `ui/style.css` come from the `--space-1` …
   `--space-12` variables of `:root` (named after tenths of a rem: 0.1, 0.2, 0.3, 0.4, 0.6, 0.8,
-  1.2 rem); only `0` and the playhead's centring `-1px` stay raw. Use the scale for any new
-  spacing rather than a new value.
+  1.2 rem); some, in the inspector and the left column mostly, are still raw pixels. Use the
+  scale for any new spacing rather than a new value.
   - Sides are written as logical properties: `margin-inline-start`, `padding-block-end`,
     `border-inline-end`, `text-align: start`, and `padding-block` / `padding-inline` rather
     than a four-value shorthand, never `-left`, `-right`, `-top` or `-bottom` (in JavaScript
@@ -1848,7 +1860,7 @@ The two formats:
   say it, a subtype.
   - The list merges LANDR's and Splice's instrument categories: Drums, Bass, Brass & Woodwinds,
     Guitar, Keys, Synth, Strings, Percussion, Pitched Percussion, Vocals, FX, plus Music for a
-    whole piece (Freesound's Broad Sound Taxonomy), about 130 subtypes; Splice's "character"
+    whole piece (Freesound's Broad Sound Taxonomy), about 120 subtypes; Splice's "character"
     subtypes (clean, riffs, chords…) left out, but breaks and fills.
   - A type is stored as `family` or `family/subtype` ("drums/kick"): a subtype's id may be in
     several families (double bass in Bass and Strings, electric in Guitar and Bass).
@@ -1890,8 +1902,8 @@ The two formats:
     240 px to half the window, double-click for the default), remembered in `localStorage`
     (`infoWidth`, applied by `settings.js`, after `player.js`, since it redraws the waveform).
     The edge is a focusable `separator` (`aria-valuenow` in pixels): ← widens and → narrows by
-    16 px, Home the default, End the widest, these keys stopping there. `#info` no longer
-    scrolls: `#inspector` does, so that the edge stays put.
+    16 px, Home the default, End the widest, these keys stopping there. `#info` does not
+    scroll: `#inspector` does, so that the edge stays put.
   - A value of the top (`#inspect-props dd`) cut short gets its whole text as tooltip, worked out
     when the pointer comes over it (`pointerover`), the width having maybe changed since.
   - Nothing selected: a line saying what to do.
@@ -1921,8 +1933,8 @@ The two formats:
     then every sample measured that the filters keep, nearest by timbre first (`similar`
     command → `samplz::query::similar`, shared with `samplz similar`; the whole library, the
     virtual list drawing only the rows on screen).
-  - With several references, a sample is as far as from the one it sounds least like (an AND),
-    so that the list holds the sounds like all of them.
+  - With several references, a sample is as far as it is from the one it sounds least like (an
+    AND), so that the list holds the sounds like all of them.
   - The Match column is shown only then (a thin bar and a percentage, 1 − distance ÷ (1.25 ×
     the farthest listed, worked out once per list), so that the farthest keeps a fifth; the
     distance itself in the tooltip).
@@ -1994,8 +2006,8 @@ The two formats:
   public the same day, numbered from 1.0.0, the first version published):
   - Every name changed, the identifier too (so the web view's storage and the window state of
     samplr are not taken over), and `SAMPLZ_DB`, `SAMPLZ_FFMPEG`.
-  - The database is: `db::take_over_old_name` renames the data folder `samplr` and its
-    `samplr.db` (with `-wal` and `-shm`) when no `samplz` folder is there yet.
+  - The database is taken over: `db::take_over_old_name` renames the data folder `samplr` and
+    its `samplr.db` (with `-wal` and `-shm`) when no `samplz` folder is there yet.
   - What keeps the old name on purpose: the signing files, out of the repository; the local
     clone's folder may still be called `samplr`.
 - **Identifier `app.samplz.desktop`** since 13 December 2026, after the site's domain

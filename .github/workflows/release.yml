@@ -6,13 +6,13 @@
 # are the version's section of CHANGELOG.md. The draft is published by hand,
 # once the packages are tried.
 #
-# The Mac's: signed with the Developer ID of the repository's secrets (Tauri
+# The Mac's: signed with the Developer ID of the environment's secrets (Tauri
 # imports APPLE_CERTIFICATE into a keychain of its own), the .app notarised and
 # stapled by Tauri, the .dmg around it by notarytool here.
 #
 # The updater (tauri-plugin-updater): each package is also signed with the
 # updater's own key (TAURI_SIGNING_PRIVATE_KEY and its password, the
-# repository's secrets; tauri.updater.json asks for it), its .sig attached
+# environment's secrets; tauri.updater.json asks for it), its .sig attached
 # with it, and latest.json, written from them, names the version, its notes
 # and each system's package. The app reads it at
 # releases/latest/download/latest.json: a draft is not seen until published.

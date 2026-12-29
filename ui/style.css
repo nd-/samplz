@@ -952,77 +952,91 @@ dialog::backdrop {
 	min-inline-size: 0;
 }
 
-#workspace[aria-busy="true"] > :not(#scan-overlay) {
-	opacity: 0.35;
-}
-
-#scan-overlay {
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-start: 50%;
-	transform: translate(-50%, -50%);
-	z-index: 5;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: var(--space-6);
-	max-inline-size: min(28rem, 80%);
-	padding: var(--space-12);
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: var(--surface);
-	color: var(--fg);
-	text-align: center;
-	pointer-events: none;
-}
-
-#scan-overlay[hidden] {
-	display: none;
-}
-
-#scan-overlay-name {
-	max-inline-size: 100%;
-	overflow: hidden;
-	font-weight: 500;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-#scan-overlay-count {
-	font-family: var(--font-mono);
+/* What runs in the background, above the columns' names: each a strip that
+   fills up under its own text. */
+#activity {
+	flex: none;
 	font-variant-numeric: tabular-nums;
 }
 
-.spinner {
-	inline-size: 40px;
-	block-size: 40px;
-	animation: spin 0.9s linear infinite;
+#scanning,
+#measuring {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--space-6);
+	block-size: 24px;
+	padding-inline: var(--space-12);
+	border-block-end: 1px solid var(--border);
+	white-space: nowrap;
 }
 
-.spinner circle {
-	fill: none;
-	stroke-width: 4;
+#measuring[hidden] {
+	display: none;
 }
 
-.spinner-track {
-	stroke: var(--border);
+/* Not `display: none`: the scan's name, empty, is announced when it comes. */
+#scanning:has(#scan-bar[hidden]) {
+	block-size: 0;
+	border: none;
+	overflow: hidden;
 }
 
-.spinner-arc {
-	stroke: var(--wave);
-	stroke-linecap: round;
-	stroke-dasharray: 32 126;
+#activity span span {
+	position: relative;
 }
 
-@keyframes spin {
+#scan-name,
+#measure-name {
+	flex: 1;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+}
+
+#activity .percent {
+	min-inline-size: 3em;
+	font-weight: 600;
+	text-align: end;
+}
+
+#activity progress {
+	appearance: none;
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	border: none;
+	background: color-mix(in srgb, var(--wave) 12%, var(--bg));
+}
+
+#activity progress[hidden] {
+	display: none;
+}
+
+#activity progress::-webkit-progress-bar {
+	background: none;
+}
+
+#activity progress::-webkit-progress-value {
+	border-inline-end: 2px solid var(--wave);
+	background: color-mix(in srgb, var(--wave) 42%, var(--bg));
+}
+
+/* The files are being counted: nothing to fill up yet. */
+#activity progress:indeterminate {
+	animation: counting 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes counting {
 	to {
-		transform: rotate(1turn);
+		background: color-mix(in srgb, var(--wave) 42%, var(--bg));
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.spinner {
-		animation-duration: 3s;
+	#activity progress:indeterminate {
+		animation: none;
 	}
 
 	.chevron {
@@ -2473,12 +2487,6 @@ tbody tr.in-path td.name {
 	font-weight: 600;
 }
 
-#status-box {
-	display: flex;
-	align-items: center;
-	gap: var(--space-6);
-}
-
 #error-box {
 	position: fixed;
 	z-index: 20;
@@ -2534,25 +2542,6 @@ tbody tr.in-path td.name {
 	font-size: 1.3rem;
 	line-height: 1;
 	cursor: pointer;
-}
-
-#scan-bar {
-	inline-size: 12rem;
-}
-
-#measuring {
-	display: flex;
-	align-items: center;
-	gap: var(--space-6);
-	font-variant-numeric: tabular-nums;
-}
-
-#measuring[hidden] {
-	display: none;
-}
-
-#measure-bar {
-	inline-size: 8rem;
 }
 
 footer {

@@ -174,20 +174,19 @@ test("a folder added is scanned, its progress shown", async ({ page }) => {
   await openFolders(page);
   await expect(page.locator("#add-folder")).toHaveText("Add a folder");
   await page.locator("#add-folder").click();
-  // Told in the window too: its veil dims the status line behind.
+  // Told in the window too: its veil dims the strip above the list.
   await expect(page.locator("#folders-status")).toHaveText("Scanning /new… 3 / 3");
-  await expect(page.locator("#status")).toHaveText("Scanning /new… 3 / 3");
   await expect(page.locator("#add-folder")).toBeDisabled();
-  // The list dimmed under a spinning wheel, the folder's name and the count.
-  await expect(page.locator("#workspace")).toHaveAttribute("aria-busy", "true");
-  await expect(page.locator("#scan-overlay")).toBeVisible();
-  await expect(page.locator("#scan-overlay-name")).toHaveText("Scanning new…");
-  await expect(page.locator("#scan-overlay-count")).toHaveText("3 / 3");
-  await expect.poll(() => page.locator("#list").evaluate((list) => getComputedStyle(list).opacity)).toBe("0.35");
+  // Above the columns, and no longer in the status line.
+  await expect(page.locator("#scan-name")).toHaveText("Scanning new…");
+  await expect(page.locator("#scan-count")).toHaveText("3 / 3");
+  await expect(page.locator("#scan-percent")).toHaveText("100 %");
+  await expect(page.locator("#scan-bar")).toHaveJSProperty("value", 3);
+  await expect(page.locator("#status")).toHaveText("50 sample(s)");
+  await expect(page.locator("#list")).toHaveCSS("opacity", "1");
 
   await expect(page.locator("#folders-status")).toHaveText("3 sample(s) saved, 0 unreadable.");
-  await expect(page.locator("#scan-overlay")).toBeHidden();
-  await expect(page.locator("#workspace")).not.toHaveAttribute("aria-busy");
+  await expect(page.locator("#scan-name")).toHaveText("");
   await expect(page.locator("#status")).toHaveText("3 sample(s) saved, 0 unreadable.");
   await expect(page.locator("#scan-bar")).toBeHidden();
   await expect(page.locator("#add-folder")).toBeEnabled();

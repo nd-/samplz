@@ -70,8 +70,7 @@ function dragImage(label) {
 // system's own window; scanning a big folder takes a while, during which the
 // button stays disabled.
 const addFolderButton = document.getElementById("add-folder");
-// What a scan is doing, in the status line and in the Folders window, whose
-// veil dims the status line behind it.
+// What is told in the Folders window too: its veil dims the rest of the page.
 const foldersStatus = document.getElementById("folders-status");
 
 function scanStatus(text) {
@@ -84,26 +83,32 @@ function scanStatus(text) {
 // (the files are being counted); then it fills up.
 let scanning = null;
 const scanBar = document.getElementById("scan-bar");
-// Meanwhile the list is dimmed under a spinning wheel, the folder's name and
-// the count: a big folder takes minutes. The list stays usable, and the
-// status line already tells screen readers, so the wheel is hidden from them.
-const workspace = document.getElementById("workspace");
-const scanOverlay = document.getElementById("scan-overlay");
-const scanOverlayName = document.getElementById("scan-overlay-name");
-const scanOverlayCount = document.getElementById("scan-overlay-count");
+// Above the list, which stays usable. Only the folder's name is announced,
+// not each step of the count.
+const scanName = document.getElementById("scan-name");
+const scanCount = document.getElementById("scan-count");
+const scanPercent = document.getElementById("scan-percent");
 
-function showScanOverlay(folder) {
+// Rounded down: 100 % only once all is done.
+const percent = (done, total) => (total > 0 ? `${Math.floor((done / total) * 100)} %` : "");
+
+function showScan(folder) {
   const name = folder.split(/[\\/]/).filter(Boolean).pop() ?? folder;
-  scanOverlayName.textContent = `Scanning ${name}…`;
-  scanOverlayName.title = folder;
-  scanOverlayCount.textContent = "";
-  scanOverlay.hidden = false;
-  workspace.setAttribute("aria-busy", "true");
+  scanName.textContent = `Scanning ${name}…`;
+  scanName.title = folder;
+  scanCount.textContent = "";
+  scanPercent.textContent = "";
+  scanBar.removeAttribute("value");
+  scanBar.hidden = false;
+  foldersStatus.textContent = `Scanning ${folder}…`;
 }
 
-function hideScanOverlay() {
-  scanOverlay.hidden = true;
-  workspace.removeAttribute("aria-busy");
+function hideScan() {
+  scanName.textContent = "";
+  scanName.title = "";
+  scanCount.textContent = "";
+  scanPercent.textContent = "";
+  scanBar.hidden = true;
 }
 
 window.__TAURI__.event.listen("scan-progress", (event) => {
@@ -111,8 +116,9 @@ window.__TAURI__.event.listen("scan-progress", (event) => {
   const { done, total } = event.payload;
   scanBar.max = total;
   scanBar.value = done;
-  scanStatus(`Scanning ${scanning}… ${done} / ${total}`);
-  scanOverlayCount.textContent = `${done} / ${total}`;
+  scanCount.textContent = `${done} / ${total}`;
+  scanPercent.textContent = percent(done, total);
+  foldersStatus.textContent = `Scanning ${scanning}… ${done} / ${total}`;
 });
 
 async function addFolder() {
@@ -128,11 +134,8 @@ async function addFolder() {
 
 async function scanFolder(folder) {
   addFolderButton.disabled = true;
-  scanStatus(`Scanning ${folder}…`);
   scanning = folder;
-  scanBar.removeAttribute("value");
-  scanBar.hidden = false;
-  showScanOverlay(folder);
+  showScan(folder);
   try {
     const added = await invoke("add_folder", { folder });
     await search();
@@ -145,8 +148,7 @@ async function scanFolder(folder) {
     showError(error);
   } finally {
     scanning = null;
-    scanBar.hidden = true;
-    hideScanOverlay();
+    hideScan();
     addFolderButton.disabled = false;
   }
 }
@@ -154,10 +156,11 @@ async function scanFolder(folder) {
 addFolderButton.addEventListener("click", addFolder);
 
 // The background pass measuring the samples (waveform, loudness, tempo,
-// timbre), at the right of the status line while it runs.
+// timbre), above the list while it runs.
 const measuring = document.getElementById("measuring");
 const measureBar = document.getElementById("measure-bar");
 const measureCount = document.getElementById("measure-count");
+const measurePercent = document.getElementById("measure-percent");
 
 // The pass's last news: also told over the waveform of a sample being
 // decoded (`renderWaveProgress`).
@@ -170,6 +173,7 @@ window.__TAURI__.event.listen("measure-progress", (event) => {
   measureBar.max = total;
   measureBar.value = done;
   measureCount.textContent = `${done} / ${total}`;
+  measurePercent.textContent = percent(done, total);
   renderWaveProgress();
 });
 

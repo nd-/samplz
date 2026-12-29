@@ -67,6 +67,20 @@
     </div>
     <button id="weights-reset" type="button" title="Every slider back to 100 %. A double-click on a slider brings it back alone">Reset</button>
   </section>
+  <div id="activity">
+    <span id="scanning">
+      <progress id="scan-bar" aria-labelledby="scan-name" hidden></progress>
+      <span id="scan-name" role="status"></span>
+      <span id="scan-count"></span>
+      <span id="scan-percent" class="percent"></span>
+    </span>
+    <span id="measuring" hidden title="The waveform, loudness, tempo and timbre of each sample, measured once in the background. Similar compares only the samples measured.">
+      <progress id="measure-bar" aria-labelledby="measure-name"></progress>
+      <span id="measure-name">Analysing your samples…</span>
+      <span id="measure-count"></span>
+      <span id="measure-percent" class="percent"></span>
+    </span>
+  </div>
   <div id="list-head">
     <table>
       <colgroup>
@@ -82,11 +96,6 @@
       <tbody id="samples"></tbody>
     </table>
   </main>
-  <div id="scan-overlay" aria-hidden="true" hidden>
-    <svg class="spinner" viewBox="0 0 48 48"><circle class="spinner-track" cx="24" cy="24" r="20"/><circle class="spinner-arc" cx="24" cy="24" r="20"/></svg>
-    <span id="scan-overlay-name"></span>
-    <span id="scan-overlay-count"></span>
-  </div>
   </div>
   <aside id="info">
     <span id="info-resizer" class="resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="info" aria-label="Inspector width" title="Drag to widen, or ← → once focused; double-click or Home for the default width"></span>
@@ -211,11 +220,7 @@
     <div id="type-results" hidden></div>
   </div>
   <footer>
-    <span id="status-box">
-      <progress id="scan-bar" hidden></progress>
-      <span id="status" role="status"></span>
-    </span>
-    <span id="measuring" hidden title="The waveform, loudness, tempo and timbre of each sample, measured once in the background. Similar compares only the samples measured.">Measuring the sounds <progress id="measure-bar"></progress> <span id="measure-count"></span></span>
+    <span id="status" role="status"></span>
   </footer>
   <div id="error-box" role="alert" hidden>
     <span id="error-text"></span>

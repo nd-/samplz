@@ -43,11 +43,12 @@ test("the page says its language and its title, and has its landmarks", async ({
 });
 
 // A sample being decoded while the background pass runs: the box over
-// its waveform.
+// its waveform; a scan too, beside the pass in the strip above the list.
 async function decodingSample(page) {
   await page.evaluate(() => {
     window.__delay = (command) => (command === "waveform" ? 10_000 : 0);
     window.__emit("measure-progress", { done: 120, total: 2507 });
+    showScan("/lib/Kits");
   });
   await name(page, 2).click();
   await page.evaluate(() => window.__emit("waveform-progress", { path: samples[selected].path, fraction: 0.42 }));

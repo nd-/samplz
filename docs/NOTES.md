@@ -1162,24 +1162,23 @@ The two formats:
 
 ### Library and folders
 
-- Adding a folder (`add_folder`, `samplz::scan`, `#scan-overlay`):
+- Adding a folder (`add_folder`, `samplz::scan`, `#activity`):
   - A folder dropped on the window from a file manager, anywhere but on a collection, is
     scanned (`folders_among` keeps the folders among the paths; asked as the drag comes in too,
     to outline the list, `folder-drop`; a drop during a scan is refused with an error).
   - "Add a folder" in the Folders window opens the system's folder chooser
     (`tauri-plugin-dialog`, `window.__TAURI__.dialog`, `dialog:default`); the window stays
-    open, lists the new folder and tells the scan's progress (`#folders-status`, `scanStatus`,
-    its veil dimming the status line).
+    open, lists the new folder and tells the scan's progress (`#folders-status`, its veil
+    dimming the strip above the list).
   - `add_folder` scans like `samplz scan`, both through `samplz::scan` (`src/lib.rs`).
   - Progress: `samplz::scan` counts the audio files first (`count_audio_files`, reading none),
     then `index` calls back after each file; `add_folder` sends `scan-progress` events (`done`,
-    `total`, at most every 100 ms), shown as a `<progress>` in the status line, without a value
-    until the first.
-  - Meanwhile `#workspace` (`aria-busy`) is dimmed to 35 % under a box (`#scan-overlay`,
-    `showScanOverlay` in `library.js`): an SVG wheel in the accent on `--border` (slower under
-    `prefers-reduced-motion`), "Scanning <folder's name>…" and the count; the list stays usable
-    (`pointer-events: none`), the box `aria-hidden` (the status line tells screen readers). No
-    transition on the opacity (the tests' scan lasts 400 ms).
+    `total`, at most every 100 ms), shown as a `<progress>`, without a value until the first.
+  - It shows in `#activity`, a strip above the columns' names, over the waveforms' pass when
+    both run (`showScan` in `library.js`): "Scanning <folder's name>…", the count and the
+    percentage over the bar, 24 px high; no height when nothing runs. The list stays usable,
+    hence neither dimmed nor covered. Only the name is a `role="status"`, always in the page so that it is announced; the count, ten
+    times a second, is not.
   - The folder is saved and watched before the scan starts, so a change during a long scan is
     seen.
 - Sample folders of other apps (`offerSampleFolders` in `library.js`,
@@ -1657,8 +1656,9 @@ The two formats:
   - A pass first lists the samples to measure (`samplz::waveforms_to_compute`: a stat and a
     query per sample), then sends `measure-progress` events (`done`, `total`, at most every 250
     ms, and `done == total` at the end), once it has lasted a second, so that the unreadable
-    files tried again do not make it flash; the page shows them at the right of the status line
-    (`#measuring`, "Measuring the sounds", a bar and the count).
+    files tried again do not make it flash; the page shows them in the strip above the list
+    (`#measuring` in `#activity`, "Analysing your samples…", the count and the percentage
+    over a `<progress>` as wide as the list).
   - The page's `waveform` command still computes a waveform not ready yet; both may compute the
     same one, harmlessly (`INSERT OR REPLACE`).
 

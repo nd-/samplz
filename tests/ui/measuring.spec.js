@@ -1,5 +1,5 @@
-// The background pass measuring the samples, shown at the right of the
-// status line while it runs.
+// The background pass measuring the samples, shown above the list while it
+// runs.
 const { test, expect, openFakeLibrary, name } = require("./helpers");
 
 openFakeLibrary();
@@ -12,7 +12,15 @@ test("the pass's progress shows while it runs, and goes at its end", async ({ pa
   await expect(measuring).toBeHidden();
   await progress(page, 120, 2507);
   await expect(measuring).toBeVisible();
-  await expect(measuring).toContainText("Measuring the sounds");
+  // Above the columns' names, over the list's whole width.
+  const strip = await page.locator("#activity").boundingBox();
+  const head = await page.locator("#list-head").boundingBox();
+  expect(strip.y + strip.height).toBeCloseTo(head.y, 0);
+  expect(strip.width).toBeCloseTo(head.width, 0);
+  expect(strip.height).toBe(24);
+  await expect(measuring).toContainText("Analysing your samples…");
+  await expect(page.locator("#measure-percent")).toHaveText("4 %");
+  await expect(page.getByRole("progressbar", { name: "Analysing your samples…" })).toBeVisible();
   await expect(page.locator("#measure-count")).toHaveText("120 / 2507");
   await expect(page.locator("#measure-bar")).toHaveJSProperty("value", 120);
   await expect(page.locator("#measure-bar")).toHaveJSProperty("max", 2507);
@@ -20,6 +28,7 @@ test("the pass's progress shows while it runs, and goes at its end", async ({ pa
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await progress(page, 2507, 2507);
   await expect(measuring).toBeHidden();
+  expect((await page.locator("#activity").boundingBox()).height).toBe(0);
 });
 
 // In the fake library: "Loops/Bass 1 120BPM Am.wav".

@@ -91,8 +91,7 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
 14. **Volume** knob.
 15. **Folders…**, **Settings…** and **Support**, which opens samplz's Ko-fi page in your
     browser.
-16. **Status line:** how many samples are listed, the sound playing, and the progress of the
-    background measurements.
+16. **Status line:** how many samples are listed, and the sound playing.
 
 ### Your library
 
@@ -100,9 +99,9 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
 
 - **Folders… › Add a folder** opens the system's folder chooser. You can also drop a folder
   from your file manager anywhere on the window.
-- A progress bar shows how far the scan has gone. Meanwhile the list is dimmed under a spinning
-  wheel, with the folder's name and how many files are done; it stays usable. Files added or
-  renamed during a long scan are not missed.
+- A strip above the list shows how far the scan has gone, with the folder's name and how many
+  files are done; the list stays usable. Files added or renamed during a long scan are not
+  missed.
 - **Sample folders of other apps.** At first launch, samplz offers the folders where these apps
   keep their sounds, when it finds them on your computer, each with a box to tick:
     - Splice;
@@ -162,9 +161,9 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
 
 #### Measured in the background
 
-samplz measures every sample once, in the background, and keeps the result. The status line
-shows the progress ("Measuring the sounds"). Changing a file measures it again. The
-measurements are:
+samplz measures every sample once, in the background, and keeps the result. The strip
+above the list shows the progress ("Analysing your samples…"). Changing a file measures it
+again. The measurements are:
 
 - **its waveform;**
 - **its loudness:** integrated LUFS (EBU R128, the broadcast standard), sample peak and RMS;

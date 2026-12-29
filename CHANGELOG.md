@@ -7,6 +7,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 ### Changed
 
 - The window of a new version shows what changes with its formatting (headings, lists, code), no longer as raw Markdown.
+- A scan and the measuring of the samples show how far they are above the list, no longer at the bottom of the window. The list is no longer dimmed during a scan.
 
 ### Fixed
 

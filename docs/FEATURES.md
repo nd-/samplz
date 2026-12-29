@@ -35,8 +35,8 @@ ever moving your files unless you ask.
 - **Mac:** macOS 11 or later, on Apple silicon or Intel.
 - **Linux:** a 64-bit Intel or AMD computer (x86_64) with glibc 2.35 or later: Ubuntu 22.04,
   Debian 12, Fedora 36 and later.
-- **Windows:** each version has an installer, not signed yet and never tried on a real machine:
-  Windows is not supported yet.
+- **Windows, experimental:** each version has an installer, for 64-bit Windows (x64), not signed
+  yet (Windows warns before its first run) and never tried on a real machine.
 - **Nothing else to install:** each package carries its own ffmpeg, for conversions.
 - **No account, no licence key:** samplz is free software, and works without the network.
 

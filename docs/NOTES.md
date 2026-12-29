@@ -799,7 +799,8 @@ The two formats:
       words too, not by colour alone), and the hero's button downloads the `.dmg`, or on
       Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,
       Debian, Mint or Fedora); otherwise ("Choose your Linux package" on Linux), or without
-      the script, it leads to the Download section.
+      the script, it leads to the Download section. On Windows too: its box, "experimental",
+      says to read first that samplz was never tried there and that the installer is not signed.
     - Behind the hero, three waveforms like mountain ranges (`images/ranges-*.svg`, one
       period of 1920 px each, repeated), standing on the capture's frame. `ranges.js` makes
       them drift, each at its own speed, and shows a pause button (WCAG 2.2.2: moving more
@@ -814,7 +815,7 @@ The two formats:
       credited here too, by hand (`tests/credits.rs` checks the README only). The fonts'
       licences are copied into `site/fonts`.
     - At each release, the version in `site/index.html` is changed (the packages' links name
-      it): `grep -n 1.2.2 site/index.html`, with the version replaced, finds every place.
+      it): `grep -n 1.3.0 site/index.html`, with the version replaced, finds every place.
       `guide.html` takes its own from `tauri.conf.json` when made again.
     - `matomo.js`: the publisher's Matomo (`stats.samplz.app`, site 7), without cookies;
       Matomo's own settings shorten the IP addresses. The AppImage counts as a download

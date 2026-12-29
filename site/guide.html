@@ -42,7 +42,7 @@
         <a class="button primary" href="guide.pdf">Download the PDF</a>
         <a class="button" href="./#download">Download samplz</a>
       </p>
-      <p class="hint">The same guide to read offline or print: PDF, 1.1 MB.</p>
+      <p class="hint">The same guide to read offline or print: PDF, 1.2 MB.</p>
     </header>
 
     <div class="guide-body">
@@ -108,13 +108,13 @@
 <li><strong>Play</strong> (the LOOP, AUTO and TAPE switches) above <strong>Transpose</strong> (Pitch and Fine) and <strong>Tempo</strong> (BPM). See <a href="#pitch-and-tempo">Pitch and tempo</a>.</li>
 <li><strong>Volume</strong> knob.</li>
 <li><strong>Folders…</strong>, <strong>Settings…</strong> and <strong>Support</strong>, which opens samplz's Ko-fi page in your browser.</li>
-<li><strong>Status line:</strong> how many samples are listed, the sound playing, and the progress of the background measurements.</li>
+<li><strong>Status line:</strong> how many samples are listed, and the sound playing.</li>
 </ol>
 <h3 id="your-library">Your library</h3>
 <h4 id="adding-folders">Adding folders</h4>
 <ul>
 <li><p><strong>Folders… › Add a folder</strong> opens the system's folder chooser. You can also drop a folder from your file manager anywhere on the window.</p></li>
-<li><p>A progress bar shows how far the scan has gone. Meanwhile the list is dimmed under a spinning wheel, with the folder's name and how many files are done; it stays usable. Files added or renamed during a long scan are not missed.</p></li>
+<li><p>A strip above the list shows how far the scan has gone, with the folder's name and how many files are done; the list stays usable. Files added or renamed during a long scan are not missed.</p></li>
 <li><p><strong>Sample folders of other apps.</strong> At first launch, samplz offers the folders where these apps keep their sounds, when it finds them on your computer, each with a box to tick:</p>
 <ul>
 <li>Splice;</li>
@@ -150,7 +150,7 @@
 <li><strong>Remove a folder:</strong> its samples leave the library but stay in their collections, and come back if the folder is scanned again. The audio files are never touched.</li>
 </ul>
 <h4 id="measured-in-the-background">Measured in the background</h4>
-<p>samplz measures every sample once, in the background, and keeps the result. The status line shows the progress ("Measuring the sounds"). Changing a file measures it again. The measurements are:</p>
+<p>samplz measures every sample once, in the background, and keeps the result. The strip above the list shows the progress ("Analysing your samples…"). Changing a file measures it again. The measurements are:</p>
 <ul>
 <li><strong>its waveform;</strong></li>
 <li><strong>its loudness:</strong> integrated LUFS (EBU R128, the broadcast standard), sample peak and RMS;</li>
@@ -480,7 +480,7 @@
 <li><p><strong>Fonts:</strong> Geist and Geist Mono, bundled with the app.</p></li>
 <li><p><strong>Scroll bars:</strong> on a Mac, always shown, in the theme's colours, even when macOS is set to show them only while scrolling; so you can see when the list is wider than the window. Elsewhere, the system's own.</p></li>
 <li><p><strong>Errors</strong> appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.</p></li>
-<li><p><strong>About</strong> (Settings): the version, the licence, a link to the source code, a button to support samplz on Ko-fi, and <strong>Check for updates</strong>.</p></li>
+<li><p><strong>About</strong> (Settings): the version, the licence, a link to the source code, a link that opens the folder of the database, a button to support samplz on Ko-fi, and <strong>Check for updates</strong>.</p></li>
 <li><p><strong>Updates:</strong> at each launch samplz asks GitHub whether a newer version is out. When one is, an <strong>Update to 1.1.0</strong> button appears in the header; it opens a window saying what changes, where <strong>Install and restart</strong> downloads the new version, checks its signature, installs it in place of this one and starts samplz again. Your library, collections and settings stay as they are. It is made for every package: the Mac's <code>.dmg</code>, the AppImage, the <code>.deb</code> and <code>.rpm</code>, which ask for your password to install, and the Windows installer. Settings › Options switches the check at launch off; Settings › About › Check for updates still looks when asked. Tried on a Mac, from 1.0.0 to 1.1.0; not yet on Linux with each package, nor on Windows.</p></li>
 <li><p><strong>Remembered between launches:</strong> window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.</p></li>
 </ul>

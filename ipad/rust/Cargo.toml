@@ -1,0 +1,26 @@
+[package]
+name = "samplz-proto"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "samplz_proto"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+samplz = { path = "../.." }
+rodio = { version = "0.23", features = ["symphonia-all"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[workspace]
+
+[patch.crates-io]
+trash = { path = "../trash-stub" }
+
+[profile.dev.package."*"]
+opt-level = 3

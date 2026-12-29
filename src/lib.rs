@@ -1101,7 +1101,7 @@ fn sample_folders_among(candidates: Vec<(&'static str, PathBuf)>) -> Vec<SampleF
 /// The folders of `parent` whose name starts with `prefix`, each followed
 /// by `inside`: an app's folder named after its version ("Ableton Live 12
 /// Suite").
-#[cfg_attr(target_os = "linux", allow(dead_code))]
+#[cfg_attr(any(target_os = "linux", target_os = "ios"), allow(dead_code))]
 fn versioned(parent: &Path, prefix: &str, inside: &str) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return Vec::new();
@@ -1204,7 +1204,7 @@ fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
     #[cfg(target_os = "windows")]
     let live_settings = dirs::config_dir()
         .map(|config| versioned(&config.join("Ableton"), "Live", "Preferences/Library.cfg"));
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "ios"))]
     let live_settings: Option<Vec<PathBuf>> = None;
     for cfg in live_settings.into_iter().flatten() {
         if let Ok(text) = std::fs::read_to_string(cfg) {
@@ -1321,7 +1321,7 @@ fn sample_folder_candidates() -> Vec<(&'static str, PathBuf)> {
 
 /// The folders of `parent` named "… Library": how Native Access names what
 /// it installs.
-#[cfg_attr(target_os = "linux", allow(dead_code))]
+#[cfg_attr(any(target_os = "linux", target_os = "ios"), allow(dead_code))]
 fn named_library(parent: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return Vec::new();

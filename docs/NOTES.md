@@ -276,6 +276,13 @@ disk (`build.target-dir`, an absolute path such as `/Users/<you>/cargo-target`),
 keeps macOS and Linux binaries apart. Not in the project's `.cargo/config.toml`: the path does
 not exist on Linux.
 
+The iPad prototype (`ipad/`, see its `README.md`) is outside the workspace, with a `Cargo.lock`
+of its own: SwiftUI calls the library through a few C functions. Two things did not compile for
+iOS: `trash`, replaced there by `ipad/trash-stub`, which deletes nothing, and the lookup of
+Ableton's settings, which now does on iOS what it does on Linux. A folder is found again
+through an iOS bookmark, which follows the folder itself and not its path: one deleted then made
+again under the same name has to be chosen again. Tried in the simulator only.
+
 ## Current state (steps 1 to 7, 9 and 10 done)
 
 ### Source files

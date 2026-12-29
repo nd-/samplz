@@ -46,7 +46,7 @@ walkdir = "2.5"
 # workspace: one Cargo.lock and one target/ folder for both.
 [workspace]
 members = ["src-tauri"]
-exclude = ["vendor/drag"]
+exclude = ["vendor/drag", "ipad"]
 
 # Copy of the `drag` crate (used by tauri-plugin-drag) with two Linux fixes:
 # file URIs are escaped (a `#` or a space broke the path), and the drag's

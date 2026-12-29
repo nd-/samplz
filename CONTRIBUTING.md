@@ -176,3 +176,9 @@ key (`TAURI_SIGNING_PRIVATE_KEY`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), whi
 repository's `release` environment holds, so a build of your own leaves it out. The workflow then writes
 `latest.json`, which the app reads from the latest release to offer a new version: the
 version's tag, its changelog section and each package with its signature.
+
+### The iPad prototype
+
+`ipad/` holds a prototype, built by hand on a Mac with Xcode: `ipad/README.md` says how, and
+what was tried. The release workflow does not build it: an iPad installs no package downloaded
+from a release, only apps signed for it by Xcode, TestFlight or the App Store.

@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 # The shared code: database, waveforms, file reading
 samplz = { path = ".." }
 # Database access (same version as the library uses)
-rusqlite = "0.41"
+rusqlite = "0.44"
 # Turns the commands' answers into JSON for the page (already compiled for Tauri)
 serde = { version = "1", features = ["derive"] }
 # Absolute paths written like the library's (no `\\?\` prefix on Windows)

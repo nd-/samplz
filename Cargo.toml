@@ -29,7 +29,7 @@ realfft = "3.5"
 rodio = { version = "0.23", features = ["symphonia-all"] }
 # SQLite database; `bundled` compiles SQLite with the project, nothing to install on Mac or Linux;
 # `functions` lets the search use Rust's lowercase, which knows accents (`unicode_lower`)
-rusqlite = { version = "0.41", features = ["bundled", "functions"] }
+rusqlite = { version = "0.44", features = ["bundled", "functions"] }
 # Turns Rust values into JSON for the graphical interface (already a
 # dependency of Tauri, so nothing more to compile)
 serde = { version = "1", features = ["derive"] }

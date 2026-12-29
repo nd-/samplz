@@ -71,7 +71,7 @@
 <ul>
 <li><strong>Mac:</strong> macOS 11 or later, on Apple silicon or Intel.</li>
 <li><strong>Linux:</strong> a 64-bit Intel or AMD computer (x86_64) with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 and later.</li>
-<li><strong>Windows</strong> is planned, but has never been built or tested.</li>
+<li><strong>Windows:</strong> each version has an installer, not signed yet and never tried on a real machine: Windows is not supported yet.</li>
 <li><strong>Nothing else to install:</strong> each package carries its own ffmpeg, for conversions.</li>
 <li><strong>No account, no licence key:</strong> samplz is free software, and works without the network.</li>
 </ul>
@@ -137,8 +137,8 @@
 <h4 id="following-your-folders-live">Following your folders live</h4>
 <ul>
 <li>While samplz is open, the scanned folders are followed: samples added, deleted, renamed or moved show up at once.</li>
-<li><strong>A rename or a move keeps the sample's collections and favorite</strong>, for a file or a whole folder.</li>
-<li><strong>Changes made while samplz was closed</strong> are caught up with at the next launch.</li>
+<li><strong>A rename or a move keeps the sample's collections and favorite</strong>, for a file or a whole folder below a scanned one. A scanned folder itself renamed is "not found": at the next launch, samplz looks beside it for a folder holding its samples, and asks whether to follow it there. Moved elsewhere, tell samplz where with Locate… (see <a href="#the-folders-window">The Folders window</a>).</li>
+<li><strong>Changes made while samplz was closed</strong> are caught up with at the next launch. A file or folder renamed or moved meanwhile, inside the same scanned folder, keeps its collections and favorites too: samplz knows its samples by their size and date, once their waveform was measured. Between several files alike, it does not guess, and takes them for new ones. Open samplz before running <code>samplz scan</code> on such a folder, which would add them as new ones too.</li>
 <li><strong>An unplugged disk loses nothing.</strong> When a scanned folder disappears, its samples stay in the library, in their collections, until it comes back.</li>
 <li><strong>What is never a sample:</strong> hidden files and folders below a scanned folder, such as a disk's trash or the <code>._*</code> files macOS leaves on shared drives.</li>
 </ul>
@@ -146,6 +146,7 @@
 <ul>
 <li>As wide as the window allows, so that long paths can be read. It lists the scanned folders, each with its number of samples, and "(not found)" when a folder is missing from the disk.</li>
 <li><strong>Switch a folder off</strong> with its box: its samples leave every list and search, but the folder is still followed. Tick it again and they are back at once, with nothing scanned again.</li>
+<li><strong>Locate a folder not found:</strong> renamed, moved, or its disk under another name, it has a <strong>Locate…</strong> button. Choose where it is now, and its samples follow with their collections, favorites and what you set by hand. When a folder beside it holds its samples, a <strong>Use</strong> button with its name spares you the choosing. A folder holding less than half of its samples is refused. Do not remove it to add it under its new name: its samples would be out of their collections.</li>
 <li><strong>Remove a folder:</strong> its samples leave the library but stay in their collections, and come back if the folder is scanned again. The audio files are never touched.</li>
 </ul>
 <h4 id="measured-in-the-background">Measured in the background</h4>
@@ -196,7 +197,7 @@
 <figcaption aria-hidden="true">The type picker: a search box, the families on the left, the subtypes of the one pointed at on the right</figcaption>
 </figure>
 <ul>
-<li>Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop". There are 12 families and about 130 subtypes, after LANDR's and Splice's categories.</li>
+<li>Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop". There are 12 families and about 120 subtypes, after LANDR's and Splice's categories.</li>
 <li>Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and <code>HITS/Kick/MP2_Drums_1.wav</code> is a kick.</li>
 <li>Double-click the Type cell to open the <strong>type picker</strong>:
 <ul>
@@ -347,7 +348,7 @@
 <li><strong>Pitch and tempo change one without the other</strong>, through Signalsmith Stretch, and a change is heard at once.</li>
 <li><strong>Tape</strong> (the TAPE switch, in the Play row) links them instead, like a tape or a turntable: faster is higher.</li>
 <li><strong>The playback bar shows what you hear</strong>, with the file's own values in brackets: "100 BPM (120) · Bm (Am)".</li>
-<li><strong>Only Tape is remembered between launches</strong>, so the next session never starts out of tune or out of tempo.</li>
+<li><strong>Pitch, Fine and BPM are not remembered between launches</strong> (Tape and the volume are), so the next session never starts out of tune or out of tempo.</li>
 </ul>
 <h3 id="similar-sounds-like-this-one">Similar: sounds like this one</h3>
 <figure>
@@ -406,7 +407,7 @@
 </ul></li>
 <li><p><strong>Move a collection</strong> by dragging it onto another at the top, or onto the section's title to bring it back to the top. With the keys: "Move to…" in its menu.</p></li>
 <li><p><strong>Fold and unfold</strong> a collection with its arrow, or ← and → on it. Remembered.</p></li>
-<li><p><strong>Delete a collection</strong> with its × or "Delete…" in its menu, confirmed: those inside it go with it, the samples stay in the library.</p></li>
+<li><p><strong>Delete a collection</strong> with its × or "Delete…" in its menu, confirmed (unless Settings › Options says not to ask): those inside it go with it, the samples stay in the library.</p></li>
 <li><p>The <strong>Collections column</strong> of the list shows each sample's collections, their paths in the tooltip.</p></li>
 </ul>
 <h4 id="colours">Colours</h4>
@@ -480,7 +481,7 @@
 <li><p><strong>Scroll bars:</strong> on a Mac, always shown, in the theme's colours, even when macOS is set to show them only while scrolling; so you can see when the list is wider than the window. Elsewhere, the system's own.</p></li>
 <li><p><strong>Errors</strong> appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.</p></li>
 <li><p><strong>About</strong> (Settings): the version, the licence, a link to the source code, a button to support samplz on Ko-fi, and <strong>Check for updates</strong>.</p></li>
-<li><p><strong>Updates:</strong> at each launch samplz asks GitHub whether a newer version is out. When one is, an <strong>Update to 1.1.0</strong> button appears in the header; it opens a window saying what changes, where <strong>Install and restart</strong> downloads the new version, checks its signature, installs it in place of this one and starts samplz again. Your library, collections and settings stay as they are. It works with every package: the Mac's <code>.dmg</code>, the AppImage, and the <code>.deb</code> and <code>.rpm</code>, which ask for your password to install. Settings › Options switches the check at launch off; Settings › About › Check for updates still looks when asked. Not tried yet on a real installation: the first version it can find is the one after 1.0.0.</p></li>
+<li><p><strong>Updates:</strong> at each launch samplz asks GitHub whether a newer version is out. When one is, an <strong>Update to 1.1.0</strong> button appears in the header; it opens a window saying what changes, where <strong>Install and restart</strong> downloads the new version, checks its signature, installs it in place of this one and starts samplz again. Your library, collections and settings stay as they are. It is made for every package: the Mac's <code>.dmg</code>, the AppImage, the <code>.deb</code> and <code>.rpm</code>, which ask for your password to install, and the Windows installer. Settings › Options switches the check at launch off; Settings › About › Check for updates still looks when asked. Tried on a Mac, from 1.0.0 to 1.1.0; not yet on Linux with each package, nor on Windows.</p></li>
 <li><p><strong>Remembered between launches:</strong> window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.</p></li>
 </ul>
 <h3 id="accessibility">Accessibility</h3>
@@ -492,7 +493,7 @@
 <li><strong>Checked by the tests:</strong> every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.</li>
 <li><strong>Menus, sorting and editing with the keys:</strong> Shift+F10 opens the menu of the current row, or of the header, folder or collection the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key, and renames the collection the keyboard is on.</li>
 <li><strong>Single-key shortcuts</strong> (S, L, F, R, /) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.</li>
-<li><strong>Not conformant yet.</strong> A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the side panels still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.</li>
+<li><strong>Not conformant yet.</strong> A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the left column and the playback bar still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.</li>
 </ul>
 <h3 id="keyboard-shortcuts">Keyboard shortcuts</h3>
 <p>On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your system.</p>
@@ -693,7 +694,7 @@
 </ul>
 <h3 id="known-limitations">Known limitations</h3>
 <ul>
-<li><strong>Windows</strong> has never been built or tested.</li>
+<li><strong>Windows:</strong> the installer is built and the automated tests pass there, but samplz has never been tried on a real machine: playing, dragging into a DAW and following folders are untested.</li>
 <li><strong>Apple Loops in ALAC</strong> and Apple's <code>.m4r</code> ringtones cannot be decoded yet. ALAC-encoded CAF files are counted as unreadable.</li>
 <li><strong>Case of file names:</strong> on Mac, the library compares file paths case-sensitively, so a rename that only changes upper or lower case may not be followed.</li>
 <li><strong>Accented file names on Mac:</strong> some file names on Mac may not be found by an accented search.</li>

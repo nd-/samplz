@@ -502,7 +502,8 @@ Only a proven absence forgets (`try_exists`).
   - Left: a sample never measured (`samplz watch` alone measures none), a move from one scanned
     folder to another, and a file renamed among others of the same size and date lose their
     collections; a folder renamed, then another made under its old name with files of the same
-    names, leaves its collections to these.
+    names, leaves its collections to these. `samplz scan` run before the app or `samplz watch`
+    records what was renamed as new samples, which catching up then no longer looks for.
 - `catch_up` and `handle_event` judge each path from the deepest scanned folder holding it
   (`scanned_folder_of`, every folder of `db::folders`, not only the watched roots): a hidden
   folder scanned on its own inside another one is followed, and an event outside every scanned

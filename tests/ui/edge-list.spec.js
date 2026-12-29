@@ -504,11 +504,11 @@ test("changes told faster than the library answers: one refresh at a time, and t
       return 200;
     };
   });
-  await page.evaluate(async () => {
+  // All before the first answer, however slow the machine.
+  await page.evaluate(() => {
     for (let i = 1; i <= 20; i++) {
       window.__library.add(`/lib/Many/Hit ${i}.wav`);
       window.__emit("library-changed", null);
-      await new Promise((resolve) => setTimeout(resolve, 25));
     }
   });
   await expect(status(page)).toHaveText("70 sample(s)");

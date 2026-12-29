@@ -101,7 +101,7 @@ test("Duplicates shows the samples that are the same sound, each sound's togethe
   ]);
   await expect(page.locator("#samples td.name .where").first()).toHaveText("/lib/Drums");
   const height = () => page.locator('#samples tr[data-index="0"]').evaluate((tr) => tr.getBoundingClientRect().height);
-  expect(await height()).toBe(46);
+  await expect.poll(height).toBe(46);
   // A line under the last sample of each sound but the last.
   await expect(row(page, 1)).toHaveClass(/group-end/);
   await expect(page.locator("#samples tr.group-end")).toHaveCount(1);
@@ -115,7 +115,8 @@ test("Duplicates shows the samples that are the same sound, each sound's togethe
   await view(page, "All samples").click();
   await expect(page.locator("#status")).toHaveText("50 sample(s)");
   await expect(page.locator("#samples td.name .where")).toHaveCount(0);
-  expect(await height()).toBe(30);
+  // The list may be drawn again meanwhile: a row taken away measures 0.
+  await expect.poll(height).toBe(30);
 });
 
 test("a sample no longer a favorite stays in the filtered list until the next search", async ({

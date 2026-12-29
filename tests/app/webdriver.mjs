@@ -38,16 +38,24 @@ export function writeWav(path, seconds) {
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /// A port free at the time of asking, from the system: several apps run at
-/// once, each with its own tauri-driver and WebKitWebDriver.
-function freePort() {
-  return new Promise((done, fail) => {
-    const server = createServer();
-    server.on("error", fail);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => done(port));
+/// once, each with its own tauri-driver and WebKitWebDriver. Never the same
+/// one twice: the system may give a port again before its driver listens.
+const givenPorts = new Set();
+async function freePort() {
+  for (;;) {
+    const port = await new Promise((done, fail) => {
+      const server = createServer();
+      server.on("error", fail);
+      server.listen(0, "127.0.0.1", () => {
+        const { port } = server.address();
+        server.close(() => done(port));
+      });
     });
-  });
+    if (!givenPorts.has(port)) {
+      givenPorts.add(port);
+      return port;
+    }
+  }
 }
 
 /// An app of its own: three samples scanned into a throwaway database, the

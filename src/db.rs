@@ -679,16 +679,30 @@ pub fn rename(db: &Connection, old: &Path, new: &Path) -> Result<usize, Box<dyn 
     Ok(renamed)
 }
 
-/// Moves the one sample recorded at exactly `old` to `new`, keeping its `id`.
-/// Unlike `rename`, it goes through the index on `path`, for the thousands of
-/// samples of a pack, and leaves a sample already at `new` as it is: `false`
-/// then, nothing being moved.
-pub fn move_file(db: &Connection, old: &Path, new: &Path) -> Result<bool, Box<dyn Error>> {
-    let moved = db.execute(
-        "UPDATE OR IGNORE files SET path = ?2 WHERE path = ?1",
-        params![path_as_text(old)?, path_as_text(new)?],
-    )?;
-    Ok(moved > 0)
+/// Moves samples, each from exactly the first path to the second, keeping
+/// their `id`: all at once, since one may take the path another leaves. A
+/// sample at the end of a move and not moved itself was overwritten, and is
+/// removed. Unlike `rename`, it goes through the index on `path`, for the
+/// thousands of samples of a pack. Returns how many were moved, and removed.
+pub fn move_files<'a>(
+    db: &Connection,
+    moves: impl IntoIterator<Item = (&'a Path, &'a Path)>,
+) -> Result<(usize, usize), Box<dyn Error>> {
+    let mut leaving = db.prepare("UPDATE files SET path = ?2 WHERE path = ?1")?;
+    let mut moving = Vec::new();
+    for (old, new) in moves {
+        // Out of the way of the others: no path of a file starts so.
+        let aside = format!("moving:{}", moving.len());
+        if leaving.execute(params![path_as_text(old)?, aside])? > 0 {
+            moving.push((aside, new));
+        }
+    }
+    let mut overwritten = 0;
+    for (aside, new) in &moving {
+        overwritten += forget_file(db, new)?;
+        leaving.execute(params![aside, path_as_text(new)?])?;
+    }
+    Ok((moving.len(), overwritten))
 }
 
 /// "The `path` column is `:path`, or starts with `:prefix`", where `:prefix`

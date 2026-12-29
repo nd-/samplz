@@ -11,7 +11,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 ### Fixed
 
 - On the Mac, a file or folder renamed within seconds of being made (a pack just unzipped) keeps its collections, favorite and what was set by hand: it came back as a new sample. So does one renamed twice in a row, or whose old name is taken at once by another.
-- A file or folder renamed or moved inside a scanned folder while samplz was closed keeps its collections, favorite and what was set by hand: it came back as a new sample at the next launch.
+- A file or folder renamed or moved inside a scanned folder while samplz was closed keeps its collections, favorite and what was set by hand: it came back as a new sample at the next launch. So does one whose name another sample took meanwhile.
 - A sample saved by a program that first renames the previous version (`kick.wav` to `kick.bak`) keeps its collections.
 
 ### Security

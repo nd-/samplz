@@ -265,13 +265,13 @@ pub fn catch_up(
         .collect();
     let moves = moved_meanwhile(db, root, &vanished)?;
     let transaction = db::begin_write(db)?;
-    let (mut moved, mut removed) = (0, 0);
-    for path in &vanished {
-        match moves.get(path) {
-            Some(new) if db::move_file(&transaction, path, new)? => moved += 1,
-            _ => removed += db::forget(&transaction, path)?,
-        }
+    let mut removed = 0;
+    for path in vanished.iter().filter(|path| !moves.contains_key(*path)) {
+        removed += db::forget(&transaction, path)?;
     }
+    let paths = moves.iter().map(|(old, new)| (&**old, &**new));
+    let (moved, overwritten) = db::move_files(&transaction, paths)?;
+    removed += overwritten;
     transaction.commit()?;
     if moved > 0 {
         report(format!(
@@ -297,29 +297,30 @@ pub fn catch_up(
     Ok(())
 }
 
-/// Where the samples of `vanished` went inside `root`, among the files the
-/// database does not know: no event tells what was renamed while samplz was
-/// closed. A rename changes neither the size nor the modification date, kept
-/// with the waveform: a sample never measured is not found. Nothing is
-/// guessed between several files alike.
+/// Where the samples of `root` went inside it: no event tells what was
+/// renamed while samplz was closed. A rename changes neither the size nor the
+/// modification date, kept with the waveform: a sample never measured is not
+/// found. Nothing is guessed between several files alike.
+/// `vanished`: the samples about to be forgotten.
 fn moved_meanwhile(
     db: &Connection,
     root: &Path,
     vanished: &[PathBuf],
 ) -> Result<HashMap<PathBuf, PathBuf>, Box<dyn Error>> {
-    let gone: HashSet<&PathBuf> = vanished
-        .iter()
-        .filter(|path| matches!(path.try_exists(), Ok(false)))
-        .collect();
-    if gone.is_empty() {
-        return Ok(HashMap::new());
-    }
+    let vanished: HashSet<&PathBuf> = vanished.iter().collect();
     let measured = db::stamps_under(db, root)?;
     let mut alike: HashMap<FileStamp, Alike> = HashMap::new();
+    // The samples whose path holds another file now, or the same one changed.
+    let mut replaced: HashSet<&PathBuf> = HashSet::new();
     for (path, stamp) in &measured {
         let alike = alike.entry(*stamp).or_default();
-        if gone.contains(path) {
+        if vanished.contains(path) {
+            if matches!(path.try_exists(), Ok(false)) {
+                alike.gone.push(path);
+            }
+        } else if FileStamp::read(path).is_ok_and(|now| now != *stamp) {
             alike.gone.push(path);
+            replaced.insert(path);
         } else {
             alike.there += 1;
         }
@@ -330,14 +331,14 @@ fn moved_meanwhile(
     }
     let known: HashSet<PathBuf> = db::files_under(db, root)?.into_iter().collect();
     for entry in walk(root) {
-        let path = entry.path();
+        let path = entry.path().to_path_buf();
         if entry.file_type().is_file()
-            && is_audio(path)
-            && !known.contains(path)
-            && let Ok(stamp) = FileStamp::read(path)
+            && is_audio(&path)
+            && (!known.contains(&path) || replaced.contains(&path))
+            && let Ok(stamp) = FileStamp::read(&path)
             && let Some(alike) = alike.get_mut(&stamp)
         {
-            alike.new.push(path.to_path_buf());
+            alike.new.push(path);
         }
     }
 
@@ -362,11 +363,21 @@ fn moved_meanwhile(
             moves.insert(old.to_path_buf(), to.clone());
         }
     }
-    Ok(moves)
+    // A sample whose path holds a file of its own left it only if that file
+    // is another sample, come from elsewhere. Else it may be the same one,
+    // changed beside a copy of what it was: it stays.
+    loop {
+        let taken: HashSet<PathBuf> = moves.values().cloned().collect();
+        let before = moves.len();
+        moves.retain(|old, _| !replaced.contains(old) || taken.contains(old));
+        if moves.len() == before {
+            return Ok(moves);
+        }
+    }
 }
 
-/// The files of one same stamp: the samples gone, the files the database does
-/// not know, and how many samples are still where they were.
+/// The files of one same stamp: the samples no longer at their path, the files
+/// that may be them, and how many samples are still where they were.
 #[derive(Default)]
 struct Alike<'a> {
     gone: Vec<&'a PathBuf>,
@@ -719,6 +730,56 @@ mod tests {
 
         let now = ["New/A/kick.wav", "New/B/kick.wav"].map(|path| below(root, path));
         assert_eq!(now.each_ref().map(|path| id_of(&db, path)), ids);
+    }
+
+    #[test]
+    fn names_passed_on_while_closed_keep_each_its_collections() {
+        let dir = TempDir::new();
+        let root = dir.path();
+        let at = |name: &str| root.join(name);
+        let names = ["a.wav", "b.wav", "one.wav", "two.wav", "new.wav", "old.wav"];
+        let paths = names.map(at);
+        let mut db = memory_db();
+        let written: Vec<(&Path, u64)> = paths
+            .iter()
+            .zip(1..)
+            .map(|(path, day)| (path.as_path(), day * 1_000))
+            .collect();
+        measured(&db, root, &written);
+        let [a, b, one, two, new, old] = paths.each_ref().map(|path| id_of(&db, path));
+
+        // `a` takes the name `b` leaves.
+        fs::rename(at("b.wav"), at("c.wav")).unwrap();
+        fs::rename(at("a.wav"), at("b.wav")).unwrap();
+        // Names exchanged.
+        fs::rename(at("one.wav"), at("aside")).unwrap();
+        fs::rename(at("two.wav"), at("one.wav")).unwrap();
+        fs::rename(at("aside"), at("two.wav")).unwrap();
+        // `new` written over `old`.
+        fs::rename(at("new.wav"), at("old.wav")).unwrap();
+        catch_up(&mut db, root, &mut ignore).unwrap();
+
+        let now = ["b.wav", "c.wav", "two.wav", "one.wav", "old.wav"];
+        assert_eq!(now.map(|name| id_of(&db, &at(name))), [a, b, one, two, new]);
+        assert_eq!(known(&db, root).len(), 5);
+        assert!(!db::all_files(&db).unwrap().iter().any(|(id, _)| *id == old));
+    }
+
+    #[test]
+    fn a_sample_changed_beside_its_copy_while_closed_keeps_its_collections() {
+        let dir = TempDir::new();
+        let root = dir.path();
+        let (kick, backup) = (root.join("kick.wav"), root.join("kick-old.wav"));
+        let mut db = memory_db();
+        measured(&db, root, &[(&kick, 1_000)]);
+        let id = id_of(&db, &kick);
+
+        fs::rename(&kick, &backup).unwrap();
+        write_wav(&kick);
+        catch_up(&mut db, root, &mut ignore).unwrap();
+
+        assert_eq!(id_of(&db, &kick), id);
+        assert_eq!(known(&db, root), [backup, kick]);
     }
 
     #[test]

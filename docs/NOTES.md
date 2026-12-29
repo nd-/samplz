@@ -496,9 +496,13 @@ Only a proven absence forgets (`try_exists`).
   database with the same size and modification date (`FileStamp`, kept with the waveform) are
   one, under the same file name (among several, the one whose folders are named alike), or
   under another when no other sample of the scanned folder has that stamp.
+  - A sample whose path holds another file is followed too when that file is another sample
+    (`b` to `c`, then `a` to `b`; names exchanged). When it is an unknown one, the sample stays
+    at its path: a program that saved it may have kept the previous version beside it.
   - Left: a sample never measured (`samplz watch` alone measures none), a move from one scanned
     folder to another, and a file renamed among others of the same size and date lose their
-    collections.
+    collections; a folder renamed, then another made under its old name with files of the same
+    names, leaves its collections to these.
 - `catch_up` and `handle_event` judge each path from the deepest scanned folder holding it
   (`scanned_folder_of`, every folder of `db::folders`, not only the watched roots): a hidden
   folder scanned on its own inside another one is followed, and an event outside every scanned

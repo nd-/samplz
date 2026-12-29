@@ -26,7 +26,7 @@ async function expectNamed(page, where) {
 // A new version found, as at launch: the header's button, and its window.
 async function foundUpdate(page) {
   await page.evaluate(() => {
-    window.__update = { version: "1.1.0", body: "### Added\n\n- Something new." };
+    window.__update = { version: "1.1.0", body: "### Added\n\n- Something new, in `samplz`." };
     return lookForUpdate({ asked: false });
   });
   await expect(page.locator("#update")).toBeVisible();

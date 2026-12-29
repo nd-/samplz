@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Changed
+
+- The window of a new version shows what changes with its formatting (headings, lists, code), no longer as raw Markdown.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

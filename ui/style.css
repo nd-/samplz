@@ -2916,8 +2916,26 @@ kbd {
 }
 
 #update-notes-text {
-	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+	user-select: text;
+	-webkit-user-select: text;
+	h4, h5, h6 {
+		margin-block: var(--space-8) var(--space-3);
+		font-size: 0.9rem;
+	}
+	p, ul {
+		margin-block: var(--space-3);
+	}
+	ul {
+		padding-inline-start: var(--space-12);
+	}
+	li + li {
+		margin-block-start: var(--space-3);
+	}
+	code {
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+	}
 }
 
 #update-window .hint {

@@ -756,8 +756,9 @@ The two formats:
       launch.
     - Offering: an update found shows `#update` in the header ("Update to 1.1.0", its own
       `[hidden]` rule since it has a `display`), which opens `#update-window`: the version, the
-      one installed, the notes (the release's changelog section, as text, in a region scrolled
-      with the keys) and Install and restart (`downloadAndInstall`, its `Started`, `Progress`
+      one installed, the notes (the release's changelog section, its Markdown made into elements
+      by `formattedNotes`: headings, lists, code, bold, a link as its text then its address,
+      never through `innerHTML`; in a region scrolled with the keys) and Install and restart (`downloadAndInstall`, its `Started`, `Progress`
       and `Finished` events driving a `<progress>`, then `process.relaunch()`); a failure
       closes the window and is told.
     - Opened from About, Settings is closed first (otherwise Esc closed neither in Chromium).

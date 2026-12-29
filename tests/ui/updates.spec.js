@@ -35,6 +35,39 @@ test("a new version is told in the header, and its window says what changes", as
   await expect(updateButton(page)).toBeVisible();
 });
 
+test("the notes keep the changelog's formatting", async ({ page }) => {
+  const body = [
+    "Thanks for the tests!",
+    "",
+    "### Added",
+    "",
+    "#### Library",
+    "",
+    "- A file (`kick.wav` to `kick.bak`) keeps **all** its collections,",
+    "  even renamed.",
+    "- Signed ([how](https://samplz.app/faq.html#rpm)).",
+    "",
+    "### Fixed",
+    "",
+    "- <img src=x onerror=alert(1)> stays text.",
+  ].join("\n");
+  await launchWith(page, { version: "1.1.0", body });
+  await updateButton(page).click();
+  const notes = page.getByRole("region", { name: "What changes" });
+  await expect(notes.getByRole("heading", { level: 4 })).toHaveText(["Added", "Fixed"]);
+  await expect(notes.getByRole("heading", { level: 5 })).toHaveText(["Library"]);
+  await expect(notes.getByRole("paragraph")).toHaveText(["Thanks for the tests!"]);
+  await expect(notes.getByRole("list")).toHaveCount(2);
+  await expect(notes.getByRole("listitem")).toHaveText([
+    "A file (kick.wav to kick.bak) keeps all its collections, even renamed.",
+    "Signed (how (https://samplz.app/faq.html#rpm)).",
+    "<img src=x onerror=alert(1)> stays text.",
+  ]);
+  await expect(notes.locator("code")).toHaveText(["kick.wav", "kick.bak"]);
+  await expect(notes.locator("strong")).toHaveText("all");
+  await expect(notes.locator("img")).toHaveCount(0);
+});
+
 test("Install and restart downloads, installs and starts the app again", async ({ page }) => {
   await launchWith(page, { version: "1.1.0" });
   await updateButton(page).click();

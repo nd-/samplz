@@ -170,10 +170,11 @@ export async function startApp({ documents = [] } = {}) {
       await app.waitFor("return samples.every((sample) => sample.lufs !== null)", true, 20_000);
     },
     /// Closes the app and starts it again on the same folder: what it
-    /// remembered is found again.
-    async restart() {
+    /// remembered is found again. `whileClosed`: called in between.
+    async restart(whileClosed = () => {}) {
       await app.call("DELETE", `/session/${session}`);
       session = null;
+      whileClosed();
       await openSession();
     },
     async close() {

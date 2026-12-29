@@ -235,6 +235,25 @@ withApp("a scanned folder renamed is located, its collections kept, and followed
   assert.equal(app.cli("folders")[0].found, true);
 });
 
+withApp("what is renamed while the app is closed keeps its collections", async (app) => {
+  const deep = join(app.samples, "Deep");
+  mkdirSync(deep);
+  writeWav(join(deep, "Tom 03.wav"), 1);
+  await app.waitFor("return samples.length", 4);
+  await app.settled();
+  app.cli("add", join(deep, "Tom 03.wav"), "toms");
+  app.cli("add", join(app.samples, "Bass Loop 120BPM Am.wav"), "bass");
+  const [zulu, bass] = [join(app.samples, "Zulu"), join(app.samples, "Bass dry.wav")];
+  await app.restart(() => {
+    renameSync(deep, zulu);
+    renameSync(join(app.samples, "Bass Loop 120BPM Am.wav"), bass);
+  });
+  const held = (name) => app.cli("search", `#${name}`).map((sample) => sample.path);
+  await app.waitFor("return samples.some((sample) => sample.path.endsWith('/Zulu/Tom 03.wav'))", true);
+  assert.deepEqual([held("toms"), held("bass")], [[join(zulu, "Tom 03.wav")], [bass]]);
+  assert.equal(await app.run("return samples.length"), 4);
+});
+
 withApp("samples exported are copied by Rust, the originals kept, nothing twice", async (app) => {
   // The system's folder chooser is out of WebDriver's reach: the command
   // itself, as the page sends it.

@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fixed
+
+- The file `samplz.db-wal`, beside the database, no longer grows to several times its size while samples are measured, and is emptied when samplz quits.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

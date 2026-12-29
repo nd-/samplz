@@ -1371,8 +1371,13 @@ fn main() {
             renamed_folders,
             set_folder_enabled
         ])
-        .run(tauri::generate_context!())
-        .expect("could not start the interface");
+        .build(tauri::generate_context!())
+        .expect("could not start the interface")
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                library::stop();
+            }
+        });
 }
 
 #[cfg(test)]

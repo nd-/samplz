@@ -7,6 +7,7 @@
 use std::collections::{HashSet, VecDeque};
 use std::error::Error;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -261,6 +262,9 @@ fn update_all_waveforms(
         let Some((file_id, path)) = to_compute.pop_front() else {
             break;
         };
+        if STOPPING.load(Ordering::Relaxed) {
+            return Ok(());
+        }
         let done = tried.len();
         tried.insert(file_id);
         if started.elapsed() >= Duration::from_secs(1)
@@ -275,6 +279,10 @@ fn update_all_waveforms(
             WaveformUpdate::UpToDate | WaveformUpdate::Missing => {}
         }
         if last_told.elapsed() >= Duration::from_secs(5) {
+            // Before the page is told, and reads the database again.
+            if db::log_size(&db) > LOG_LIMIT {
+                empty_log(&db, Duration::from_secs(10));
+            }
             tell(&mut computed);
             last_told = Instant::now();
         }
@@ -288,6 +296,31 @@ fn update_all_waveforms(
     }
     tell(&mut computed);
     Ok(())
+}
+
+/// The size of the database's log above which the pass stops for a moment to
+/// empty it. SQLite starts it again at 4 MB when no read is in the way.
+const LOG_LIMIT: u64 = 32_000_000;
+
+/// Nothing is lost when it fails: the log is emptied another time.
+fn empty_log(db: &rusqlite::Connection, patience: Duration) {
+    if let Err(error) = db::empty_log(db, patience) {
+        eprintln!("Database log: {error}");
+    }
+}
+
+/// Set when the app quits: the pass, writing sample after sample, would keep
+/// the log from being emptied.
+static STOPPING: AtomicBool = AtomicBool::new(false);
+
+/// When the app quits: the process ends without closing the threads'
+/// connections, the last of which would have emptied the log.
+pub fn stop() {
+    STOPPING.store(true, Ordering::Relaxed);
+    match db::open() {
+        Ok(db) => empty_log(&db, Duration::from_secs(3)),
+        Err(error) => eprintln!("Database log: {error}"),
+    }
 }
 
 /// How far the background pass has gone: `done` of the `total` samples it

@@ -6,7 +6,8 @@ use std::env;
 use std::error::Error;
 use std::fs;
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
-use std::time::{Duration, UNIX_EPOCH};
+use std::thread;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{
@@ -90,6 +91,39 @@ fn use_wal(db: &Connection) -> rusqlite::Result<()> {
     db.busy_timeout(Duration::ZERO)?;
     let _ = db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()));
     db.busy_timeout(BUSY_TIMEOUT)
+}
+
+/// Moves what the write-ahead log holds into the database, and empties its
+/// file. SQLite does it as it goes, but starts the log again only when no
+/// read is using it: reads that overlap while samples are measured made it
+/// grow to several times the database, and it never shrinks by itself.
+/// Tried until the reads in progress end, for `patience` at most: returns
+/// whether the log was emptied. The caller must not write meanwhile: a read
+/// that begins once the log is copied no longer uses it.
+pub fn empty_log(db: &Connection, patience: Duration) -> rusqlite::Result<bool> {
+    let started = Instant::now();
+    // SQLite's own wait would hold the write lock, and it has none for a log
+    // another connection is copying.
+    db.busy_timeout(Duration::ZERO)?;
+    let emptied = loop {
+        let busy = db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            row.get::<_, bool>(0)
+        });
+        match busy {
+            Ok(true) if started.elapsed() < patience => thread::sleep(Duration::from_millis(50)),
+            Ok(busy) => break Ok(!busy),
+            Err(error) => break Err(error),
+        }
+    };
+    db.busy_timeout(BUSY_TIMEOUT)?;
+    emptied
+}
+
+/// The size in bytes of the write-ahead log's file: 0 without one.
+pub fn log_size(db: &Connection) -> u64 {
+    db.path()
+        .and_then(|path| fs::metadata(format!("{path}-wal")).ok())
+        .map_or(0, |file| file.len())
 }
 
 /// How long a write waits for another one: rusqlite's own default.
@@ -3328,6 +3362,26 @@ mod edge_case_tests {
         let db = open_at(&path).unwrap();
         assert_eq!(mode(&db), "wal");
         assert_eq!(found(&db, &[], &[]), ["/lib/kick.wav"]);
+    }
+
+    #[test]
+    fn the_log_is_emptied_once_no_read_uses_it() {
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        let db = open_at(&path).unwrap();
+        save_sample(&db, "/lib/kick.wav");
+
+        let reader = open_at(&path).unwrap();
+        reader.execute_batch("BEGIN").unwrap();
+        assert_eq!(found(&reader, &[], &[]), ["/lib/kick.wav"]);
+        save_sample(&db, "/lib/snare.wav");
+        assert!(!empty_log(&db, Duration::ZERO).unwrap());
+        assert!(log_size(&db) > 0);
+
+        reader.execute_batch("COMMIT").unwrap();
+        assert!(empty_log(&db, Duration::ZERO).unwrap());
+        assert_eq!(log_size(&db), 0);
+        assert_eq!(found(&reader, &[], &[]).len(), 2);
     }
 
     #[test]

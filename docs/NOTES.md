@@ -463,6 +463,12 @@ Schema changes:
   up past the 5 s (measured on a library of 23 000 samples).
   - `samplz.db-wal` and `samplz.db-shm` sit beside the database while it is open; the first
     holds the latest changes: `samplz.db` copied alone, the app open, may miss them.
+  - `db::empty_log` moves the log into the database and empties its file: in the waveforms' pass
+    above 32 MB (`LOG_LIMIT`), and when the app quits (`library::stop`, the pass stopped first),
+    the process ending without closing its connections. SQLite starts the log again only when no
+    read uses it, and never shrinks the file: with overlapping reads (a search takes seconds on
+    23 000 samples) it reached 291 MB for a database of 107 MB. It tries again and again rather
+    than let SQLite wait, which would hold the write lock.
   - Not for a database shared by several computers over a network (`SAMPLZ_DB`): SQLite does
     not support WAL there.
 - A write that still waits too long (`db::is_busy`): the pass tries again a second later

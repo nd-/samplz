@@ -843,6 +843,29 @@ pub fn all_files(db: &Connection) -> Result<Vec<(i64, PathBuf)>, Box<dyn Error>>
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// Like `all_files`, with the stamp each file had when it was last measured,
+/// `None` when it never was, or by an older version measuring less.
+#[allow(clippy::type_complexity)]
+pub fn all_files_measured(
+    db: &Connection,
+) -> Result<Vec<(i64, PathBuf, Option<FileStamp>)>, Box<dyn Error>> {
+    let mut query = db.prepare(&format!(
+        "SELECT files.id, files.path, waveforms.size, waveforms.modified
+         FROM files LEFT JOIN waveforms
+             ON waveforms.file_id = files.id AND waveforms.measured = ?1
+         WHERE {} ORDER BY files.path",
+        shown("files")
+    ))?;
+    let rows = query.query_map([MEASURED], |row| {
+        let stamp = match (row.get(2)?, row.get(3)?) {
+            (Some(size), Some(modified)) => Some(FileStamp { size, modified }),
+            _ => None,
+        };
+        Ok((row.get(0)?, PathBuf::from(row.get::<_, String>(1)?), stamp))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// The cached waveform of a sample, or `None` if there is none or if it is
 /// stale. The file's size and modification date are saved with the
 /// waveform: if either has changed, the file has changed and the waveform
@@ -1690,8 +1713,7 @@ pub fn search(
         "SELECT f.path, f.duration_secs, f.sample_rate, f.channels, f.bits,
                 NULL, -- where the tags were: the columns after keep their place
                 f.favorite,
-                (SELECT group_concat(cf.collection_id) FROM collection_files cf
-                 WHERE cf.file_id = f.id),
+                held.collections,
                 f.bpm, f.key, f.acid_beats, f.acid_root, f.acid_loop, f.looped,
                 w.lufs, w.peak_db, f.codec, f.sound_type, w.detected_bpm, f.bpm_origin,
                 w.rms_db,
@@ -1702,6 +1724,12 @@ pub fn search(
                 f.added, w.size
          FROM files f
          LEFT JOIN waveforms w ON w.file_id = f.id AND w.measured >= 1
+         -- Gathered once: looked for sample by sample, without an index on
+         -- `file_id`, the whole table was read again for each one.
+         LEFT JOIN (
+             SELECT file_id, group_concat(collection_id ORDER BY collection_id) AS collections
+             FROM collection_files GROUP BY file_id
+         ) held ON held.file_id = f.id
          WHERE ",
         shown("f2")
     );

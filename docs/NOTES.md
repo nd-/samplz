@@ -905,6 +905,9 @@ The two formats:
   - The file is opened by the `play` command, so an unreadable file is reported to the page.
   - Every query of the list goes through `fetchSamples` (`search` for a new search, `refresh`
     after a change): requests are numbered and an answer overtaken by a newer one is dropped.
+  - `db::search` gathers the collections of every sample once, in a join: a subquery per sample
+    read the whole of `collection_files` each time, which has no index on `file_id` (5.6 s for
+    38,000 samples and 8,000 entries, 0.2 s since).
 - The inspector's box (`#collection-bar`, `#collection-input`, `renderCollectionBar` and
   `completeCollection` in `list.js`, `addTypedCollections` in `details.js`):
   - The collections holding the selection, as chips named by their path ("drums › kicks",
@@ -1239,6 +1242,10 @@ The two formats:
   - Shared code in `src/watch.rs` (`roots`, `new_watcher`, `catch_up`, `handle_event`),
     reporting through a callback; the app (`src-tauri/src/library.rs`) sends `library-changed`
     after each batch, and the page searches again, keeping the selection and the sound playing.
+  - The page follows one refresh at a time (`followLibrary`), counts of the left column
+    included; the events met meanwhile get one refresh together, after a rest of three times
+    what the last one took (ten seconds at most). GarageBand downloading its sounds made ten
+    searches run at once.
   - If the selected sample left the library and is the one playing, its sound stops; one only
     left out by the search keeps playing.
   - `Library` (in `State`) holds the watcher and the watched folders, so `add_folder` watches
@@ -1661,8 +1668,9 @@ The two formats:
   - A wake-up during a pass makes it list again what is left to measure (those gone through are
     not tried twice), so its total follows the library at once.
   - Unreadable files are tried again at each pass (nothing is cached for them).
-  - A pass first lists the samples to measure (`samplz::waveforms_to_compute`: a stat and a
-    query per sample), then sends `measure-progress` events (`done`, `total`, at most every 250
+  - A pass first lists the samples to measure (`samplz::waveforms_to_compute`: a stat per
+    sample and one query; listings are spaced by ten times what the last one took, `Listing`),
+    then sends `measure-progress` events (`done`, `total`, at most every 250
     ms, and `done == total` at the end), once it has lasted a second, so that the unreadable
     files tried again do not make it flash; the page shows them in the strip above the list
     (`#measuring` in `#activity`, "Analysing your samples…", the count and the percentage

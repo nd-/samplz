@@ -489,3 +489,30 @@ test("a click whose row the list redraws between press and release still selects
   await page.mouse.up();
   await expect(row(page, 5)).toHaveClass(/selected/);
 });
+
+test("changes told faster than the library answers: one refresh at a time, and the last change shown", async ({ page }) => {
+  await page.evaluate(() => {
+    const running = { search: 0, facets: 0 };
+    window.__most = { search: 0, facets: 0 };
+    window.__asked = { search: 0, facets: 0 };
+    window.__delay = (command) => {
+      if (!(command in running)) return 0;
+      window.__asked[command] += 1;
+      running[command] += 1;
+      window.__most[command] = Math.max(window.__most[command], running[command]);
+      setTimeout(() => (running[command] -= 1), 190);
+      return 200;
+    };
+  });
+  await page.evaluate(async () => {
+    for (let i = 1; i <= 20; i++) {
+      window.__library.add(`/lib/Many/Hit ${i}.wav`);
+      window.__emit("library-changed", null);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  });
+  await expect(status(page)).toHaveText("70 sample(s)");
+  expect(await page.evaluate(() => window.__most)).toEqual({ search: 1, facets: 1 });
+  // The first change, then the nineteen others together.
+  expect(await page.evaluate(() => window.__asked)).toEqual({ search: 2, facets: 2 });
+});

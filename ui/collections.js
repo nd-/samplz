@@ -123,8 +123,9 @@ function collectionAndInside(id) {
 }
 
 // The left column's counts: the views of the Library, the types and the
-// formats, the folders, then what follows the list (`refreshFacets`).
-async function loadLibraryCounts() {
+// formats, the folders, then what follows the list (`refreshFacets`), unless
+// a search has just asked for it.
+async function loadLibraryCounts({ andFacets = true } = {}) {
   try {
     libraryCounts = await invoke("library_counts");
   } catch (error) {
@@ -134,8 +135,8 @@ async function loadLibraryCounts() {
   renderLibrary();
   renderTypes();
   renderFormats();
-  loadFolderTree();
-  refreshFacets();
+  if (andFacets) refreshFacets();
+  await loadFolderTree();
 }
 
 // The Library section: the whole library, its favorites, the samples in no

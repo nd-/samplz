@@ -205,11 +205,13 @@ fn follow(app: &AppHandle) -> Result<(), Box<dyn Error>> {
 /// Runs for the whole session: at each wake-up, computes every missing or
 /// stale waveform, like `samplz waveforms`.
 fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>) {
+    let mut listing = Listing::default();
     // Ends when the app closes.
     while wake_ups.recv().is_ok() {
+        thread::sleep(listing.rest());
         // Several wake-ups waiting need only one pass.
         while wake_ups.try_recv().is_ok() {}
-        while let Err(error) = update_all_waveforms(&app, &wake_ups) {
+        while let Err(error) = update_all_waveforms(&app, &wake_ups, &mut listing) {
             eprintln!("Waveforms: {error}");
             // Held by another writer: the pass goes on with what is left,
             // rather than stopping until the next wake-up.
@@ -233,6 +235,7 @@ fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>)
 fn update_all_waveforms(
     app: &Mutex<Option<AppHandle>>,
     wake_ups: &Receiver<()>,
+    listing: &mut Listing,
 ) -> Result<(), Box<dyn Error>> {
     let db = db::open()?;
     let mut computed = false;
@@ -243,7 +246,7 @@ fn update_all_waveforms(
             *computed = false;
         }
     };
-    let mut to_compute: VecDeque<(i64, PathBuf)> = samplz::waveforms_to_compute(&db)?.into();
+    let mut to_compute: VecDeque<(i64, PathBuf)> = listing.list(&db)?.into();
     // Those gone through in this pass: an unreadable file, listed again, is
     // not tried twice.
     let mut tried: HashSet<i64> = HashSet::new();
@@ -251,9 +254,11 @@ fn update_all_waveforms(
     let started = Instant::now();
     let mut last_progress: Option<Instant> = None;
     loop {
-        if wake_ups.try_recv().is_ok() {
+        // Too soon after the last listing, the wake-up waits in the channel.
+        if listing.rest().is_zero() && wake_ups.try_recv().is_ok() {
             while wake_ups.try_recv().is_ok() {}
-            to_compute = samplz::waveforms_to_compute(&db)?
+            to_compute = listing
+                .list(&db)?
                 .into_iter()
                 .filter(|(file_id, _)| !tried.contains(file_id))
                 .collect();
@@ -296,6 +301,33 @@ fn update_all_waveforms(
     }
     tell(&mut computed);
     Ok(())
+}
+
+/// Listing what is left to measure looks at every file of the library, and a
+/// DAW downloading its sounds into a scanned folder wakes the pass up every
+/// second for an hour: the listings are spaced after what the last one took.
+#[derive(Default)]
+struct Listing {
+    last: Option<(Instant, Duration)>,
+}
+
+impl Listing {
+    fn list(&mut self, db: &rusqlite::Connection) -> Result<Vec<(i64, PathBuf)>, Box<dyn Error>> {
+        let started = Instant::now();
+        let found = samplz::waveforms_to_compute(db);
+        self.last = Some((Instant::now(), started.elapsed()));
+        found
+    }
+
+    /// How long to wait before the next one: ten times what the last took,
+    /// ten seconds at most.
+    fn rest(&self) -> Duration {
+        self.last.map_or(Duration::ZERO, |(ended, took)| {
+            (took * 10)
+                .min(Duration::from_secs(10))
+                .saturating_sub(ended.elapsed())
+        })
+    }
 }
 
 /// The size of the database's log above which the pass stops for a moment to
@@ -356,5 +388,26 @@ fn tell_problems(app: &AppHandle, library: &Library) {
         .unwrap_or(false);
     if pending {
         let _ = app.emit("library-problem", ());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_listings_are_spaced_after_what_the_last_one_took() {
+        let ago = |ended: u64, took: u64| Listing {
+            last: Some((
+                Instant::now() - Duration::from_millis(ended),
+                Duration::from_millis(took),
+            )),
+        };
+        assert!(Listing::default().rest().is_zero());
+        assert!(ago(100, 5).rest().is_zero());
+        let rest = ago(1000, 200).rest();
+        assert!((900..=1000).contains(&rest.as_millis()), "{rest:?}");
+        // A library on a slow disk: ten seconds, no more.
+        assert!(ago(0, 60_000).rest() <= Duration::from_secs(10));
     }
 }

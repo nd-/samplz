@@ -37,10 +37,13 @@ async function fetchSamples() {
   return request === searchRequest ? inView(found) : null;
 }
 
+// Settled once the counts last asked are there (see `followLibrary`).
+let facetsAsked = Promise.resolve();
+
 // The counts of the left column for the list as it is now (see `facets` in collections.js), asked with each search beside
 // the samples; an answer overtaken by a newer search is dropped.
 function loadFacets(request, filters) {
-  invoke("facets", { ...filters, view: libraryView })
+  facetsAsked = invoke("facets", { ...filters, view: libraryView })
     .then((found) => {
       if (request !== searchRequest) return;
       facets = found;

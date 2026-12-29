@@ -995,15 +995,14 @@ pub enum WaveformUpdate {
 /// `update_waveform` would compute: read before a pass, so that it can tell
 /// how far it has gone. A file that cannot be reached is left out.
 pub fn waveforms_to_compute(db: &Connection) -> Result<Vec<(i64, PathBuf)>, Box<dyn Error>> {
-    let mut stale = Vec::new();
-    for (file_id, path) in db::all_files(db)? {
-        if let Ok(stamp) = db::FileStamp::read(&path)
-            && !db::has_waveform(db, file_id, stamp)?
-        {
-            stale.push((file_id, path));
-        }
-    }
-    Ok(stale)
+    // One query for all: this runs again at each batch of changes on disk.
+    Ok(db::all_files_measured(db)?
+        .into_iter()
+        .filter(|(_, path, measured)| {
+            db::FileStamp::read(path).is_ok_and(|stamp| Some(stamp) != *measured)
+        })
+        .map(|(file_id, path, _)| (file_id, path))
+        .collect())
 }
 
 /// Computes and caches the waveform of a sample of the database if it is

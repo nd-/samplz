@@ -515,9 +515,11 @@ async function refresh({ stopIfGone = true } = {}) {
   renderCollectionBar();
   // Changes on disk, a folder removed, files trashed, `samplz add` run in a
   // terminal: the counts and the collections change.
-  loadCollections();
-  loadLibraryCounts();
+  countsAsked = Promise.all([loadCollections(), loadLibraryCounts({ andFacets: false })]);
 }
+
+// Settled once the counts of the last refresh are there.
+let countsAsked = Promise.resolve();
 
 // A change on disk, or the background pass telling its progress (every 5 s
 // while it measures), draws the rows again: a tempo or key being edited in
@@ -533,7 +535,36 @@ function refreshIfWaiting() {
   if (refreshWaiting && !editing()) refresh(refreshWaiting);
 }
 
-window.__TAURI__.event.listen("library-changed", () => refresh());
+// The library changed on disk, or more of it was measured. One refresh at a
+// time: a DAW downloading its sounds into a scanned folder tells a change
+// every second, a refresh of a large library takes longer, and they piled up
+// until they took every core. The changes told meanwhile get one refresh
+// together, after a rest of three times what the last one took.
+let followingLibrary = false;
+let changedMeanwhile = false;
+
+async function followLibrary() {
+  if (followingLibrary) {
+    changedMeanwhile = true;
+    return;
+  }
+  followingLibrary = true;
+  try {
+    do {
+      changedMeanwhile = false;
+      const started = performance.now();
+      await refresh();
+      await Promise.all([facetsAsked, countsAsked]);
+      const took = performance.now() - started;
+      // A small library is refreshed at once.
+      if (took > 100) await new Promise((resolve) => setTimeout(resolve, Math.min(3 * took, 10_000)));
+    } while (changedMeanwhile);
+  } finally {
+    followingLibrary = false;
+  }
+}
+
+window.__TAURI__.event.listen("library-changed", followLibrary);
 
 // Following the folders goes on when one of them fails (cannot be watched,
 // a change not applied): the problems are kept on the Rust side and shown

@@ -554,9 +554,20 @@ Met so far:
   delay and padding do not lengthen them and spoil a loop's tempo from its length (checked by
   `every_format_read_without_decoding`). Playback and waveforms go through rodio and are not
   concerned.
-- CAF files (Apple Loops): PCM ones are read; ALAC ones are refused as unreadable (symphonia
-  0.5 does not pass the codec's settings on from a CAF); AAC ones not tried yet: to check on
-  the Mac.
+- CAF files (Apple Loops, `src/caf.rs`): PCM and ALAC ones are read by symphonia as they are.
+  The others go through `caf::Mended`, which replaces a few bytes as they are read, never in
+  the file:
+  - AAC: Apple wraps the codec's settings in MPEG-4 descriptors ("esds"), where symphonia
+    expects them alone. Only the plain AAC (LC, two channels at most) is decoded.
+  - A `chan` chunk not as long as its channels say (14 of Apple's loops) is read as `free`.
+  - A `kuki` size or a number of packets larger than the file is refused: symphonia allocates
+    what is declared, and a failed allocation ends the program (`unless_it_panics` cannot
+    catch it).
+  - Tried on the 15,659 loops of GarageBand and Logic Pro (December 2026): all read, nearly
+    all AAC; 240 of them measured, with the lengths Apple's `afconvert` gives.
+  - `tests/sounds` holds three files made with `afconvert`: ffmpeg writes none of them alike.
+- ALAC: the rate and the bit depth come from the codec's own settings (`alac_rate_and_bits`).
+  An M4A's header says 44,100 Hz from 48 kHz on, a CAF's says 0 bit.
 - When the decoder produces no sample, `play` reports it ("no sound decoded"): it checks this
   on a throwaway decoder before opening the audio output.
 - symphonia 0.5 panics on some damaged headers instead of returning an error: every opening of
@@ -1234,8 +1245,7 @@ The two formats:
       known).
   - None tried on a real installation: to check on a Mac.
   - Left out: Cubase (`.vstsound`), Studio One (`.soundset`), Reason (ReFills): closed
-    archives; Reaper (`reaper.ini`, keys undocumented). Apple's own loops are said to be ALAC
-    in CAF, unreadable here. Splice's tempo, key and tags stay in its app: the window says so.
+    archives; Reaper (`reaper.ini`, keys undocumented). Splice's tempo, key and tags stay in its app: the window says so.
 - Live following (`src/watch.rs`, `src-tauri/src/library.rs`, `Library`):
   - While the app is open, the scanned folders are followed like `samplz watch` (catch-up at
     startup, then live; renames keep the collections; an unplugged disk is left alone).

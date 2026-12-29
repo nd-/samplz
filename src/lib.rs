@@ -3,6 +3,7 @@
 
 pub mod acid;
 pub mod analysis;
+mod caf;
 pub mod convert;
 pub mod db;
 pub mod info;
@@ -24,7 +25,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::Serialize;
-use symphonia::core::codecs::DecoderOptions;
+use symphonia::core::codecs::{CODEC_TYPE_ALAC, CodecParameters, DecoderOptions};
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
@@ -789,6 +790,8 @@ pub(crate) fn is_wav(path: &Path) -> bool {
 /// (see `rex`).
 pub enum Sound {
     File(BufReader<File>),
+    /// A CAF symphonia would refuse as it is.
+    Caf(caf::Mended),
     Memory(Cursor<Vec<u8>>),
 }
 
@@ -796,7 +799,10 @@ impl Sound {
     pub fn open(path: &Path) -> io::Result<Sound> {
         match rex::read(path) {
             Some(rex) => Ok(Sound::Memory(Cursor::new(rex.sound(path)?))),
-            None => Ok(Sound::File(BufReader::new(File::open(path)?))),
+            None => match caf::Mended::open(path)? {
+                Some(caf) => Ok(Sound::Caf(caf)),
+                None => Ok(Sound::File(BufReader::new(File::open(path)?))),
+            },
         }
     }
 }
@@ -805,6 +811,7 @@ impl Read for Sound {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         match self {
             Sound::File(file) => file.read(buffer),
+            Sound::Caf(caf) => caf.read(buffer),
             Sound::Memory(bytes) => bytes.read(buffer),
         }
     }
@@ -814,6 +821,7 @@ impl Seek for Sound {
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         match self {
             Sound::File(file) => file.seek(to),
+            Sound::Caf(caf) => caf.seek(to),
             Sound::Memory(bytes) => bytes.seek(to),
         }
     }
@@ -827,6 +835,7 @@ impl MediaSource for Sound {
     fn byte_len(&self) -> Option<u64> {
         match self {
             Sound::File(file) => file.get_ref().metadata().ok().map(|m| m.len()),
+            Sound::Caf(caf) => caf.byte_len(),
             Sound::Memory(bytes) => Some(bytes.get_ref().len() as u64),
         }
     }
@@ -926,17 +935,25 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
             .default_track()
             .ok_or("no audio track in the file")?;
         let params = &track.codec_params;
-        // A codec known by name but that cannot be decoded in this file
-        // (ALAC in a CAF: symphonia 0.5 does not pass its settings on) would
-        // be listed, never played nor measured. Making the decoder reads no
-        // sound.
+        // A codec known by name but that cannot be decoded in this file (an
+        // AAC other than the plain one) would be listed, never played nor
+        // measured. Making the decoder reads no sound.
         unless_it_panics(|| {
             symphonia::default::get_codecs().make(params, &DecoderOptions::default())?;
             Ok(())
         })?;
 
+        let (sample_rate, bits) = match alac_rate_and_bits(params) {
+            Some((rate, bits)) => (Some(rate), Some(bits)),
+            // 0 in a CAF: compressed, without a bit depth.
+            None => (
+                params.sample_rate,
+                params.bits_per_sample.filter(|bits| *bits > 0),
+            ),
+        };
+
         // Duration = number of frames / sample rate.
-        let duration_secs = match (params.n_frames, params.sample_rate) {
+        let duration_secs = match (params.n_frames, sample_rate) {
             (Some(frames), Some(rate)) => Some(frames as f64 / rate as f64),
             _ => None,
         };
@@ -946,9 +963,9 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
             .map(|descriptor| descriptor.short_name.to_string());
         (
             duration_secs,
-            params.sample_rate,
+            sample_rate,
             params.channels.map(|c| c.count() as u32),
-            params.bits_per_sample,
+            bits,
             codec,
         )
     };
@@ -979,6 +996,18 @@ pub fn read_info(path: &Path) -> Result<SampleInfo, Box<dyn Error>> {
         size: None,
         acid: acid::read(path).or_else(|| rex.map(|rex| rex.as_loop())),
     })
+}
+
+/// The sample rate and bit depth in an ALAC's own settings. The header of an
+/// M4A has no room for a rate above 65,535 Hz, and Apple writes 44,100 there
+/// from 48 kHz on; a CAF gives no bit depth.
+fn alac_rate_and_bits(params: &CodecParameters) -> Option<(u32, u32)> {
+    if params.codec != CODEC_TYPE_ALAC {
+        return None;
+    }
+    let settings = params.extra_data.as_deref()?;
+    let rate = u32::from_be_bytes(settings.get(20..24)?.try_into().ok()?);
+    (rate > 0).then_some((rate, u32::from(settings[5])))
 }
 
 /// What `update_waveform` did.
@@ -2020,6 +2049,95 @@ mod reading_tests {
         body.extend(align.to_le_bytes());
         body.extend(bits.to_le_bytes());
         body
+    }
+
+    /// Quarters of a second of a 441 Hz sine at half volume, made with Apple's
+    /// `afconvert`: ffmpeg writes none of the three this way.
+    #[test]
+    fn apple_s_files_are_read_and_decoded() {
+        let files = [
+            ("aac.caf", "aac", 44_100, None),
+            ("alac.caf", "alac", 48_000, Some(16)),
+            // 44,100 in the M4A's own header.
+            ("alac-48k.m4a", "alac", 48_000, Some(16)),
+        ];
+        for (name, codec, rate, bits) in files {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests")
+                .join("sounds")
+                .join(name);
+            let info = read_info(&path).unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!(info.codec.as_deref(), Some(codec), "{name}");
+            assert_eq!((info.sample_rate, info.bits), (Some(rate), bits), "{name}");
+            let seconds = info.duration_secs.unwrap();
+            assert!((0.249..0.251).contains(&seconds), "{name}: {seconds} s");
+
+            let sound = decoder(&path).unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!(rodio::Source::sample_rate(&sound).get(), rate, "{name}");
+            let samples: Vec<f32> = sound.collect();
+            let highest = samples.iter().fold(0.0_f32, |high, s| high.max(s.abs()));
+            assert!((0.45..0.6).contains(&highest), "{name}: {highest}");
+            // The file gives its true rate to the decoder too: the sine
+            // crosses zero 882 times a second.
+            let middle = &samples[2048..2048 + rate as usize / 10];
+            let crossings = middle.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0));
+            assert!((86..=90).contains(&crossings.count()), "{name}");
+        }
+    }
+
+    /// As in some of Apple's loops: no channel described, room for one.
+    #[test]
+    fn a_caf_whose_channel_layout_is_too_long_is_read() {
+        let dir = TempDir::new();
+        let path = dir.path().join("layout.caf");
+        let mut bytes = b"caff\0\x01\0\0".to_vec();
+        let mut chunk = |id: &[u8], body: &[u8]| {
+            bytes.extend(id);
+            bytes.extend((body.len() as u64).to_be_bytes());
+            bytes.extend(body);
+        };
+        let mut description = 44_100_f64.to_be_bytes().to_vec();
+        description.extend(b"lpcm");
+        // Integers, high byte first: 4 bytes and 1 frame a packet, 2 channels.
+        for value in [0_u32, 4, 1, 2, 16] {
+            description.extend(value.to_be_bytes());
+        }
+        chunk(b"desc", &description);
+        let mut layout = vec![0; 32];
+        layout[..4].copy_from_slice(&0x0065_0002_u32.to_be_bytes());
+        layout[7] = 3;
+        chunk(b"chan", &layout);
+        let mut sound = vec![0; 4];
+        sound.extend(0x4000_4000_u32.to_be_bytes().repeat(4_410));
+        chunk(b"data", &sound);
+        fs::write(&path, &bytes).unwrap();
+
+        let info = read_info(&path).unwrap();
+        assert_eq!((info.channels, info.bits), (Some(2), Some(16)));
+        let sound: Vec<f32> = decoder(&path).unwrap().collect();
+        assert_eq!(sound.len(), 8_820);
+        assert!(sound.iter().all(|sample| (sample - 0.5).abs() < 0.001));
+    }
+
+    /// Cut anywhere in its headers, or with any of their bytes damaged, an
+    /// AAC in a CAF is at worst refused: symphonia alone asked for more memory
+    /// than there is, which ends the program.
+    #[test]
+    fn a_damaged_caf_never_panics() {
+        let dir = TempDir::new();
+        let path = dir.path().join("damaged.caf");
+        let whole = include_bytes!("../tests/sounds/aac.caf");
+        for at in 0..400 {
+            fs::write(&path, &whole[..at]).unwrap();
+            let _ = read_info(&path);
+            // The top bit too: a negative size is met on its own path.
+            for damage in [0xff, 0x7f, 0x01] {
+                let mut damaged = whole.to_vec();
+                damaged[at] ^= damage;
+                fs::write(&path, &damaged).unwrap();
+                let _ = read_info(&path);
+            }
+        }
     }
 
     /// A RIFF/WAVE file of the given chunks, each padded to an even size.

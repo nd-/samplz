@@ -133,7 +133,7 @@ How to run the tests, what they cover, and the rules of the project, accessibili
 
 ## Supported formats
 
-WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they hold PCM audio, and ReCycle's loops (`.rex`, `.rx2`), with their slices.
+WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) holding PCM, ALAC or AAC audio, and ReCycle's loops (`.rex`, `.rx2`), with their slices.
 
 ## Credits
 

@@ -4,10 +4,16 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Apple Loops are read: CAF files holding AAC, refused until now, and the few whose channel layout is badly written.
+
 ### Fixed
 
 - samplz no longer takes every core of the processor while another app fills a scanned folder, as GarageBand and Logic Pro do when they download their sounds: the list is refreshed once at a time.
 - Searching a large library with many samples in collections is much faster: 0.2 s instead of 5.6 s of computing for 38,000 samples.
+- M4A files holding ALAC above 44.1 kHz show their true sample rate and length, and CAF files holding ALAC their bit depth, instead of 0.
+- A damaged CAF file no longer makes samplz quit.
 - The file `samplz.db-wal`, beside the database, no longer grows to several times its size while samples are measured, and is emptied when samplz quits.
 
 ## [1.4.0] - 2026-12-29

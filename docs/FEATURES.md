@@ -120,8 +120,8 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
 
 #### Audio formats
 
-- **Read:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they hold
-  PCM audio, and ReCycle's loops, `.rex` and `.rx2` (see *ReCycle loops*).
+- **Read:** WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops)
+  holding PCM, ALAC or AAC audio, and ReCycle's loops, `.rex` and `.rx2` (see *ReCycle loops*).
 - **Exact lengths:** MP3 and OGG lengths are read without the encoder's added silence, so a
   one-second loop really lasts one second.
 - **Unreadable files** are counted and skipped, and never stop a scan.
@@ -731,8 +731,7 @@ or to scan a large disk from a terminal.
 - **Windows:** the installer is built and the automated tests pass there, but samplz has never
   been tried on a real machine: playing, dragging into a DAW and following folders are
   untested.
-- **Apple Loops in ALAC** and Apple's `.m4r` ringtones cannot be decoded yet. ALAC-encoded CAF
-  files are counted as unreadable.
+- **Apple's `.m4r` ringtones** cannot be decoded yet.
 - **Case of file names:** on Mac, the library compares file paths case-sensitively, so a rename
   that only changes upper or lower case may not be followed.
 - **Accented file names on Mac:** some file names on Mac may not be found by an accented

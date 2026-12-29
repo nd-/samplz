@@ -141,7 +141,7 @@ async function scanFolder(folder) {
     // system, no permission).
     await showLibraryProblems();
   } catch (error) {
-    foldersStatus.textContent = `Error: ${error}`;
+    foldersStatus.textContent = `Error: ${readable(error)}`;
     showError(error);
   } finally {
     scanning = null;

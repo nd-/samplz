@@ -208,8 +208,14 @@ fn compute_waveforms(wake_ups: Receiver<()>, app: Arc<Mutex<Option<AppHandle>>>)
     while wake_ups.recv().is_ok() {
         // Several wake-ups waiting need only one pass.
         while wake_ups.try_recv().is_ok() {}
-        if let Err(error) = update_all_waveforms(&app, &wake_ups) {
+        while let Err(error) = update_all_waveforms(&app, &wake_ups) {
             eprintln!("Waveforms: {error}");
+            // Held by another writer: the pass goes on with what is left,
+            // rather than stopping until the next wake-up.
+            if !db::is_busy(&*error) {
+                break;
+            }
+            thread::sleep(Duration::from_secs(1));
         }
     }
 }

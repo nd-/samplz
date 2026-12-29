@@ -8,6 +8,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - The window of a new version shows what changes with its formatting (headings, lists, code), no longer as raw Markdown.
 
+### Fixed
+
+- Using samplz while samples are being measured no longer fails with "database is locked", nor stops the measuring until the next launch.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

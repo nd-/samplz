@@ -33,6 +33,13 @@ test("an error shows in its box and in the status line", async ({ page }) => {
   await expect(box(page)).toBeHidden();
 });
 
+test("a database held too long is told in plain words", async ({ page }) => {
+  await fail(page, "database is locked");
+  await expect(page.locator("#error-text")).toHaveText("The library is busy. Try again in a moment.");
+  await expect(page.locator("#status")).toHaveText("Error: The library is busy. Try again in a moment.");
+  await page.locator("#error-close").click();
+});
+
 test("the box closes by itself after 10 seconds", async ({ page }) => {
   await fail(page, "first");
   await page.clock.runFor(9_900);

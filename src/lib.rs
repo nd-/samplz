@@ -1024,6 +1024,8 @@ pub fn update_waveform(
     }
     match measure_and_save(db, file_id, stamp, path, &mut |_| {}) {
         Ok(_) => Ok(WaveformUpdate::Computed),
+        // Nothing wrong with the file: to be tried again.
+        Err(error) if db::is_busy(&*error) => Err(error),
         Err(error) => Ok(WaveformUpdate::Unreadable(error.to_string())),
     }
 }
@@ -1396,9 +1398,17 @@ fn measure_and_save(
     progress: &mut dyn FnMut(Option<f64>),
 ) -> Result<waveform::Measured, Box<dyn Error>> {
     let measured = waveform::measure_telling(path, progress)?;
-    db::save_waveform(db, file_id, stamp, &measured.peaks, measured.measures)?;
-    db::save_attacks(db, file_id, &measured.attacks)?;
-    db::save_detail(db, file_id, measured.detail.as_deref())?;
+    let transaction = db::begin_write(db)?;
+    db::save_waveform(
+        &transaction,
+        file_id,
+        stamp,
+        &measured.peaks,
+        measured.measures,
+    )?;
+    db::save_attacks(&transaction, file_id, &measured.attacks)?;
+    db::save_detail(&transaction, file_id, measured.detail.as_deref())?;
+    transaction.commit()?;
     Ok(measured)
 }
 
@@ -2995,6 +3005,28 @@ mod edge_case_tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_waveform_that_a_busy_database_refuses_is_not_an_unreadable_file() {
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        let db = Connection::open(&path).unwrap();
+        db::set_up(&db).unwrap();
+        db.busy_timeout(std::time::Duration::ZERO).unwrap();
+        let kick = dir.path().join("kick.wav");
+        write_wav(&kick);
+        let id = db::save(&db, &read_info(&kick).unwrap()).unwrap();
+
+        let other = Connection::open(&path).unwrap();
+        other.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let refused = update_waveform(&db, id, &kick).err().unwrap();
+        assert!(db::is_busy(&*refused), "{refused}");
+        other.execute_batch("COMMIT").unwrap();
+        assert!(matches!(
+            update_waveform(&db, id, &kick),
+            Ok(WaveformUpdate::Computed)
+        ));
     }
 
     #[test]

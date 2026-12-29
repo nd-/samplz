@@ -6,7 +6,7 @@ use std::env;
 use std::error::Error;
 use std::fs;
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{
@@ -65,9 +65,43 @@ pub fn begin_write(db: &Connection) -> rusqlite::Result<Transaction<'_>> {
 
 /// Opens the database (creating it on first launch) and makes sure the tables exist.
 pub fn open() -> Result<Connection, Box<dyn Error>> {
-    let db = Connection::open(db_path()?)?;
+    open_at(&db_path()?)
+}
+
+fn open_at(path: &Path) -> Result<Connection, Box<dyn Error>> {
+    let db = Connection::open(path)?;
+    use_wal(&db)?;
     set_up(&db)?;
     Ok(db)
+}
+
+/// Switches the database to SQLite's write-ahead log, once: the file keeps
+/// the mode. In the default one a write waits for every read to end, and the
+/// page's reads, overlapping while samples are measured, made it give up
+/// with "database is locked". Not possible while another connection uses the
+/// database, nor on some network disks: it then works as before, and the
+/// next opening tries again.
+fn use_wal(db: &Connection) -> rusqlite::Result<()> {
+    let mode: String = db.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
+    if mode == "wal" {
+        return Ok(());
+    }
+    // Without waiting: an opening is never held up for this.
+    db.busy_timeout(Duration::ZERO)?;
+    let _ = db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()));
+    db.busy_timeout(BUSY_TIMEOUT)
+}
+
+/// How long a write waits for another one: rusqlite's own default.
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Whether `error` is SQLite giving up on a database another connection
+/// holds: the same call may succeed a moment later.
+pub fn is_busy(error: &(dyn Error + 'static)) -> bool {
+    error
+        .downcast_ref::<rusqlite::Error>()
+        .and_then(rusqlite::Error::sqlite_error_code)
+        .is_some_and(|code| code == rusqlite::ErrorCode::DatabaseBusy)
 }
 
 /// Brings an open database to the current schema and registers the
@@ -2848,7 +2882,6 @@ mod edge_case_tests {
     use crate::test_support::{
         TempDir, collections_of, held, memory_db, native, put_in_all, save_sample,
     };
-    use std::time::Duration;
 
     fn strings(words: &[&str]) -> Vec<String> {
         words.iter().map(|w| w.to_string()).collect()
@@ -3255,6 +3288,46 @@ mod edge_case_tests {
         transaction.commit().unwrap();
         done.join().unwrap();
         assert_eq!(collections_of(&db, kick), ["drums"]);
+    }
+
+    #[test]
+    fn a_read_under_way_does_not_hold_up_a_write() {
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        let writer = open_at(&path).unwrap();
+        save_sample(&writer, "/lib/kick.wav");
+        let reader = open_at(&path).unwrap();
+        reader.execute_batch("BEGIN").unwrap();
+        assert_eq!(found(&reader, &[], &[]), ["/lib/kick.wav"]);
+
+        // Without waiting at all: a write held up would fail at once.
+        writer.busy_timeout(Duration::ZERO).unwrap();
+        save_sample(&writer, "/lib/snare.wav");
+        reader.execute_batch("COMMIT").unwrap();
+        assert_eq!(found(&reader, &[], &[]).len(), 2);
+    }
+
+    #[test]
+    fn a_database_of_an_older_samplz_goes_to_wal_once_free() {
+        let mode = |db: &Connection| -> String {
+            db.query_row("PRAGMA journal_mode", [], |row| row.get(0))
+                .unwrap()
+        };
+        let dir = TempDir::new();
+        let path = dir.path().join("samplz.db");
+        let older = Connection::open(&path).unwrap();
+        set_up(&older).unwrap();
+        save_sample(&older, "/lib/kick.wav");
+        assert_eq!(mode(&older), "delete");
+
+        // In use: opened all the same, as it is.
+        older.execute_batch("BEGIN IMMEDIATE").unwrap();
+        assert_eq!(mode(&open_at(&path).unwrap()), "delete");
+        older.execute_batch("COMMIT").unwrap();
+
+        let db = open_at(&path).unwrap();
+        assert_eq!(mode(&db), "wal");
+        assert_eq!(found(&db, &[], &[]), ["/lib/kick.wav"]);
     }
 
     #[test]

@@ -143,9 +143,14 @@ const errorBox = document.getElementById("error-box");
 const errorText = document.getElementById("error-text");
 let errorTimer = null;
 
+// SQLite's own words for a write that waited too long mean nothing to a user.
+function readable(error) {
+  return String(error) === "database is locked" ? "The library is busy. Try again in a moment." : String(error);
+}
+
 function showError(error) {
-  status.textContent = `Error: ${error}`;
-  errorText.textContent = String(error);
+  status.textContent = `Error: ${readable(error)}`;
+  errorText.textContent = readable(error);
   errorBox.hidden = false;
   clearTimeout(errorTimer);
   errorTimer = setTimeout(hideError, 10000);

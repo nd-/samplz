@@ -457,6 +457,17 @@ Schema changes:
   SQLite not waiting then, to avoid a deadlock. Taking the lock first waits for the other
   writer, up to rusqlite's 5 s. Several rows changed by one command go in one transaction
   (`add_to_collection`), not one write each that would each have to win the lock.
+- The database is in WAL mode (`db::use_wal`, tried at each opening until it takes, the file
+  keeping it): reads and writes do not wait for each other. In SQLite's default mode a write
+  waits for every read to end; the page's, overlapping during the waveforms' pass, held writes
+  up past the 5 s (measured on a library of 23 000 samples).
+  - `samplz.db-wal` and `samplz.db-shm` sit beside the database while it is open; the first
+    holds the latest changes: `samplz.db` copied alone, the app open, may miss them.
+  - Not for a database shared by several computers over a network (`SAMPLZ_DB`): SQLite does
+    not support WAL there.
+- A write that still waits too long (`db::is_busy`): the pass tries again a second later
+  (`compute_waveforms` in `library.rs`) instead of ending, the file not counted as unreadable;
+  the page says "The library is busy" (`readable` in `base.js`), not SQLite's own words.
 
 Waveforms:
 

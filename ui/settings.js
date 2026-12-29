@@ -428,6 +428,7 @@ for (const id of ["support", "about-support"]) {
   document.getElementById(id).addEventListener("click", () => openWebPage("support"));
 }
 document.getElementById("about-source").addEventListener("click", () => openWebPage("source"));
+document.getElementById("about-database").addEventListener("click", () => invoke("reveal_database").catch(showError));
 
 window.__TAURI__.app.getVersion().then(
   (version) => (document.getElementById("about-version").textContent = version),

@@ -669,7 +669,9 @@ The two formats:
       `confirmAction` in `base.js`, kept in `localStorage` as `askBeforeDeleting`).
     - Shortcuts (`shortcutList`, drawn as `<kbd>`, not in the footer).
     - About: the version (`window.__TAURI__.app.getVersion`, allowed by `core:default`), the
-      licence, the source code and Support.
+      licence, the source code, Support, and the database's folder (`#about-database` →
+      `reveal_database`: `reveal` on `db::db_path`, so `SAMPLZ_DB` is followed). The page's
+      settings are not there: `localStorage` is in the web view's own folder.
     - The window closes with its ×, Esc, or a press outside it (only the press counts, so
       selecting text and releasing outside does not close it); the Folders window too
       (`closeOnPressOutside`, `.dialog-head`).

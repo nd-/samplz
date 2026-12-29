@@ -706,6 +706,14 @@ fn reveal(paths: Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
+/// Shows the database in the system's file manager, selected in its folder.
+#[tauri::command(async)]
+fn reveal_database() -> Result<(), String> {
+    let path = db::db_path().map_err(|e| e.to_string())?;
+    // `SAMPLZ_DB` may be relative, which a `file://` URI cannot be.
+    reveal(vec![std::path::absolute(path).map_err(|e| e.to_string())?])
+}
+
 /// `file:///home/me/kick%20%231.wav`: every byte but letters, digits, `-._~`
 /// and `/` percent-encoded, so that a space, a `#` or a quote in a name
 /// cannot break the URI nor the D-Bus argument holding it.
@@ -1331,6 +1339,7 @@ fn main() {
             convert_formats,
             library_problems,
             reveal,
+            reveal_database,
             open_web_page,
             file_info,
             convert_samples,

@@ -388,6 +388,7 @@
     library_problems: () => window.__problems.splice(0),
     convert_formats: () => (window.__ffmpeg ? window.__convertFormats : []),
     reveal: () => null,
+    reveal_database: () => null,
     open_web_page: () => null,
     // The rules of the Rust commands: the extension kept, a name with a
     // separator refused, a folder outside the library refused.

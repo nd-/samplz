@@ -23,7 +23,7 @@ use crate::{SampleInfo, acid, analysis, sound_type};
 /// (`~/.local/share/samplz` on Linux, `~/Library/Application Support/samplz`
 /// on Mac). The `SAMPLZ_DB` environment variable points to another file, to
 /// experiment without touching the real one.
-fn db_path() -> Result<PathBuf, Box<dyn Error>> {
+pub fn db_path() -> Result<PathBuf, Box<dyn Error>> {
     if let Some(path) = env::var_os("SAMPLZ_DB") {
         return Ok(PathBuf::from(path));
     }

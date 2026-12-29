@@ -277,6 +277,13 @@ test("the shortcuts are listed with Linux keys here", async ({ page }) => {
   await expect(shortcuts).not.toContainText("⌘");
 });
 
+test("About opens the folder of the database, from the keyboard", async ({ page }) => {
+  await openSettings(page, "about");
+  await page.getByRole("button", { name: "Open the database’s folder" }).focus();
+  await page.keyboard.press("Enter");
+  expect(await calls(page, "reveal_database")).toHaveLength(1);
+});
+
 test("Support and About open their pages in the browser, named, never an address", async ({ page }) => {
   const opened = async () =>
     (await calls(page, "open_web_page")).map((args) => args.page);

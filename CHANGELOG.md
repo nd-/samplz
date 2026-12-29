@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Settings › About has a link that opens the folder of the database, where collections, favorites and what was set by hand are kept.
+
 ### Changed
 
 - The window of a new version shows what changes with its formatting (headings, lists, code), no longer as raw Markdown.

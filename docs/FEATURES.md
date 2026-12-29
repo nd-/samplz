@@ -603,8 +603,9 @@ samplz never moves, renames or deletes a file unless you ask for it.
   Elsewhere, the system's own.
 - **Errors** appear in a red box that stays 10 seconds, and longer while the pointer is on it.
   Its text can be copied.
-- **About** (Settings): the version, the licence, a link to the source code, a button to
-  support samplz on Ko-fi, and **Check for updates**.
+- **About** (Settings): the version, the licence, a link to the source code, a link that
+  opens the folder of the database, a button to support samplz on Ko-fi, and **Check for
+  updates**.
 - **Updates:** at each launch samplz asks GitHub whether a newer version is out. When one is,
   an **Update to 1.1.0** button appears in the header; it opens a window saying what changes,
   where **Install and restart** downloads the new version, checks its signature, installs it in

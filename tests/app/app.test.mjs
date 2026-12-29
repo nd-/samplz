@@ -196,7 +196,8 @@ test("a sample app's folder found by Rust is offered at launch, added, and not o
 withApp("a folder unticked in the Folders window leaves its samples out, in the app and the CLI", async (app) => {
   await app.click("#show-folders");
   const box = "#folder-list li input[type=checkbox]";
-  assert.equal(await app.run(`return document.querySelector("${box}").checked`), true);
+  // The window opens before its list is filled.
+  await app.waitFor(`return document.querySelector("${box}")?.checked`, true);
   await app.click(box);
   await app.waitFor("return samples.length", 0);
   assert.equal(app.cli("list").length, 0);

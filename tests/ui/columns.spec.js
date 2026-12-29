@@ -78,17 +78,39 @@ test("a choice of columns stored before Rate, Bits and Size came: they start hid
   await expect(header(page, "bits")).toBeHidden();
 });
 
-test("Folder hidden, Name takes the width left, its handle gone", async ({ page }) => {
+test("Folder hidden, Name takes the width left, until its handle gives it one", async ({ page }) => {
   const width = async () => (await header(page, "name").boundingBox()).width;
   const before = await width();
-  await expect(header(page, "name").locator(".resizer")).toBeVisible();
   await openColumnMenu(page);
   await entry(page, "Folder").click();
   await page.keyboard.press("Escape");
   // Wide enough window: Name grows into the room Folder left.
   await page.setViewportSize({ width: 2400, height: 800 });
   await expect.poll(width).toBeGreaterThan(before + 100);
-  await expect(header(page, "name").locator(".resizer")).toBeHidden();
+
+  // Dragged, narrower then wider: the edge follows the pointer, and
+  // Collections takes the width left.
+  const handle = header(page, "name").locator(".resizer");
+  const pull = async (dx) => {
+    const box = await handle.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  const rest = await width();
+  const collections = (await header(page, "collections").boundingBox()).width;
+  await pull(-200);
+  expect(await width()).toBeCloseTo(rest - 200, 0);
+  expect((await header(page, "collections").boundingBox()).width).toBeCloseTo(collections + 200, 0);
+  await pull(80);
+  expect(await width()).toBeCloseTo(rest - 120, 0);
+  // The rows' cells are as wide as the header's.
+  expect((await name(page, 0).boundingBox()).width).toBeCloseTo(rest - 120, 0);
+
+  await reload(page);
+  await expect.poll(width).toBeCloseTo(rest - 120, 0);
 });
 
 test("sorted by length, numbers in their order", async ({ page }) => {

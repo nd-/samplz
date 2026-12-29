@@ -1375,7 +1375,8 @@ The two formats:
     Length, BPM, Key, Loop, Type, LUFS, RMS, Crest, Ch (channels), Codec, Rate ("44.1 kHz"),
     Bits, Size, Added, Collections, Folder, ★, then the × in a collection.
   - A handle on the right edge of every header changes the width by dragging (pointer capture;
-    a click on it does not sort).
+    a click on it does not sort). A short line shows it (`th .resizer`), thicker and in the
+    accent under the pointer.
   - A double-click fits the column to its widest content, header included (`contentWidth`:
     every sample's cell of that column built in an out-of-sight table, `table.measure`, laid
     out once with automatic widths, each cell keeping the line between columns; capped at 1000
@@ -1401,8 +1402,10 @@ The two formats:
     WebKitGTK smooths text without one differently.
 - Hiding columns: a right-click on the list's header opens a menu of the columns, each with a ✓
   when shown (`openColumnMenu`, it stays open to switch several), and "Show all columns".
-  - Name is always shown; with Folder hidden, Name takes the rest (at least its own width, its
-    handle hidden).
+  - Name is always shown; with Folder hidden, Name takes the rest, at least 160 px, until it is
+    given a width by hand (`nameWidthChosen`, in `localStorage`): the last column that can be
+    resized then takes the rest (`restColumn`). Its handle was hidden meanwhile until 1.4.0:
+    held at 160 px by wide columns beside it, Name could not be widened.
   - Kept in `localStorage` (`hiddenColumns`), with the columns the choice was made among
     (`knownColumns`): a column added since starts as at a first launch, hidden when
     `defaultHidden` has it.

@@ -8,8 +8,13 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - Apple Loops are read: CAF files holding AAC, refused until now, and the few whose channel layout is badly written.
 
+### Changed
+
+- The handles that resize the columns show as short lines in the list's header.
+
 ### Fixed
 
+- The Name column has its handle whichever columns are shown: with Folder hidden, it could not be widened, and long names stayed cut short.
 - samplz no longer takes every core of the processor while another app fills a scanned folder, as GarageBand and Logic Pro do when they download their sounds: the list is refreshed once at a time.
 - Searching a large library with many samples in collections is much faster: 0.2 s instead of 5.6 s of computing for 38,000 samples.
 - M4A files holding ALAC above 44.1 kHz show their true sample rate and length, and CAF files holding ALAC their bit depth, instead of 0.

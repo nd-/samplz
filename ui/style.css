@@ -2104,6 +2104,18 @@ table.measure td {
 	background: var(--wave);
 }
 
+/* The columns' handles, seen before the pointer finds them: a short line. */
+th .resizer {
+	inline-size: 9px;
+	background: linear-gradient(var(--handle), var(--handle)) right center / 1px 14px no-repeat;
+
+	--handle: color-mix(in srgb, var(--muted) 55%, var(--header));
+}
+
+th .resizer:hover, th .resizer.dragging {
+	background: linear-gradient(var(--wave), var(--wave)) right center / 3px 100% no-repeat;
+}
+
 #context-bar {
 	flex: none;
 	display: flex;

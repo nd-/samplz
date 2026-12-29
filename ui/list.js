@@ -482,9 +482,15 @@ function columnShown(key) {
   return key === "distance" ? similarOn() : !hiddenColumns.has(key);
 }
 
-// The column taking the width left: Folder, or Name when Folder is hidden.
+// Whether Name was given a width by hand: it then keeps it.
+let nameWidthChosen = stored("nameWidthChosen") === "yes";
+
+// The column taking the width left: Folder; when it is hidden, Name, or once
+// Name has a width of its own, the last column that can be resized.
 function restColumn() {
-  return hiddenColumns.has("folder") ? "name" : "folder";
+  if (!hiddenColumns.has("folder")) return "folder";
+  if (!nameWidthChosen) return "name";
+  return Object.keys(columnWidths).findLast(columnShown);
 }
 
 // Shows the columns not hidden, and the × one in a collection only. A
@@ -508,8 +514,6 @@ function applyColumns() {
   // × header).
   const shown = [...removeHeader.parentElement.children].filter((header) => !header.hidden);
   for (const header of shown) header.classList.toggle("last", header === shown.at(-1));
-  // Name's handle has nothing to set while it takes the rest.
-  document.querySelector('.resizer[data-col="name"]').hidden = restColumn() === "name";
 }
 
 function toggleColumn(key) {
@@ -569,9 +573,8 @@ listHead.addEventListener("contextmenu", (event) => {
 });
 
 // Column widths, changed by dragging the handle on a header's right edge;
-// a double-click on it brings the default back. Remembered between
-// sessions, on this computer only. Folder, the last column, takes the rest
-// of the width.
+// a double-click on it fits the column to its content. Remembered between
+// sessions, on this computer only.
 const defaultWidths = {
   name: 280,
   distance: 110,
@@ -594,9 +597,9 @@ const defaultWidths = {
   folder: 120,
 };
 const columnWidths = { ...defaultWidths, ...storedJson("columnWidths", {}) };
-// The table fills the list's width, Folder taking the rest, at least its
-// own width (set with its handle, 120 px at least; Name, when Folder is
-// hidden, at least its own width). When that does not fit, the table grows
+// The table fills the list's width, one column taking the rest (see
+// `restColumn`), at least its own width (set with its handle, 120 px at
+// least for Folder). When that does not fit, the table grows
 // wider than the list, which then scrolls sideways: widening Folder past the
 // list's edge shows long paths whole. The width is set outright: WebKit
 // ignores `min-width` on a fixed-layout table.
@@ -619,7 +622,7 @@ function applyColumnWidths() {
     .reduce((sum, header) => sum + header.offsetWidth, 0);
   // Name taking the rest is not held to its own width: the columns of the
   // design fit a window of 1100 px, as in the design.
-  const restWidth = rest === "name" ? Math.min(columnWidths.name, minNameWidth) : columnWidths.folder;
+  const restWidth = rest === "name" ? Math.min(columnWidths.name, minNameWidth) : columnWidths[rest];
   const needed = fixed + total + restWidth;
   for (const table of tables) table.style.width = `${Math.max(listBox.clientWidth, needed)}px`;
 }
@@ -628,6 +631,13 @@ window.addEventListener("resize", applyColumnWidths);
 
 function saveColumnWidths() {
   store("columnWidths", JSON.stringify(columnWidths));
+  store("nameWidthChosen", nameWidthChosen ? "yes" : "no");
+}
+
+function setColumnWidth(name, width) {
+  if (name === "name") nameWidthChosen = true;
+  columnWidths[name] = Math.max(name === "folder" ? minFolderWidth : 40, width);
+  applyColumnWidths();
 }
 
 // A handle dragged with the mouse: `begin()` is called when it is pressed
@@ -657,22 +667,16 @@ function dragHandle(handle, begin) {
 for (const handle of document.querySelectorAll("th .resizer")) {
   const name = handle.dataset.col;
   dragHandle(handle, () => {
-    // Folder, taking the rest, starts from the width it has on screen, wider
-    // than its least one: the handle follows the pointer from there.
+    // The column taking the rest starts from the width it has on screen,
+    // wider than its least one: the handle follows the pointer from there.
     const startWidth = name === restColumn() ? handle.parentElement.offsetWidth : columnWidths[name];
-    const least = name === "folder" ? minFolderWidth : 40;
     return {
-      move: (dx) => {
-        columnWidths[name] = Math.max(least, startWidth + dx);
-        applyColumnWidths();
-      },
+      move: (dx) => setColumnWidth(name, startWidth + dx),
       end: saveColumnWidths,
     };
   });
   handle.addEventListener("dblclick", () => {
-    const least = name === "folder" ? minFolderWidth : 40;
-    columnWidths[name] = Math.min(maxFittedWidth, Math.max(least, contentWidth(name)));
-    applyColumnWidths();
+    setColumnWidth(name, Math.min(maxFittedWidth, contentWidth(name)));
     saveColumnWidths();
   });
   // Resizing must not also sort the column.
@@ -797,10 +801,8 @@ for (const header of sortHeaders) {
     if (event.key === "Enter" || event.key === " ") {
       header.click();
     } else if (event.shiftKey && (event.key === "ArrowRight" || event.key === "ArrowLeft") && name in columnWidths) {
-      const least = name === "folder" ? minFolderWidth : 40;
       const width = name === restColumn() ? header.offsetWidth : columnWidths[name];
-      columnWidths[name] = Math.max(least, width + (event.key === "ArrowRight" ? 16 : -16));
-      applyColumnWidths();
+      setColumnWidth(name, width + (event.key === "ArrowRight" ? 16 : -16));
       saveColumnWidths();
     } else {
       return;

@@ -2,15 +2,19 @@
 // graphical interface. What changed is told through `report`: the command
 // line prints it, the interface refreshes its list.
 
+use std::collections::HashMap;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
+use notify_debouncer_full::file_id::{FileId, get_file_id};
 use notify_debouncer_full::notify::event::{ModifyKind, RenameMode};
-use notify_debouncer_full::notify::{EventKind, RecommendedWatcher};
+use notify_debouncer_full::notify::{Config, Event, EventKind, RecommendedWatcher};
 use notify_debouncer_full::{
-    DebounceEventResult, DebouncedEvent, Debouncer, RecommendedCache, new_debouncer,
+    DebounceEventResult, DebouncedEvent, Debouncer, FileIdCache, RecommendedCache,
+    new_debouncer_opt,
 };
 use rusqlite::Connection;
 
@@ -19,7 +23,86 @@ use crate::{db, index, is_audio, is_hidden_below, read_info, scanned_folder_of, 
 pub use notify_debouncer_full::notify::RecursiveMode;
 
 /// Watches folders; its events arrive in the `Receiver` given by `new_watcher`.
-pub type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
+pub type Watcher = Debouncer<RecommendedWatcher, FileIds>;
+
+/// How long a path that left the disk is remembered: well over the second
+/// its events are held for.
+const LEFT_REMEMBERED: Duration = Duration::from_secs(60);
+
+/// The paths that just left the disk, by file id, and when.
+type LeftPaths = Arc<Mutex<HashMap<FileId, (PathBuf, Instant)>>>;
+
+/// The debouncer's file ids, remembering the paths that leave the disk.
+/// macOS reports a file or folder made less than about 30 s ago as created
+/// again when it is renamed, and the debouncer then tells only the new path:
+/// see `restore_renames`. On Linux there are no ids, nor this problem.
+pub struct FileIds {
+    ids: RecommendedCache,
+    left: LeftPaths,
+}
+
+impl FileIdCache for FileIds {
+    fn cached_file_id(&self, path: &Path) -> Option<impl AsRef<FileId>> {
+        self.ids.cached_file_id(path)
+    }
+
+    fn add_path(&mut self, path: &Path, recursive_mode: RecursiveMode) {
+        self.ids.add_path(path, recursive_mode);
+    }
+
+    fn remove_path(&mut self, path: &Path) {
+        let id = self.ids.cached_file_id(path).map(|id| *id.as_ref());
+        if let Some(id) = id {
+            let mut left = self.left.lock().unwrap_or_else(PoisonError::into_inner);
+            left.retain(|_, (_, since)| since.elapsed() < LEFT_REMEMBERED);
+            // Renamed twice before its events are told: the database knows
+            // the first path.
+            left.entry(id)
+                .or_insert_with(|| (path.to_path_buf(), Instant::now()));
+        }
+        self.ids.remove_path(path);
+    }
+
+    fn rescan(&mut self, root_paths: &[(PathBuf, RecursiveMode)]) {
+        self.ids.rescan(root_paths);
+    }
+}
+
+/// Puts back the renames told as a mere creation, before that creation: it
+/// stays, since files copied into a folder just before its rename are only
+/// found by walking it.
+fn restore_renames(events: Vec<DebouncedEvent>, left: &LeftPaths) -> Vec<DebouncedEvent> {
+    let mut left = left.lock().unwrap_or_else(PoisonError::into_inner);
+    if left.is_empty() {
+        return events;
+    }
+    // Deleted, not renamed: some file systems give its id to the next file.
+    for event in &events {
+        if matches!(event.kind, EventKind::Remove(_)) {
+            left.retain(|_, (path, _)| !event.paths.contains(path));
+        }
+    }
+    let mut restored = Vec::with_capacity(events.len());
+    for event in events {
+        let old = event
+            .paths
+            .last()
+            .and_then(|path| get_file_id(path).ok())
+            .and_then(|id| left.remove(&id));
+        if let Some((old, _)) = old
+            && matches!(event.kind, EventKind::Create(_))
+            && old != event.paths[0]
+            && matches!(old.try_exists(), Ok(false))
+        {
+            let rename = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::Both)))
+                .add_path(old)
+                .add_path(event.paths[0].clone());
+            restored.push(DebouncedEvent::new(rename, event.time));
+        }
+        restored.push(event);
+    }
+    restored
+}
 
 /// Starts a watcher, watching nothing yet. Events for the same file are
 /// grouped for one second: a copy produces dozens of writes, the file is read
@@ -28,7 +111,16 @@ pub fn new_watcher() -> Result<(Watcher, Receiver<DebounceEventResult>), Box<dyn
     // The watcher runs in its own thread and drops its events into a
     // channel: `sender` stays on its side, `receiver` on ours.
     let (sender, receiver) = mpsc::channel();
-    let watcher = new_debouncer(Duration::from_secs(1), None, sender)?;
+    let left = LeftPaths::default();
+    let ids = FileIds {
+        ids: RecommendedCache::new(),
+        left: Arc::clone(&left),
+    };
+    let tell = move |batch: DebounceEventResult| {
+        // Fails only once the receiver is gone, when following ends.
+        let _ = sender.send(batch.map(|events| restore_renames(events, &left)));
+    };
+    let watcher = new_debouncer_opt(Duration::from_secs(1), None, tell, ids, Config::default())?;
     Ok((watcher, receiver))
 }
 
@@ -252,10 +344,8 @@ fn sync(
 mod tests {
     use super::*;
     use crate::test_support::{TempDir, below, collections_of, memory_db, put_in, write_wav};
-    use notify_debouncer_full::notify::Event;
     use notify_debouncer_full::notify::event::{CreateKind, RemoveKind};
     use std::fs;
-    use std::time::Instant;
 
     fn event(kind: EventKind, paths: &[&Path]) -> DebouncedEvent {
         let mut event = Event::new(kind);
@@ -1232,5 +1322,40 @@ mod tests {
             }
         }
         assert_eq!(known(&db, &followed), [snare]);
+    }
+
+    /// Through the real watcher: macOS tells the rename of what was just made
+    /// as a creation.
+    #[test]
+    fn what_was_just_made_keeps_its_collections_when_renamed() {
+        let dir = TempDir::new();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let (snare, kick) = (root.join("deep/snare.wav"), root.join("kick.wav"));
+        write_wav(&snare);
+        write_wav(&kick);
+        let db = memory_db();
+        let snare_id = collected(&db, &root, &snare, "snares");
+        let kick_id = collected(&db, &root, &kick, "kicks");
+        let (mut watcher, events) = new_watcher().unwrap();
+        watcher.watch(&root, RecursiveMode::Recursive).unwrap();
+
+        fs::rename(root.join("deep"), root.join("zulu")).unwrap();
+        fs::rename(&kick, root.join("a kick.wav")).unwrap();
+
+        let renamed = [root.join("a kick.wav"), root.join("zulu/snare.wav")];
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while known(&db, &root) != renamed {
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "known: {:?}", known(&db, &root));
+            if let Ok(Ok(batch)) = events.recv_timeout(left) {
+                for event in &batch {
+                    apply(&db, std::slice::from_ref(&root), event);
+                }
+            }
+        }
+        assert_eq!(db::file_id(&db, &renamed[0]).unwrap(), Some(kick_id));
+        assert_eq!(db::file_id(&db, &renamed[1]).unwrap(), Some(snare_id));
+        assert_eq!(collections_of(&db, kick_id), ["kicks"]);
+        assert_eq!(collections_of(&db, snare_id), ["snares"]);
     }
 }

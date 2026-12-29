@@ -8,6 +8,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - A scanned folder renamed or moved, "not found" until now, is told where it is with Locate…, in the Folders window: its samples keep their collections, favorites and what was set by hand. Renamed where it was, samplz finds it by itself and asks at launch whether to follow it.
 
+### Fixed
+
+- On the Mac, a file or folder renamed within seconds of being made (a pack just unzipped) keeps its collections, favorite and what was set by hand: it came back as a new sample.
+
 ### Security
 
 - The command line shows its error messages without their control characters too, as it does a file's name.

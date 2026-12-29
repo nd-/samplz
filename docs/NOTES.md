@@ -225,8 +225,13 @@ machine yet (see "Known limitations").
   `\\?\C:\…` paths, different from the ones `notify` reports). Never hard-code `/` as a
   separator (`std::path::MAIN_SEPARATOR`).
 - `notify-debouncer-full` 0.7 (re-exports `notify` 8): folder watching. Groups the events of a
-  single file for 1 s, and matches both ends of a rename (`RenameMode::Both`; not tried on
-  the Mac, where FSEvents sends them apart).
+  single file for 1 s, and matches both ends of a rename (`RenameMode::Both`), on the Mac by
+  file id, FSEvents sending them apart.
+  - FSEvents reports what was made less than about 30 s ago as created again when it is renamed,
+    and the debouncer then drops the old path: the sample came back as a new one, without its
+    collections. `watch::FileIds` remembers the paths that leave the disk by file id, and
+    `restore_renames` puts the rename back before the creation.
+  - Left: a folder renamed twice within a second loses its collections.
 - `clap` 4 (feature `derive`): subcommands are the `enum Command` in `main.rs`; the `///`
   comments become `samplz help`.
 - `trash` 5: "Move file(s) to the trash" (freedesktop trash on Linux, the Finder's on Mac, the
@@ -576,7 +581,8 @@ The two formats:
    never in the audio files.
 4. ✅ CLI commands to search and fill collections, with `clap`.
 5. ✅ Folder watching (`samplz watch`, and the interface while it is open).
-   - Tested on Linux only. Remaining: test it on the Mac (renames).
+   - Tested on Linux and on the Mac (macOS 27: files and folders renamed with `mv`, not yet from
+     the Finder).
    - Removing a folder: `samplz remove-folder` and the interface's Folders window.
 6. ✅ Waveform computation and cache in the database. The interface computes the missing ones in
    the background; `samplz watch` does not.

@@ -136,7 +136,10 @@ The packages of each version are on [samplz.app](https://samplz.app/#download) a
   at the next launch, samplz looks beside it for a folder holding its samples, and asks whether
   to follow it there. Moved elsewhere, tell samplz where with Locate… (see *The Folders
   window*).
-- **Changes made while samplz was closed** are caught up with at the next launch.
+- **Changes made while samplz was closed** are caught up with at the next launch. A file or
+  folder renamed or moved meanwhile, inside the same scanned folder, keeps its collections and
+  favorites too: samplz knows its samples by their size and date, once their waveform was
+  measured. Between several files alike, it does not guess, and takes them for new ones.
 - **An unplugged disk loses nothing.** When a scanned folder disappears, its samples stay in the
   library, in their collections, until it comes back.
 - **What is never a sample:** hidden files and folders below a scanned folder, such as a disk's

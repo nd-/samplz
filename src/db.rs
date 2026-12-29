@@ -601,6 +601,30 @@ pub fn files_under(db: &Connection, folder: &Path) -> Result<Vec<PathBuf>, Box<d
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// The samples located in `folder` or its subfolders whose waveform was
+/// measured, with the stamp their file had then.
+pub fn stamps_under(
+    db: &Connection,
+    folder: &Path,
+) -> Result<Vec<(PathBuf, FileStamp)>, Box<dyn Error>> {
+    let folder = path_as_text(folder)?;
+    let mut query = db.prepare(&format!(
+        "SELECT path, size, modified FROM files JOIN waveforms ON file_id = files.id
+         WHERE {UNDER_PATH}"
+    ))?;
+    let rows = query.query_map(
+        named_params! { ":path": folder, ":prefix": folder_prefix(folder) },
+        |row| {
+            let stamp = FileStamp {
+                size: row.get(1)?,
+                modified: row.get(2)?,
+            };
+            Ok((PathBuf::from(row.get::<_, String>(0)?), stamp))
+        },
+    )?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// Removes the sample at `path` from the database, or every sample it
 /// contains if it is a folder, along with their tags. Returns the number of
 /// samples removed.
@@ -653,6 +677,18 @@ pub fn rename(db: &Connection, old: &Path, new: &Path) -> Result<usize, Box<dyn 
         },
     )?;
     Ok(renamed)
+}
+
+/// Moves the one sample recorded at exactly `old` to `new`, keeping its `id`.
+/// Unlike `rename`, it goes through the index on `path`, for the thousands of
+/// samples of a pack, and leaves a sample already at `new` as it is: `false`
+/// then, nothing being moved.
+pub fn move_file(db: &Connection, old: &Path, new: &Path) -> Result<bool, Box<dyn Error>> {
+    let moved = db.execute(
+        "UPDATE OR IGNORE files SET path = ?2 WHERE path = ?1",
+        params![path_as_text(old)?, path_as_text(new)?],
+    )?;
+    Ok(moved > 0)
 }
 
 /// "The `path` column is `:path`, or starts with `:prefix`", where `:prefix`
@@ -942,7 +978,7 @@ pub fn timbre(db: &Connection, file_id: i64) -> Result<Option<Fingerprint>, Box<
 /// What tells whether a file has changed since a waveform was computed:
 /// its size in bytes and its modification date (milliseconds since 1970).
 /// `#[derive(Clone, Copy)]` lets it be passed around by value, like a number.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileStamp {
     pub size: i64,
     pub modified: i64,

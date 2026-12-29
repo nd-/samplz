@@ -491,6 +491,14 @@ Only a proven absence forgets (`try_exists`).
   for an unplugged disk: nothing is forgotten, so a folder emptied while samplz was closed
   keeps its samples until it is removed; live, deleting the last sample of a folder is still
   followed.
+- What was renamed or moved while samplz was closed is followed by `catch_up`
+  (`moved_meanwhile`), before anything is forgotten: a sample gone and a file unknown to the
+  database with the same size and modification date (`FileStamp`, kept with the waveform) are
+  one, under the same file name (among several, the one whose folders are named alike), or
+  under another when no other sample of the scanned folder has that stamp.
+  - Left: a sample never measured (`samplz watch` alone measures none), a move from one scanned
+    folder to another, and a file renamed among others of the same size and date lose their
+    collections.
 - `catch_up` and `handle_event` judge each path from the deepest scanned folder holding it
   (`scanned_folder_of`, every folder of `db::folders`, not only the watched roots): a hidden
   folder scanned on its own inside another one is followed, and an event outside every scanned

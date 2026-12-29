@@ -229,9 +229,13 @@ machine yet (see "Known limitations").
   file id, FSEvents sending them apart.
   - FSEvents reports what was made less than about 30 s ago as created again when it is renamed,
     and the debouncer then drops the old path: the sample came back as a new one, without its
-    collections. `watch::FileIds` remembers the paths that leave the disk by file id, and
-    `restore_renames` puts the rename back before the creation.
-  - Left: a folder renamed twice within a second loses its collections.
+    collections. Renamed twice at once, a file or folder has already left its second name when
+    that one is reported, and lost them too; so did one whose old name is taken at once by
+    another. `watch::FileIds` remembers by file id the paths that are left and where they are
+    seen again, and `restore_renames` puts the rename back before the first event about either
+    path.
+  - Left: names passed on within a second (`b` to `c`, then `a` to `b`), or exchanged, may give a
+    sample the collections of the other, or lose them.
 - `clap` 4 (feature `derive`): subcommands are the `enum Command` in `main.rs`; the `///`
   comments become `samplz help`.
 - `trash` 5: "Move file(s) to the trash" (freedesktop trash on Linux, the Finder's on Mac, the

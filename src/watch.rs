@@ -2,11 +2,11 @@
 // graphical interface. What changed is told through `report`: the command
 // line prints it, the interface refreshes its list.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use notify_debouncer_full::file_id::{FileId, get_file_id};
@@ -25,20 +25,56 @@ pub use notify_debouncer_full::notify::RecursiveMode;
 /// Watches folders; its events arrive in the `Receiver` given by `new_watcher`.
 pub type Watcher = Debouncer<RecommendedWatcher, FileIds>;
 
-/// How long a path that left the disk is remembered: well over the second
-/// its events are held for.
-const LEFT_REMEMBERED: Duration = Duration::from_secs(60);
+/// How long a move is remembered: well over the second its events are held
+/// for.
+const MOVE_REMEMBERED: Duration = Duration::from_secs(60);
 
-/// The paths that just left the disk, by file id, and when.
-type LeftPaths = Arc<Mutex<HashMap<FileId, (PathBuf, Instant)>>>;
+/// The files and folders that just came or went, by file id.
+type Moves = Arc<Mutex<HashMap<FileId, Move>>>;
 
-/// The debouncer's file ids, remembering the paths that leave the disk.
-/// macOS reports a file or folder made less than about 30 s ago as created
-/// again when it is renamed, and the debouncer then tells only the new path:
-/// see `restore_renames`. On Linux there are no ids, nor this problem.
+/// Where a file or folder was, and where it was last seen since: a rename
+/// once both are known, whichever is told first.
+struct Move {
+    old: Option<PathBuf>,
+    new: Option<PathBuf>,
+    since: Instant,
+}
+
+/// The debouncer's file ids, remembering what moves: the debouncer loses some
+/// renames, put back by `restore_renames`.
+/// - macOS reports a file or folder made less than about 30 s ago as created
+///   again when it is renamed: only the new path is told.
+/// - Renamed twice at once, it has already left its second name when that one
+///   is reported: the first and the third are told apart, as two strangers.
+/// - Another one made at once under the old name: the old path, still there,
+///   seems not to have been left.
+///
+/// Linux has no ids here: the system itself ties both ends of a rename.
 pub struct FileIds {
     ids: RecommendedCache,
-    left: LeftPaths,
+    moves: Moves,
+}
+
+impl FileIds {
+    fn id(&self, path: &Path) -> Option<FileId> {
+        self.ids.cached_file_id(path).map(|id| *id.as_ref())
+    }
+
+    fn remember(&self, id: FileId, tell: impl FnOnce(&mut Move)) {
+        tell(lock(&self.moves).entry(id).or_insert_with(|| Move {
+            old: None,
+            new: None,
+            since: Instant::now(),
+        }));
+    }
+
+    fn left(&self, id: FileId, path: &Path) {
+        // Renamed again before its events are told: the database knows the
+        // first path.
+        self.remember(id, |moved| {
+            moved.old.get_or_insert_with(|| path.to_path_buf());
+        });
+    }
 }
 
 impl FileIdCache for FileIds {
@@ -47,18 +83,21 @@ impl FileIdCache for FileIds {
     }
 
     fn add_path(&mut self, path: &Path, recursive_mode: RecursiveMode) {
+        let before = self.id(path);
         self.ids.add_path(path, recursive_mode);
+        // No id kept (Linux), or that of a path already gone.
+        let Some(now) = self.id(path).filter(|id| is_at(id, path)) else {
+            return;
+        };
+        if let Some(id) = before.filter(|id| *id != now) {
+            self.left(id, path);
+        }
+        self.remember(now, |moved| moved.new = Some(path.to_path_buf()));
     }
 
     fn remove_path(&mut self, path: &Path) {
-        let id = self.ids.cached_file_id(path).map(|id| *id.as_ref());
-        if let Some(id) = id {
-            let mut left = self.left.lock().unwrap_or_else(PoisonError::into_inner);
-            left.retain(|_, (_, since)| since.elapsed() < LEFT_REMEMBERED);
-            // Renamed twice before its events are told: the database knows
-            // the first path.
-            left.entry(id)
-                .or_insert_with(|| (path.to_path_buf(), Instant::now()));
+        if let Some(id) = self.id(path) {
+            self.left(id, path);
         }
         self.ids.remove_path(path);
     }
@@ -68,38 +107,87 @@ impl FileIdCache for FileIds {
     }
 }
 
-/// Puts back the renames told as a mere creation, before that creation: it
-/// stays, since files copied into a folder just before its rename are only
-/// found by walking it.
-fn restore_renames(events: Vec<DebouncedEvent>, left: &LeftPaths) -> Vec<DebouncedEvent> {
-    let mut left = left.lock().unwrap_or_else(PoisonError::into_inner);
-    if left.is_empty() {
+fn is_at(id: &FileId, path: &Path) -> bool {
+    get_file_id(path).is_ok_and(|there| there == *id)
+}
+
+fn lock(moves: &Moves) -> MutexGuard<'_, HashMap<FileId, Move>> {
+    moves.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Takes from `moves` the renames the debouncer lost, as (old, new) paths.
+fn lost_renames(events: &[DebouncedEvent], moves: &Moves) -> Vec<(PathBuf, PathBuf)> {
+    let mut moves = lock(moves);
+    // Told by the debouncer, or deleted: some file systems give the id of a
+    // deleted file to the next one.
+    let settled: HashSet<&PathBuf> = events
+        .iter()
+        .filter(|event| {
+            matches!(
+                event.kind,
+                EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(RenameMode::Both))
+            )
+        })
+        .filter_map(|event| event.paths.first())
+        .collect();
+    moves.retain(|_, moved| {
+        moved.since.elapsed() < MOVE_REMEMBERED
+            && !moved.old.as_ref().is_some_and(|old| settled.contains(old))
+    });
+    moves
+        .extract_if(|id, moved| match (&moved.old, &moved.new) {
+            (Some(old), Some(new)) => is_at(id, new) && !is_at(id, old),
+            _ => false,
+        })
+        .filter_map(|(_, moved)| moved.old.zip(moved.new))
+        .collect()
+}
+
+/// Puts back the renames the debouncer lost, before the first event about
+/// either path: the old one's would forget the samples, or take what is now
+/// there for them. The events stay, since files copied into a folder just
+/// before its rename are only found by walking it.
+fn restore_renames(events: Vec<DebouncedEvent>, moves: &Moves) -> Vec<DebouncedEvent> {
+    let mut lost = lost_renames(&events, moves);
+    if lost.is_empty() {
         return events;
     }
-    // Deleted, not renamed: some file systems give its id to the next file.
-    for event in &events {
-        if matches!(event.kind, EventKind::Remove(_)) {
-            left.retain(|_, (path, _)| !event.paths.contains(path));
-        }
-    }
-    let mut restored = Vec::with_capacity(events.len());
+    let mut restored = Vec::with_capacity(events.len() + lost.len());
     for event in events {
-        let old = event
-            .paths
-            .last()
-            .and_then(|path| get_file_id(path).ok())
-            .and_then(|id| left.remove(&id));
-        if let Some((old, _)) = old
-            && matches!(event.kind, EventKind::Create(_))
-            && old != event.paths[0]
-            && matches!(old.try_exists(), Ok(false))
-        {
-            let rename = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::Both)))
-                .add_path(old)
-                .add_path(event.paths[0].clone());
-            restored.push(DebouncedEvent::new(rename, event.time));
+        let about = |path: &Path| event.paths.iter().any(|told| told.starts_with(path));
+        while let Some(at) = lost.iter().position(|(old, new)| about(old) || about(new)) {
+            // `b` renamed to `c`, then `a` to `b`: the first makes room for
+            // the second.
+            let mut chain = vec![lost.swap_remove(at)];
+            while let Some(next) = lost
+                .iter()
+                .position(|(old, _)| *old == chain[chain.len() - 1].1)
+            {
+                chain.push(lost.swap_remove(next));
+            }
+            // Names exchanged: no order would keep both.
+            if chain[chain.len() - 1].1 == chain[0].0 {
+                continue;
+            }
+            for (old, new) in chain.into_iter().rev() {
+                let rename = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::Both)))
+                    .add_path(old)
+                    .add_path(new);
+                restored.push(DebouncedEvent::new(rename, event.time));
+            }
         }
         restored.push(event);
+    }
+    // Their events come in a later batch.
+    let mut moves = lock(moves);
+    for (old, new) in lost {
+        if let Ok(id) = get_file_id(&new) {
+            moves.entry(id).or_insert_with(|| Move {
+                old: Some(old),
+                new: Some(new),
+                since: Instant::now(),
+            });
+        }
     }
     restored
 }
@@ -111,14 +199,14 @@ pub fn new_watcher() -> Result<(Watcher, Receiver<DebounceEventResult>), Box<dyn
     // The watcher runs in its own thread and drops its events into a
     // channel: `sender` stays on its side, `receiver` on ours.
     let (sender, receiver) = mpsc::channel();
-    let left = LeftPaths::default();
+    let moves = Moves::default();
     let ids = FileIds {
         ids: RecommendedCache::new(),
-        left: Arc::clone(&left),
+        moves: Arc::clone(&moves),
     };
     let tell = move |batch: DebounceEventResult| {
         // Fails only once the receiver is gone, when following ends.
-        let _ = sender.send(batch.map(|events| restore_renames(events, &left)));
+        let _ = sender.send(batch.map(|events| restore_renames(events, &moves)));
     };
     let watcher = new_debouncer_opt(Duration::from_secs(1), None, tell, ids, Config::default())?;
     Ok((watcher, receiver))
@@ -233,9 +321,15 @@ pub fn handle_event(
         // keep the collections.
         EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => {
             let (old, new) = (&event.paths[0], &event.paths[1]);
-            // Moved into a hidden folder (a disk's trash) or out of the
-            // scanned folders: gone from the library, as if deleted.
-            if is_hidden_below(new, folders) || scanned_folder_of(new, folders).is_none() {
+            // Moved into a hidden folder (a disk's trash), out of the scanned
+            // folders, or no longer a sample (`kick.wav` turned into
+            // `kick.bak`): gone from the library, as if deleted. Unless there
+            // is a file at the old path again: a program that saves keeps the
+            // previous version aside, and the sample stays where it was.
+            if is_hidden_below(new, folders)
+                || scanned_folder_of(new, folders).is_none()
+                || (new.is_file() && !is_audio(new))
+            {
                 return sync(db, folders, old, false, report);
             }
             let renamed = db::rename(db, old, new)?;
@@ -243,10 +337,9 @@ pub fn handle_event(
                 report(format!("→ {} → {}", shown(old), shown(new)));
             }
             // The new name may change things: `kick.tmp` turned into
-            // `kick.wav` or a folder coming from elsewhere (nothing to rename
-            // in the database), `kick.wav` turned into `kick.bak` (no longer
-            // a sample).
-            if renamed == 0 || (new.is_file() && !is_audio(new)) {
+            // `kick.wav` or a folder coming from elsewhere: nothing to rename
+            // in the database.
+            if renamed == 0 {
                 sync(db, folders, new, true, report)?;
             }
             Ok(())
@@ -1324,13 +1417,32 @@ mod tests {
         assert_eq!(known(&db, &followed), [snare]);
     }
 
+    /// Applies the real watcher's events until `root` holds `expected`.
+    fn follow_until(
+        db: &Connection,
+        root: &Path,
+        events: &Receiver<DebounceEventResult>,
+        expected: &[PathBuf],
+    ) {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while known(db, root) != expected {
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "known: {:?}", known(db, root));
+            if let Ok(Ok(batch)) = events.recv_timeout(left) {
+                for event in &batch {
+                    apply(db, &[root.to_path_buf()], event);
+                }
+            }
+        }
+    }
+
     /// Through the real watcher: macOS tells the rename of what was just made
     /// as a creation.
     #[test]
     fn what_was_just_made_keeps_its_collections_when_renamed() {
         let dir = TempDir::new();
         let root = dunce::canonicalize(dir.path()).unwrap();
-        let (snare, kick) = (root.join("deep/snare.wav"), root.join("kick.wav"));
+        let (snare, kick) = (below(&root, "deep/snare.wav"), root.join("kick.wav"));
         write_wav(&snare);
         write_wav(&kick);
         let db = memory_db();
@@ -1342,20 +1454,81 @@ mod tests {
         fs::rename(root.join("deep"), root.join("zulu")).unwrap();
         fs::rename(&kick, root.join("a kick.wav")).unwrap();
 
-        let renamed = [root.join("a kick.wav"), root.join("zulu/snare.wav")];
-        let deadline = Instant::now() + Duration::from_secs(20);
-        while known(&db, &root) != renamed {
-            let left = deadline.saturating_duration_since(Instant::now());
-            assert!(!left.is_zero(), "known: {:?}", known(&db, &root));
-            if let Ok(Ok(batch)) = events.recv_timeout(left) {
-                for event in &batch {
-                    apply(&db, std::slice::from_ref(&root), event);
-                }
-            }
-        }
+        let renamed = [root.join("a kick.wav"), below(&root, "zulu/snare.wav")];
+        follow_until(&db, &root, &events, &renamed);
         assert_eq!(db::file_id(&db, &renamed[0]).unwrap(), Some(kick_id));
         assert_eq!(db::file_id(&db, &renamed[1]).unwrap(), Some(snare_id));
         assert_eq!(collections_of(&db, kick_id), ["kicks"]);
         assert_eq!(collections_of(&db, snare_id), ["snares"]);
+    }
+
+    /// Through the real watcher: the second name is already gone when the
+    /// system tells it.
+    #[test]
+    fn a_folder_renamed_twice_at_once_keeps_its_collections() {
+        let dir = TempDir::new();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let snare = below(&root, "deep/snare.wav");
+        write_wav(&snare);
+        let db = memory_db();
+        let id = collected(&db, &root, &snare, "snares");
+        let (mut watcher, events) = new_watcher().unwrap();
+        watcher.watch(&root, RecursiveMode::Recursive).unwrap();
+
+        fs::rename(root.join("deep"), root.join("middle")).unwrap();
+        fs::rename(root.join("middle"), root.join("zulu")).unwrap();
+
+        let renamed = [below(&root, "zulu/snare.wav")];
+        follow_until(&db, &root, &events, &renamed);
+        assert_eq!(db::file_id(&db, &renamed[0]).unwrap(), Some(id));
+        assert_eq!(collections_of(&db, id), ["snares"]);
+    }
+
+    /// Through the real watcher: the old path, still there, is not the folder
+    /// the database knows.
+    #[test]
+    fn a_folder_made_again_under_the_old_name_leaves_the_renamed_one_its_collections() {
+        let dir = TempDir::new();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let snare = below(&root, "deep/snare.wav");
+        write_wav(&snare);
+        let db = memory_db();
+        let id = collected(&db, &root, &snare, "snares");
+        let (mut watcher, events) = new_watcher().unwrap();
+        watcher.watch(&root, RecursiveMode::Recursive).unwrap();
+
+        fs::rename(root.join("deep"), root.join("zulu")).unwrap();
+        // Of the same name as the one that left.
+        write_wav(&snare);
+
+        let renamed = below(&root, "zulu/snare.wav");
+        follow_until(&db, &root, &events, &[snare.clone(), renamed.clone()]);
+        assert_eq!(db::file_id(&db, &renamed).unwrap(), Some(id));
+        assert_eq!(collections_of(&db, id), ["snares"]);
+        let other = db::file_id(&db, &snare).unwrap().unwrap();
+        assert!(collections_of(&db, other).is_empty());
+    }
+
+    /// Through the real watcher.
+    #[test]
+    fn a_sample_saved_again_beside_its_backup_keeps_its_collections() {
+        let dir = TempDir::new();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let (kick, hat) = (root.join("kick.wav"), root.join("hat.wav"));
+        write_wav(&kick);
+        let db = memory_db();
+        let id = collected(&db, &root, &kick, "kicks");
+        let (mut watcher, events) = new_watcher().unwrap();
+        watcher.watch(&root, RecursiveMode::Recursive).unwrap();
+
+        fs::rename(&kick, root.join("kick.bak")).unwrap();
+        write_wav(&kick);
+        // Told after the others: once it is known, they were applied.
+        std::thread::sleep(Duration::from_millis(500));
+        write_wav(&hat);
+
+        follow_until(&db, &root, &events, &[hat, kick.clone()]);
+        assert_eq!(collections_of(&db, id), ["kicks"]);
+        assert_eq!(db::file_id(&db, &kick).unwrap(), Some(id));
     }
 }

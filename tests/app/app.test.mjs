@@ -120,13 +120,19 @@ withApp("the selected sample's waveform is computed by Rust", async (app) => {
   assert.ok(loudest > 0.2 && loudest < 0.3, `peak ${loudest}`);
 });
 
+/// Notes each state of the play button: a sound of half a second is over
+/// between two looks at it on a busy machine.
+const notePlayed =
+  'const play = document.getElementById("play"); window.__played = []; new MutationObserver(() => window.__played.push(play.textContent)).observe(play, { childList: true, characterData: true, subtree: true });';
+const played = 'return window.__played.includes("⏸") && window.__played.at(-1) === "▶"';
+
 withApp("a sample played reaches its end through the audio thread", async (app) => {
   // Silent: the test plays nothing aloud.
   await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
+  await app.run(notePlayed);
   await app.click(`${row(1)} td.name`);
-  await app.waitFor('return document.getElementById("play").textContent', "⏸");
   // Half a second of sound: the end comes back from Rust.
-  await app.waitFor('return document.getElementById("play").textContent', "▶", 5_000);
+  await app.waitFor(played, true);
   assert.equal(await app.run(statusText), "3 sample(s)");
 });
 
@@ -139,14 +145,13 @@ withApp("a region of the waveform plays alone and ends where it does, in the aud
   await app.waitFor("return peaks.length", 1024);
   await app.waitFor("return attacks.path === samples[selected].path", true);
   assert.deepEqual(await app.run("return attacks.seconds"), []);
+  await app.run(notePlayed);
   // Cut in two by hand, the second half played: from 1 s to 1.4 s.
   await app.run(
     "attacks = { path: samples[selected].path, seconds: [1, 1.4] }; window.__farthest = 0; setInterval(() => { window.__farthest = Math.max(window.__farthest, lastPosition?.seconds ?? 0); }, 10); chooseRegions(1, 1); playChosen();",
   );
-  await app.waitFor('return document.getElementById("play").textContent', "⏸");
-  // Ended by itself, well before the sample's own end, and never past the
-  // region's.
-  await app.waitFor('return document.getElementById("play").textContent', "▶", 1_500);
+  // Ended by itself, before the sample's own end and never past the region's.
+  await app.waitFor(played, true);
   const farthest = await app.run("return window.__farthest");
   assert.ok(farthest >= 1 && farthest <= 1.45, `went to ${farthest} s`);
 });

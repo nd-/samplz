@@ -126,8 +126,18 @@ export async function startApp({ documents = [] } = {}) {
       });
       return Object.values(found)[0];
     },
+    /// Found again when the page has drawn its rows anew in between: the
+    /// click refused then did nothing.
     async click(css) {
-      await app.call("POST", `/session/${session}/element/${await app.element(css)}/click`, {});
+      for (let tries = 1; ; tries++) {
+        const element = await app.element(css);
+        try {
+          await app.call("POST", `/session/${session}/element/${element}/click`, {});
+          return;
+        } catch (error) {
+          if (tries === 5 || !error.message.includes("stale element reference")) throw error;
+        }
+      }
     },
     async clear(css) {
       await app.call("POST", `/session/${session}/element/${await app.element(css)}/clear`, {});

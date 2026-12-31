@@ -130,7 +130,7 @@ await page.locator("#autoplay").uncheck();
 
 // 3. The collections listed under the search box, on one line (dub left out
 // for it, then made again), after a tempo filter: the box and the list
-// only, 650 px wide, the site showing it in a column.
+// only, 650 px wide at most, the site showing it in a column.
 await page.evaluate(async () => {
   const invoke = window.__TAURI__.core.invoke;
   const id = (await invoke("collections")).find((c) => c.name === "dub").id;
@@ -141,7 +141,10 @@ await page.locator("#search").fill("bpm:118-124 #");
 await page.waitForSelector("#search-collections:not([hidden])");
 const field = await page.locator("#search").boundingBox();
 const offered = await page.locator("#search-collections").boundingBox();
-await shot("search-collections", { x: field.x - 7, y: field.y - 7, width: 650, height: offered.y + offered.height + 4 - (field.y - 7) });
+// The bar behind would show at the edge, its text cut.
+await page.evaluate(() => { document.getElementById("context-bar").style.visibility = "hidden"; });
+await shot("search-collections", { x: field.x - 7, y: field.y - 7, width: Math.min(650, field.width + 14), height: offered.y + offered.height + 4 - (field.y - 7) });
+await page.evaluate(() => { document.getElementById("context-bar").style.visibility = ""; });
 await page.locator("#search").fill("");
 await page.evaluate(async () => {
   const invoke = window.__TAURI__.core.invoke;

@@ -35,14 +35,14 @@
 
   <main id="main" class="guide">
     <header class="guide-head">
-      <p class="led">Guide v1.4.0</p>
+      <p class="led">Guide v1.5.0</p>
       <h1>samplz user guide</h1>
       <p class="lede">What samplz does, feature by feature, written for users. The app is still a work in progress, so a feature that is not finished or not tried everywhere says so.</p>
       <p class="actions">
         <a class="button primary" href="guide.pdf">Download the PDF</a>
         <a class="button" href="./#download">Download samplz</a>
       </p>
-      <p class="hint">The same guide to read offline or print: PDF, 1.2 MB.</p>
+      <p class="hint">The same guide to read offline or print: PDF, 1.1 MB.</p>
     </header>
 
     <div class="guide-body">
@@ -130,7 +130,7 @@
 </ul>
 <h4 id="audio-formats">Audio formats</h4>
 <ul>
-<li><strong>Read:</strong> WAV, AIFF (<code>.aif</code>, <code>.aiff</code>), FLAC, MP3, OGG, M4A, CAF (Apple Loops) when they hold PCM audio, and ReCycle's loops, <code>.rex</code> and <code>.rx2</code> (see <a href="#recycle-loops">ReCycle loops</a>).</li>
+<li><strong>Read:</strong> WAV, AIFF (<code>.aif</code>, <code>.aiff</code>), FLAC, MP3, OGG, M4A, CAF (Apple Loops) holding PCM, ALAC or AAC audio, and ReCycle's loops, <code>.rex</code> and <code>.rx2</code> (see <a href="#recycle-loops">ReCycle loops</a>).</li>
 <li><strong>Exact lengths:</strong> MP3 and OGG lengths are read without the encoder's added silence, so a one-second loop really lasts one second.</li>
 <li><strong>Unreadable files</strong> are counted and skipped, and never stop a scan.</li>
 </ul>
@@ -220,7 +220,7 @@
 </ul>
 <h3 id="searching">Searching</h3>
 <figure>
-<a href="images/guide/search-collections.webp"><img loading="lazy" width="650" height="87.5" src="images/guide/search-collections.webp" alt="The search box with a tempo filter, then &quot;#&quot; typed: the collections are listed under it, the first one active" /></a>
+<a href="images/guide/search-collections.webp"><img loading="lazy" width="554" height="87" src="images/guide/search-collections.webp" alt="The search box with a tempo filter, then &quot;#&quot; typed: the collections are listed under it, the first one active" /></a>
 <figcaption aria-hidden="true">The search box with a tempo filter, then "#" typed: the collections are listed under it, the first one active</figcaption>
 </figure>
 <ul>
@@ -368,7 +368,7 @@
 <h3 id="organising">Organising</h3>
 <h4 id="selection">Selection</h4>
 <figure>
-<a href="images/guide/inspector.webp"><img loading="lazy" width="320" height="352" src="images/guide/inspector.webp" alt="The inspector with four samples selected: Batch edit, a collection holding some of them only shown dashed" /></a>
+<a href="images/guide/inspector.webp"><img loading="lazy" width="320" height="356" src="images/guide/inspector.webp" alt="The inspector with four samples selected: Batch edit, a collection holding some of them only shown dashed" /></a>
 <figcaption aria-hidden="true">The inspector with four samples selected: Batch edit, a collection holding some of them only shown dashed</figcaption>
 </figure>
 <ul>
@@ -441,7 +441,7 @@
 </ul>
 <h3 id="the-interface">The interface</h3>
 <figure>
-<a href="images/guide/left-column.webp"><img loading="lazy" width="182" height="357.5" src="images/guide/left-column.webp" alt="The left column: Library, Collections (one folded, one holding another) and Folders" /></a>
+<a href="images/guide/left-column.webp"><img loading="lazy" width="182" height="390" src="images/guide/left-column.webp" alt="The left column: Library, Collections (one folded, one holding another) and Folders" /></a>
 <figcaption aria-hidden="true">The left column: Library, Collections (one folded, one holding another) and Folders</figcaption>
 </figure>
 <figure>
@@ -695,7 +695,7 @@
 <h3 id="known-limitations">Known limitations</h3>
 <ul>
 <li><strong>Windows:</strong> the installer is built and the automated tests pass there, but samplz has never been tried on a real machine: playing, dragging into a DAW and following folders are untested.</li>
-<li><strong>Apple Loops in ALAC</strong> and Apple's <code>.m4r</code> ringtones cannot be decoded yet. ALAC-encoded CAF files are counted as unreadable.</li>
+<li><strong>Apple's <code>.m4r</code> ringtones</strong> cannot be decoded yet.</li>
 <li><strong>Case of file names:</strong> on Mac, the library compares file paths case-sensitively, so a rename that only changes upper or lower case may not be followed.</li>
 <li><strong>Accented file names on Mac:</strong> some file names on Mac may not be found by an accented search.</li>
 <li><strong>Tempo from the sound</strong> is an estimate: it often lands on half or double the tempo.</li>

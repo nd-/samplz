@@ -27,6 +27,13 @@ updates:
       crates:
         patterns: ["*"]
         update-types: [patch]
+    # Each would be compiled twice, the older version staying for the crates
+    # that still ask for it: symphonia for rodio, walkdir for notify and Tauri.
+    ignore:
+      - dependency-name: symphonia
+        versions: [">=0.6"]
+      - dependency-name: walkdir
+        versions: [">=3"]
   # The interface's test tools only: the app ships no JavaScript package.
   - package-ecosystem: npm
     directory: /tests/ui

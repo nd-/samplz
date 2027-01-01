@@ -1,6 +1,8 @@
 // A demo library, synthesised into demo/Samples (kept), then the real app
-// driven through tauri-driver to take the README's screenshot:
-//   cargo build --workspace && node scripts/screenshot.mjs docs/screenshot.png [theme] [regions.png]
+// driven through tauri-driver to take the README's screenshots:
+//   cargo build --workspace
+//   xvfb-run -a -s "-screen 0 1600x1000x24" \
+//     node scripts/screenshot.mjs docs/screenshot.png [dark] [docs/screenshot-regions.png]
 // The app is shown a copy in /tmp/Samples, so that the screenshot shows no
 // home folder; the copy, the database and the app's settings (/tmp/samplz-demo)
 // are removed at the end. Nothing of the user's is touched.
@@ -205,6 +207,12 @@ async function waitFor(script, test, timeout = 60000) {
   }
   throw new Error(`timed out: ${script}`);
 }
+// The knob as at its default, 80, the sound left at 0.
+const showVolume = () =>
+  run(`
+    volumeSlider.value = 80;
+    knobTurns.forEach((turn) => turn());
+    document.getElementById("volume-value").textContent = "80";`);
 try {
   for (let i = 0; i < 50; i++) {
     try { await fetch(base + "/status"); break; } catch { await pause(100); }
@@ -229,7 +237,10 @@ try {
     await invoke("set_collection_color", { collection: named["warm"], color: 2 });
     hiddenColumns.add("channels");
     hiddenColumns.add("codec");
+    // Every file added the same day: the names take its room.
+    hiddenColumns.add("added");
     hiddenColumnsChanged();
+    setColumnWidth("name", 235);
     await loadCollections();
     await loadColors();
     await refresh({ stopIfGone: false });
@@ -245,6 +256,7 @@ try {
   const cell = await call("POST", `/session/${session}/element`, { using: "css selector", value: `#samples tr[data-index="${index}"] td:nth-child(2)` });
   await call("POST", `/session/${session}/element/${Object.values(cell)[0]}/click`, {});
   await waitFor("return peaks.length", (v) => v === 1024);
+  await showVolume();
   await pause(800);
   writeFileSync(out, Buffer.from(await call("GET", `/session/${session}/screenshot`), "base64"));
   console.log("screenshot:", out);
@@ -256,10 +268,7 @@ try {
     await pause(800);
     await run("drawWaveform(); chooseRegions(1.05, 1.95); playChosen();");
     await pause(450);
-    await run(`
-      volumeSlider.value = 80;
-      knobTurns.forEach((turn) => turn());
-      document.getElementById("volume-value").textContent = "80";`);
+    await showVolume();
     const bar = await call("POST", `/session/${session}/element`, { using: "css selector", value: "#player" });
     writeFileSync(process.argv[4], Buffer.from(await call("GET", `/session/${session}/element/${Object.values(bar)[0]}/screenshot`), "base64"));
     console.log("regions:", process.argv[4]);

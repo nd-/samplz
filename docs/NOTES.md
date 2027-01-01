@@ -141,10 +141,12 @@ machine yet (see "Known limitations").
   - `CHANGELOG.md` (Keep a Changelog): what users can see change, under `## [Unreleased]` until
     a release; committed in the same commit as the change it describes. No version number is
     raised without asking.
-  - No screenshot in the README for now. To take one: the real app driven through
-    `tauri-driver` (as `tests/app`), on a demo library of synthesised samples named as packs
-    name them (one-shots under a "One Shots" folder, kept in `demo/Samples`, out of the
-    repository), isolated in `/tmp`: `scripts/screenshot.mjs`.
+  - The README's screenshots, `docs/screenshot.png` and `docs/screenshot-regions.png`: the real
+    app driven through `tauri-driver` (as `tests/app`), on a demo library of synthesised samples
+    named as packs name them (one-shots under a "One Shots" folder, kept in `demo/Samples`, out
+    of the repository), isolated in `/tmp`: `scripts/screenshot.mjs`, whose head gives the
+    command. Not in `docs/images`, whose changes ask for the PDF to be made again; the README's
+    third capture, Similar, is the guide's.
 - Licence: GPL-3.0-or-later (`LICENSE`, the FSF's text unchanged; "The samplz contributors" in
   the README; `license` in both `Cargo.toml`), contributions under the same terms, so that no
   one can make a closed version of it.

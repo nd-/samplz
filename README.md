@@ -5,6 +5,8 @@
 Audio sample manager for Linux and macOS (and Windows, not tried on a real machine yet).  
 Scan sample folders, gather them in collections, find them again and listen to them.
 
+![The samplz window: the collections and folders on the left, the list of samples with their waveforms, the selected loop's details on the right, its waveform in the playback bar below](docs/screenshot.png)
+
 ## What it does
 
 samplz is for musicians whose sample packs pile up on their disks: it finds a sound again, lets you hear it at once, and drags it into your DAW.
@@ -16,6 +18,14 @@ samplz is for musicians whose sample packs pile up on their disks: it finds a so
 - **One sound leads to another.** Press S on a sample: the list shows the samples that sound most like it, compared on their timbre, S on one of them starts again from it, and Shift+S adds it to look for the sounds like several at once; the Compare by bar above the list sets how much the timbre, the brightness, the attack and the length count.
 - **Sorted your way.** Collections gathered by hand, one inside another as folders, favorites and colours.
 - **Used with your DAW.** Drag samples into it, rename, move, convert (WAV, AIFF, FLAC, MP3, OGG) or trash their files from samplz, and export a collection's, a folder's or a selection's samples to a folder.
+
+Part of a loop, chosen on its waveform and played alone:
+
+![The playback bar: a region of a bass loop chosen on its waveform and playing](docs/screenshot-regions.png)
+
+Similar, the samples that sound most like a kick, the nearest first:
+
+![The list ranked by likeness to a kick, the Compare by bar above it](docs/images/similar.png)
 
 A graphical interface, and a command line (`samplz`) for scripts. Every feature is described in [the user guide](https://samplz.app/guide.html) ([docs/FEATURES.md](docs/FEATURES.md) here), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 

@@ -5,7 +5,9 @@
 Audio sample manager for Linux and macOS (and Windows, not tried on a real machine yet).  
 Scan sample folders, gather them in collections, find them again and listen to them.
 
-![The samplz window: the collections and folders on the left, the list of samples with their waveforms, the selected loop's details on the right, its waveform in the playback bar below](docs/screenshot.png)
+[![Watch the video: samplz in 1 min 44 s. The samplz window, a play button over it: the collections and folders on the left, the list of samples with their waveforms, a drum loop playing between two attacks](docs/video.png)](https://samplz.app/video.mp4)
+
+[Watch the video](https://samplz.app/video.mp4) (1 min 44 s, with sound).
 
 ## What it does
 

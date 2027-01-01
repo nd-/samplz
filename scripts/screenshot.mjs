@@ -1,8 +1,8 @@
 // A demo library, synthesised into demo/Samples (kept), then the real app
-// driven through tauri-driver to take the README's screenshots:
+// driven through tauri-driver to take the window and the README's regions:
 //   cargo build --workspace
 //   xvfb-run -a -s "-screen 0 1600x1000x24" \
-//     node scripts/screenshot.mjs docs/screenshot.png [dark] [docs/screenshot-regions.png]
+//     node scripts/screenshot.mjs demo/screenshot.png [dark] [docs/screenshot-regions.png]
 // The app is shown a copy in /tmp/Samples, so that the screenshot shows no
 // home folder; the copy, the database and the app's settings (/tmp/samplz-demo)
 // are removed at the end. Nothing of the user's is touched.

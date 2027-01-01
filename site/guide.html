@@ -300,7 +300,9 @@
 <li><strong>Autoplay</strong> (the AUTO switch) on: a click on a row plays it. Off: a click only selects, so you can sort or drag in silence.</li>
 <li><strong>Loop</strong> (the LOOP switch, or L) loops every sample played. Switching it never restarts the sound playing.</li>
 <li><strong>Previous and next</strong> buttons sit around the play button.</li>
-<li><strong>Volume</strong> knob. Its travel is tuned to sound even; a double-click brings it back to 80 %.</li>
+<li><strong>Volume</strong> knob, in decibels: at 0, the default, a sound plays at its file's own level. Its travel is tuned to sound even; a double-click brings it back to 0 dB.</li>
+<li><strong>Audio device</strong> (Settings › Audio): the system's default output, or one of those connected (speakers, headphones, an audio interface). Unplugged, it stays chosen: samplz says so, plays through the system's default output, and goes back to it once it is plugged in again.</li>
+<li><strong>Audio driver</strong> (Linux, Settings › Audio): Automatic, ALSA, PulseAudio or PipeWire, or JACK. Automatic goes through ALSA, and through PulseAudio when ALSA does not open, to the system's default output. The device is chosen with ALSA and PulseAudio; JACK's connections are made in JACK. A driver that does not open is told, and the automatic one is used.</li>
 <li><strong>Each row has its own play button</strong>, which plays or stops that sample without changing the selection.</li>
 </ul>
 <h4 id="the-playback-bar">The playback bar</h4>
@@ -482,7 +484,7 @@
 <li><p><strong>Errors</strong> appear in a red box that stays 10 seconds, and longer while the pointer is on it. Its text can be copied.</p></li>
 <li><p><strong>About</strong> (Settings): the version, the licence, a link to the source code, a link that opens the folder of the database, a button to support samplz on Ko-fi, and <strong>Check for updates</strong>.</p></li>
 <li><p><strong>Updates:</strong> at each launch samplz asks GitHub whether a newer version is out. When one is, an <strong>Update to 1.1.0</strong> button appears in the header; it opens a window saying what changes, where <strong>Install and restart</strong> downloads the new version, checks its signature, installs it in place of this one and starts samplz again. Your library, collections and settings stay as they are. It is made for every package: the Mac's <code>.dmg</code>, the AppImage, the <code>.deb</code> and <code>.rpm</code>, which ask for your password to install, and the Windows installer. Settings › Options switches the check at launch off; Settings › About › Check for updates still looks when asked. Tried on a Mac, from 1.0.0 to 1.1.0; not yet on Linux with each package, nor on Windows.</p></li>
-<li><p><strong>Remembered between launches:</strong> window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, Loop, Autoplay and Tape.</p></li>
+<li><p><strong>Remembered between launches:</strong> window size and position, theme, accent colour, scale, row density, key notation, columns and their widths, panel sizes, the folders unfolded, what Similar compares by, volume, audio device, Loop, Autoplay and Tape.</p></li>
 </ul>
 <h3 id="accessibility">Accessibility</h3>
 <p>samplz aims at WCAG 2.2 level AA, and at an interface that can be used wholly with the keyboard. This is a rule of the project: every new part of the interface is built and tested for it.</p>

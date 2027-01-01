@@ -835,6 +835,10 @@ The two formats:
       regions chosen (`regions.webp`), the same sound, in a window 1000 px wide and cut from the
       waveform on, so that it reads in its tile (the search's too, the search box
       and its list only, 650 px wide; the left column's down to the folders).
+    - `video.mp4`: the presentation video (1 min 44 s, 8 MB), which the hero links to and the
+      browser plays by itself. The real app filmed on demo samples, captions in the picture, no
+      voice. Made by hand from 1.5.0; a new one weighs on the repository for good, so replace it
+      only when the interface has changed enough.
     - `download.js`: on a Mac or Linux, the visitor's box is lit and says "Your system" (in
       words too, not by colour alone), and the hero's button downloads the `.dmg`, or on
       Linux the `.deb` or `.rpm` when the browser names the distribution (Firefox on Ubuntu,

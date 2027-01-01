@@ -105,7 +105,6 @@
 	--selected: color-mix(in srgb, var(--wave) 15%, var(--bg));
 
 	--hover: color-mix(in srgb, var(--fg) 6%, var(--bg));
-	--stripe: color-mix(in srgb, var(--fg) 3%, var(--bg));
 	--signal-soft: color-mix(in srgb, var(--signal) 18%, var(--bg));
 
 	--error: #B3261E;
@@ -381,7 +380,6 @@ header button:disabled,
 	cursor: default;
 }
 
-#favorites-only[aria-pressed="true"],
 #type-filter[aria-pressed="true"] {
 	background: var(--signal-soft);
 	box-shadow: inset 0 0 0 1px var(--signal);
@@ -2460,10 +2458,6 @@ td.bpm input.invalid, td.key input.invalid {
 }
 
 tbody tr {
-	background: var(--bg);
-}
-
-tbody tr.striped {
 	background: var(--bg);
 }
 

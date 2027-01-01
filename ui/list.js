@@ -129,7 +129,6 @@ function buildRow(index) {
   // One row in two slightly darker, after the sample's place in the list:
   // the table's own children alternate differently as the virtual list
   // scrolls (the spacer row comes first).
-  if (index % 2 === 1) tr.classList.add("striped");
   // A hidden column gets no cell.
   for (const [key, make] of Object.entries(columnCells(sample))) {
     if (columnShown(key)) tr.append(make());
@@ -510,10 +509,6 @@ function applyColumns() {
       ),
     );
   }
-  // No line after the last column shown (`:last-child` would be the hidden
-  // × header).
-  const shown = [...removeHeader.parentElement.children].filter((header) => !header.hidden);
-  for (const header of shown) header.classList.toggle("last", header === shown.at(-1));
 }
 
 function toggleColumn(key) {

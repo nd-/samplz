@@ -32,17 +32,6 @@ test("the header's menu: Name always shown, several switched in a row", async ({
   await expect(entry(page, "Show all columns")).toBeDisabled();
 });
 
-test("the last header shown has no line after it", async ({ page }) => {
-  await expect(header(page, "favorite")).toHaveClass(/last/);
-  await openColumnMenu(page);
-  await entry(page, "Favorite").click();
-  await expect(header(page, "folder")).toHaveClass(/last/);
-  // The star shown again: the line comes back after Folder.
-  await entry(page, "Favorite").click();
-  await expect(header(page, "favorite")).toHaveClass(/last/);
-  await expect(header(page, "folder")).not.toHaveClass(/last/);
-});
-
 test("at the first launch, the columns of the design; the others a right-click away", async ({ page }) => {
   await page.evaluate(() => {
     localStorage.removeItem("hiddenColumns");
@@ -145,18 +134,6 @@ test("the sort is kept from one search to the next", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText("12 sample(s)");
   await expect(name(page, 0)).toHaveText("Kick 12.wav");
   await expect(header(page, "name")).toHaveClass(/sorted-descending/);
-});
-
-test("one row in two is striped, after its place in the list", async ({ page }) => {
-  await expect(row(page, 0)).not.toHaveClass(/striped/);
-  await expect(row(page, 1)).toHaveClass(/striped/);
-  // Scrolled, the rows keep their own stripe whatever their place in the
-  // table drawn.
-  await page.locator("#list").evaluate((list) => {
-    list.scrollTop = list.scrollHeight;
-  });
-  await expect(row(page, 49)).toHaveClass(/striped/);
-  await expect(row(page, 48)).not.toHaveClass(/striped/);
 });
 
 test("RMS and Crest: the level and how sparse the sound is, sortable, in the tooltip and Info", async ({ page }) => {

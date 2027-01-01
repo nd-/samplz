@@ -366,16 +366,15 @@ function showSettingsTab(tab) {
     each.tabIndex = shown ? 0 : -1;
     document.getElementById(each.getAttribute("aria-controls")).hidden = !shown;
   }
+  if (tab.id === "tab-audio") renderAudioDevices();
 }
 
-for (const tab of settingsTabs) {
+for (const [index, tab] of settingsTabs.entries()) {
   tab.addEventListener("click", () => showSettingsTab(tab));
   tab.addEventListener("keydown", (event) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
-    // Audio is left out where there is nothing to choose.
-    const tabs = settingsTabs.filter((each) => !each.hidden);
-    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    const next = settingsTabs[(index + step + settingsTabs.length) % settingsTabs.length];
     showSettingsTab(next);
     next.focus();
     event.preventDefault();
@@ -412,6 +411,7 @@ scaleSelect.addEventListener("change", () => {
 
 document.getElementById("show-settings").addEventListener("click", () => {
   renderSettings();
+  renderAudioDevices();
   openDialog(settingsDialog);
 });
 
@@ -437,24 +437,61 @@ window.__TAURI__.app.getVersion().then(
   () => {},
 );
 
-// The audio output: its tab is there where there are several (Linux). Sent at each launch:
-// it is what opens the output, before the first sound needs it. One that
-// does not open stays chosen, for the next launch.
-const outputSelect = document.getElementById("audio-output");
+// The audio output, sent at each launch: it is what opens it, before the
+// first sound needs it. One that does not open stays chosen: a device comes
+// back once plugged in again.
+const driverSelect = document.getElementById("audio-driver");
+const deviceSelect = document.getElementById("audio-device");
+let audioDriver = stored("audioDriver") ?? "automatic";
+// `{ id, name }`, the name to show it while it is not connected; `null` for
+// the system's default one.
+let audioDevice = storedJson("audioDevice", null);
 
-function useAudioOutput(output) {
-  invoke("set_audio_output", { output }).catch(showError);
+function useAudioOutput() {
+  invoke("set_audio_output", { driver: audioDriver, device: audioDevice?.id ?? null }).catch(showError);
 }
 
-useAudioOutput(stored("audioOutput") ?? "automatic");
-invoke("audio_outputs")
-  .then((outputs) => {
-    outputSelect.replaceChildren(...outputs.map(({ id, name }) => new Option(name, id)));
-    outputSelect.value = stored("audioOutput") ?? "automatic";
-    document.getElementById("tab-audio").hidden = outputs.length === 0;
+// Read again each time the tab is shown: devices come and go.
+async function renderAudioDevices() {
+  const driver = audioDriver;
+  // A driver that lists nothing does not open either, which is already told.
+  const devices = await invoke("audio_devices", { driver }).catch(() => []);
+  if (driver !== audioDriver) return;
+  const options = [new Option("System default", ""), ...devices.map(({ id, name }) => new Option(name, id))];
+  if (audioDevice && !devices.some(({ id }) => id === audioDevice.id)) {
+    options.push(new Option(`${audioDevice.name} (not connected)`, audioDevice.id));
+  }
+  deviceSelect.replaceChildren(...options);
+  deviceSelect.value = audioDevice?.id ?? "";
+  // Left out where the driver gives no choice, never where the device is the
+  // only setting.
+  document.getElementById("audio-device-setting").hidden = driverSelect.length > 0 && options.length === 1;
+}
+
+driverSelect.addEventListener("change", () => {
+  audioDriver = driverSelect.value;
+  audioDevice = null;
+  store("audioDriver", audioDriver);
+  store("audioDevice", null);
+  useAudioOutput();
+  renderAudioDevices();
+});
+
+deviceSelect.addEventListener("change", () => {
+  const { value: id, text: name } = deviceSelect.selectedOptions[0];
+  // Chosen again while not connected, it keeps its own name.
+  if (id !== audioDevice?.id) audioDevice = id === "" ? null : { id, name };
+  store("audioDevice", audioDevice && JSON.stringify(audioDevice));
+  useAudioOutput();
+});
+
+window.__TAURI__.event.listen("audio-output-replaced", (event) => showError(event.payload));
+
+useAudioOutput();
+invoke("audio_drivers")
+  .then((drivers) => {
+    driverSelect.replaceChildren(...drivers.map(({ id, name }) => new Option(name, id)));
+    driverSelect.value = audioDriver;
+    document.getElementById("audio-driver-setting").hidden = drivers.length === 0;
   })
   .catch(showError);
-outputSelect.addEventListener("change", () => {
-  store("audioOutput", outputSelect.value);
-  useAudioOutput(outputSelect.value);
-});

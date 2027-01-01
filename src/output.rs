@@ -1,16 +1,25 @@
-//! The audio output: which of the system's sound servers a sound is played
-//! through, and how it is opened. Only Linux has several.
+//! The audio output a sound is played through: a device (speakers, headphones,
+//! an audio interface), reached through a driver. Only Linux has several
+//! drivers.
 
 use std::error::Error;
+use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rodio::cpal::{self, traits::HostTrait};
+use rodio::cpal::{self, DeviceId, traits::HostTrait};
 use rodio::{CpalError, CpalErrorKind, DeviceSinkBuilder, DeviceTrait, MixerDeviceSink};
 use serde::Serialize;
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Output {
+    pub driver: Driver,
+    /// The `id` of one of `devices`; none follows the system's default output.
+    pub device: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Output {
+pub enum Driver {
     /// The system's own. On Linux ALSA, which PipeWire and PulseAudio answer
     /// too, then PulseAudio when ALSA does not open (without their ALSA
     /// plugin, the sound server keeps the card for itself). Not the other
@@ -26,92 +35,162 @@ pub enum Output {
     Jack,
 }
 
-/// An output the user can choose.
-#[derive(Debug, Clone, Serialize)]
+/// A driver or a device the user can choose.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Choice {
-    pub id: &'static str,
-    pub name: &'static str,
+    pub id: String,
+    pub name: String,
 }
 
-/// The outputs to choose from; none where there is a single one.
-pub fn choices() -> Vec<Choice> {
+/// The drivers to choose from; none where there is a single one.
+pub fn drivers() -> Vec<Choice> {
     #[cfg(target_os = "linux")]
-    return vec![
-        Choice {
-            id: "automatic",
-            name: "Automatic",
-        },
-        Choice {
-            id: "alsa",
-            name: "ALSA",
-        },
-        Choice {
-            id: "pulseaudio",
-            name: "PulseAudio or PipeWire",
-        },
-        Choice {
-            id: "jack",
-            name: "JACK",
-        },
+    let drivers = [
+        ("automatic", "Automatic"),
+        ("alsa", "ALSA"),
+        ("pulseaudio", "PulseAudio or PipeWire"),
+        ("jack", "JACK"),
     ];
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    Vec::new()
+    let drivers: [(&str, &str); 0] = [];
+    drivers
+        .iter()
+        .map(|(id, name)| Choice {
+            id: id.to_string(),
+            name: name.to_string(),
+        })
+        .collect()
 }
 
-impl Output {
-    /// The output a choice's `id` names; an unknown one is `Automatic`.
+impl Driver {
+    /// The driver a choice's `id` names; an unknown one is `Automatic`.
     pub fn from_id(id: &str) -> Self {
         match id {
             #[cfg(target_os = "linux")]
-            "alsa" => Output::Alsa,
+            "alsa" => Driver::Alsa,
             #[cfg(target_os = "linux")]
-            "pulseaudio" => Output::PulseAudio,
+            "pulseaudio" => Driver::PulseAudio,
             #[cfg(target_os = "linux")]
-            "jack" => Output::Jack,
-            _ => Output::Automatic,
+            "jack" => Driver::Jack,
+            _ => Driver::Automatic,
         }
     }
 
+    /// The devices connected now. None where there is nothing to choose:
+    /// Linux's automatic driver follows the system, and JACK's sounds are
+    /// routed in JACK.
+    pub fn devices(self) -> Result<Vec<Choice>, Box<dyn Error>> {
+        #[cfg(target_os = "linux")]
+        if matches!(self, Driver::Automatic | Driver::Jack) {
+            return Ok(Vec::new());
+        }
+        let mut found: Vec<Choice> = Vec::new();
+        for device in self.host()?.output_devices()? {
+            let (Ok(id), Ok(description)) = (device.id(), device.description()) else {
+                continue;
+            };
+            let choice = Choice {
+                id: id.to_string(),
+                name: description.name().to_string(),
+            };
+            if self.offers(&choice.id) && !found.contains(&choice) {
+                found.push(choice);
+            }
+        }
+        Ok(found)
+    }
+
+    /// ALSA lists each card under some twenty names: kept are one for its
+    /// main output and its digital ones, by the card's name, its number
+    /// changing with what is plugged in.
+    #[cfg(target_os = "linux")]
+    fn offers(self, id: &str) -> bool {
+        self != Driver::Alsa
+            || ["sysdefault:CARD=", "hdmi:CARD=", "iec958:CARD="]
+                .iter()
+                .any(|kind| id.starts_with(&format!("alsa:{kind}")))
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    fn offers(self, _id: &str) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    fn host(self) -> Result<cpal::Host, CpalError> {
+        cpal::host_from_id(match self {
+            Driver::Automatic | Driver::Alsa => cpal::HostId::Alsa,
+            Driver::PulseAudio => cpal::HostId::PulseAudio,
+            Driver::Jack => cpal::HostId::Jack,
+        })
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    fn host(self) -> Result<cpal::Host, CpalError> {
+        Ok(cpal::default_host())
+    }
+
+    fn open(self, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
+        #[cfg(target_os = "linux")]
+        match self {
+            Driver::PulseAudio => return open_default(&self.host()?, lost),
+            Driver::Jack => return open_jack(&self.host()?, lost),
+            Driver::Automatic | Driver::Alsa => {}
+        }
+        let host = self.host()?;
+        let opened = open_default(&host, lost);
+        #[cfg(target_os = "linux")]
+        let opened = opened.or_else(|error| match self {
+            Driver::Automatic => Driver::PulseAudio.open(lost).map_err(|_| error),
+            _ => Err(error),
+        });
+        opened.or_else(|error| open_any(&host, lost).ok_or(error))
+    }
+}
+
+impl Output {
     /// Opens the output. `lost` becomes true when it stops for good (sound
     /// server restarted, card unplugged): it must then be opened again.
-    pub fn open(self, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
-        let mut sink = self.open_named(lost).map_err(|error| match self {
-            Output::Automatic => format!("the audio output does not open: {error}"),
+    pub fn open(&self, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
+        let opened = match &self.device {
+            Some(id) => open_device(&self.driver.host()?, id, lost),
+            None => self.driver.open(lost),
+        };
+        let mut sink = opened.map_err(|error| match self.driver {
+            Driver::Automatic => format!("The audio output does not open: {error}"),
             #[cfg(target_os = "linux")]
-            Output::Alsa => format!("ALSA: {error}"),
+            Driver::Alsa => format!("ALSA: {error}"),
             #[cfg(target_os = "linux")]
-            Output::PulseAudio => format!("PulseAudio: {error}"),
+            Driver::PulseAudio => format!("PulseAudio: {error}"),
             #[cfg(target_os = "linux")]
-            Output::Jack => format!("JACK: {error}"),
+            Driver::Jack => format!("JACK: {error}"),
         })?;
         sink.log_on_drop(false);
         Ok(sink)
     }
 
-    #[cfg(target_os = "linux")]
-    fn open_named(self, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
-        let alsa = || cpal::host_from_id(cpal::HostId::Alsa);
-        let pulse = || open_default(&cpal::host_from_id(cpal::HostId::PulseAudio)?, lost);
-        match self {
-            Output::Automatic => {
-                let alsa = alsa()?;
-                open_default(&alsa, lost)
-                    .or_else(|error| pulse().or_else(|_| open_any(&alsa, lost).ok_or(error)))
-            }
-            Output::Alsa => {
-                let alsa = alsa()?;
-                open_default(&alsa, lost).or_else(|error| open_any(&alsa, lost).ok_or(error))
-            }
-            Output::PulseAudio => pulse(),
-            Output::Jack => open_jack(lost),
-        }
+    /// Whether the device chosen is there.
+    pub fn is_connected(&self) -> bool {
+        self.device.as_ref().is_none_or(|id| {
+            self.driver
+                .devices()
+                .is_ok_and(|devices| devices.iter().any(|device| device.id == *id))
+        })
     }
+}
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    fn open_named(self, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
-        let host = cpal::default_host();
-        open_default(&host, lost).or_else(|error| open_any(&host, lost).ok_or(error))
-    }
+fn open_device(
+    host: &cpal::Host,
+    id: &str,
+    lost: &Arc<AtomicBool>,
+) -> Result<MixerDeviceSink, Box<dyn Error>> {
+    let device = DeviceId::from_str(id)
+        .ok()
+        .and_then(|id| host.device_by_id(&id))
+        .ok_or("the device chosen is not connected")?;
+    Ok(DeviceSinkBuilder::from_device(device)?
+        .with_error_callback(on_error(lost))
+        .open_stream()?)
 }
 
 fn open_default(
@@ -134,7 +213,7 @@ fn open_any(host: &cpal::Host, lost: &Arc<AtomicBool>) -> Option<MixerDeviceSink
         .filter(|device| {
             device
                 .description()
-                .is_ok_and(|d| d.driver().is_some_and(|driver| driver != "null"))
+                .is_ok_and(|description| description.driver() != Some("null"))
         })
         .find_map(|device| {
             DeviceSinkBuilder::from_device(device)
@@ -146,8 +225,8 @@ fn open_any(host: &cpal::Host, lost: &Arc<AtomicBool>) -> Option<MixerDeviceSink
 }
 
 #[cfg(target_os = "linux")]
-fn open_jack(lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
-    let device = cpal::host_from_id(cpal::HostId::Jack)?
+fn open_jack(host: &cpal::Host, lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, Box<dyn Error>> {
+    let device = host
         .default_output_device()
         .ok_or("the server does not answer")?;
     Ok(DeviceSinkBuilder::from_device(device)?
@@ -198,16 +277,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_choice_names_its_own_output() {
-        let outputs: Vec<Output> = choices().iter().map(|c| Output::from_id(c.id)).collect();
-        for (i, output) in outputs.iter().enumerate() {
-            assert!(!outputs[..i].contains(output), "{output:?} twice");
+    fn each_choice_names_its_own_driver() {
+        let drivers: Vec<Driver> = drivers().iter().map(|c| Driver::from_id(&c.id)).collect();
+        for (i, driver) in drivers.iter().enumerate() {
+            assert!(!drivers[..i].contains(driver), "{driver:?} twice");
         }
     }
 
     #[test]
-    fn a_choice_unknown_here_is_the_automatic_one() {
-        assert_eq!(Output::from_id("coreaudio"), Output::Automatic);
+    fn a_driver_unknown_here_is_the_automatic_one() {
+        assert_eq!(Driver::from_id("coreaudio"), Driver::Automatic);
+    }
+
+    #[test]
+    fn a_device_gone_does_not_open_nor_counts_as_connected() {
+        let gone = Output {
+            driver: Driver::Automatic,
+            device: Some("gone".to_string()),
+        };
+        assert!(!gone.is_connected());
+        assert!(gone.open(&Arc::default()).is_err());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn alsa_offers_a_card_by_its_name_once() {
+        assert!(Driver::Alsa.offers("alsa:sysdefault:CARD=PCH"));
+        assert!(Driver::Alsa.offers("alsa:hdmi:CARD=PCH,DEV=0"));
+        assert!(!Driver::Alsa.offers("alsa:plughw:CARD=0,DEV=0"));
+        assert!(!Driver::Alsa.offers("alsa:surround51:CARD=PCH,DEV=0"));
+        assert!(!Driver::Alsa.offers("alsa:null"));
     }
 
     #[test]

@@ -309,35 +309,75 @@ test("Support and About open their pages in the browser, named, never an address
   expect(await opened()).toEqual(["support", "support", "source", "support"]);
 });
 
-test("the audio output: the automatic one, then the one chosen, asked for again at the next launch", async ({ page }) => {
-  expect(await calls(page, "set_audio_output")).toEqual([{ output: "automatic" }]);
+const lastOutput = async (page) => (await calls(page, "set_audio_output")).at(-1);
+
+test("the audio driver, then its device, asked for again at the next launch", async ({ page }) => {
+  expect(await calls(page, "set_audio_output")).toEqual([{ driver: "automatic", device: null }]);
   await openSettings(page, "audio");
-  const output = page.getByLabel("Audio output");
-  await expect(output).toHaveValue("automatic");
-  await output.selectOption("PulseAudio or PipeWire");
-  expect((await calls(page, "set_audio_output")).at(-1)).toEqual({ output: "pulseaudio" });
+  const driver = page.getByLabel("Driver");
+  const device = page.getByLabel("Device");
+  await expect(driver).toHaveValue("automatic");
+  await expect(device).toBeHidden();
+  await driver.selectOption("PulseAudio or PipeWire");
+  expect(await lastOutput(page)).toEqual({ driver: "pulseaudio", device: null });
+  await expect(device.getByRole("option")).toHaveText(["System default", "Built-in Audio", "Scarlett 2i2"]);
+  await device.selectOption("Scarlett 2i2");
+  expect(await lastOutput(page)).toEqual({ driver: "pulseaudio", device: "pulseaudio:usb" });
   await reload(page);
-  expect(await calls(page, "set_audio_output")).toEqual([{ output: "pulseaudio" }]);
+  expect(await calls(page, "set_audio_output")).toEqual([{ driver: "pulseaudio", device: "pulseaudio:usb" }]);
   await openSettings(page, "audio");
-  await expect(output).toHaveValue("pulseaudio");
+  await expect(driver).toHaveValue("pulseaudio");
+  await expect(device).toHaveValue("pulseaudio:usb");
+  // A device belongs to its driver.
+  await driver.selectOption("ALSA");
+  expect(await lastOutput(page)).toEqual({ driver: "alsa", device: null });
+  await expect(device).toHaveValue("");
+});
+
+test("a device unplugged stays chosen, said not connected, until plugged in again", async ({ page }) => {
+  await openSettings(page, "audio");
+  await page.getByLabel("Driver").selectOption("PulseAudio or PipeWire");
+  const device = page.getByLabel("Device");
+  await device.selectOption("Scarlett 2i2");
+  await page.evaluate(() => (window.__devices = { pulseaudio: [] }));
+  await page.locator("#tab-options").click();
+  await page.locator("#tab-audio").click();
+  await expect(device.getByRole("option", { selected: true })).toHaveText("Scarlett 2i2 (not connected)");
+  await page.evaluate(() => (window.__devices = undefined));
+  await page.keyboard.press("Escape");
+  await openSettings(page, null);
+  await expect(device.getByRole("option", { selected: true })).toHaveText("Scarlett 2i2");
 });
 
 test("an audio output that does not open: told, and still chosen", async ({ page }) => {
   await page.evaluate(() => (window.__outputFails = "JACK: the server does not answer"));
   await openSettings(page, "audio");
-  await page.getByLabel("Audio output").selectOption("JACK");
+  await page.getByLabel("Driver").selectOption("JACK");
   await expect(page.locator("#error-text")).toHaveText("JACK: the server does not answer");
-  await expect(page.getByLabel("Audio output")).toHaveValue("jack");
+  await expect(page.getByLabel("Driver")).toHaveValue("jack");
   await page.evaluate(() => hideError());
 });
 
-test("no Audio tab where the system has a single one", async ({ page }) => {
-  await page.addInitScript(() => (window.__outputs = []));
+test("the default output playing for the one chosen: told", async ({ page }) => {
+  await page.evaluate(() => window.__emit("audio-output-replaced", "The device chosen is not connected"));
+  await expect(page.locator("#error-text")).toHaveText("The device chosen is not connected");
+  await page.evaluate(() => hideError());
+});
+
+test("on a Mac or Windows, the device alone", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__drivers = [];
+    window.__devices = { automatic: [{ id: "coreaudio:usb", name: "Scarlett 2i2" }] };
+  });
   await reload(page);
-  await openSettings(page, "options");
-  await expect(page.getByRole("tab")).toHaveText(["Display", "Colours", "Options", "Shortcuts", "About"]);
-  // ↓ goes past the tab left out.
-  await page.keyboard.press("ArrowDown");
-  await expect(page.locator("#tab-shortcuts")).toBeFocused();
-  await expect(page.locator("#panel-shortcuts")).toBeVisible();
+  await openSettings(page, "audio");
+  await expect(page.getByLabel("Driver")).toBeHidden();
+  await page.getByLabel("Device").selectOption("Scarlett 2i2");
+  expect(await lastOutput(page)).toEqual({ driver: "automatic", device: "coreaudio:usb" });
+  // With nothing plugged in, the setting is still there.
+  await page.evaluate(() => (window.__devices = {}));
+  await page.getByLabel("Device").selectOption("System default");
+  await page.keyboard.press("Escape");
+  await openSettings(page, null);
+  await expect(page.getByLabel("Device").getByRole("option")).toHaveText(["System default"]);
 });

@@ -545,7 +545,12 @@ Scanning and playback have been tested on Linux and on the Mac (files read from 
 `src/output.rs`, used by the app and by `samplz play`:
 
 - cpal (under rodio) reaches ALSA, PulseAudio and JACK on Linux, through the features the root
-  `Cargo.toml` switches on. Mac and Windows have a single output: no choice shown.
+  `Cargo.toml` switches on. Mac and Windows have a single driver: only the device is asked.
+- **Devices** (`Driver::devices`): cpal's `DeviceId` is what is kept, steady from one launch to
+  the next (CoreAudio's UID, PulseAudio's sink name, WASAPI's id). ALSA's card numbers are not:
+  of its twenty or so names for a card, only `sysdefault:`, `hdmi:` and `iec958:`, which hold
+  the card's name, are offered. `Automatic` on Linux and JACK offer none. Without a device
+  chosen, the system's default output is followed.
 - **PulseAudio**: the `pulseaudio` crate speaks to the server's socket in Rust, PipeWire
   answers too: nothing to install nor to link. cpal names the program `cpal-pulseaudio-<pid>`,
   so that the system's mixer forgets its volume at each launch: hence ALSA first in
@@ -558,9 +563,19 @@ Scanning and playback have been tested on Linux and on the Mac (files read from 
 - **PipeWire's own API** is left out: it needs clang to compile and PipeWire 0.3.53, newer than
   the Ubuntu 22.04 the AppImage is built on, for nothing PulseAudio's does not give.
 - The app (`audio_thread`): the page sends `set_audio_output` at each launch, which opens the
-  output, and keeps the choice in `localStorage` (`audioOutput`). When the output is lost
+  output, and keeps the choice in `localStorage` (`audioDriver`, and `audioDevice` as
+  `{ id, name }`). When the output is lost
   (`lost`, set by cpal's error callback), the sound playing ends and the next one opens it
   again. `play` waits for the thread's reply, so that an output that does not open is shown.
+- While the output chosen does not open, the default one plays (`open_output`), told by
+  `set_audio_output`'s error or, during a play, by the `audio-output-replaced` event: an error
+  of `play` would show the sound as stopped. In silence, `audio_thread` looks
+  every 3 s whether the device chosen is there, and once it is gone or back, the next sound
+  opens the output again. Looking is needed: when a device goes, PulseAudio and PipeWire move
+  the sound to the default one without an error, and never bring it back. A device connected
+  that does not open, or a driver without a device (JACK's server stopped), is not tried again
+  until the default output is lost, the setting changes or samplz is started again: each try
+  would show the error anew.
 - ALSA over PipeWire does not tell the end of the server as such: cpal reports a `BackendError`
   without end, a core kept busy. `on_error` counts ten of them as an output lost.
 
@@ -700,8 +715,7 @@ The two formats:
    - Tempo and key: from the file name and the length, or set by hand.
 10. ✅ Settings panel ("Settings…" button).
     - Six tabs down its left side (`#settings-tabs`, `showSettingsTab` in `settings.js`:
-      Display, Colours, Options, Audio, Shortcuts, About, Audio hidden where `audio_outputs`
-      is empty, on a Mac and on Windows; one panel shown at a time, ↑ and ↓ moving
+      Display, Colours, Options, Audio, Shortcuts, About; one panel shown at a time, ↑ and ↓ moving
       between tabs; the window keeps one height, a long panel scrolling inside).
     - Display: theme, accent, rows, Keys (notes or Camelot, see Tempo and key) and Scale (the
       whole interface from 50 to 200 %, `setScale`, the web view's zoom through Tauri's

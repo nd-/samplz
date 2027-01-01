@@ -541,17 +541,26 @@
     },
     set_looping: () => null,
     set_volume: () => null,
-    // `window.__outputs`: none on a Mac or Windows. `window.__outputFails`:
-    // why the one chosen does not open.
-    audio_outputs: () =>
-      window.__outputs ?? [
+    // `window.__drivers`: none on a Mac or Windows. `window.__devices`: those
+    // plugged in, by driver. `window.__outputFails`: why the output chosen
+    // does not open.
+    audio_drivers: () =>
+      window.__drivers ?? [
         { id: "automatic", name: "Automatic" },
         { id: "alsa", name: "ALSA" },
         { id: "pulseaudio", name: "PulseAudio or PipeWire" },
         { id: "jack", name: "JACK" },
       ],
-    set_audio_output: ({ output }) => {
-      if (output !== "automatic" && window.__outputFails) throw window.__outputFails;
+    audio_devices: ({ driver }) =>
+      (window.__devices ?? {
+        alsa: [{ id: "alsa:sysdefault:CARD=PCH", name: "HDA Intel PCH" }],
+        pulseaudio: [
+          { id: "pulseaudio:pci", name: "Built-in Audio" },
+          { id: "pulseaudio:usb", name: "Scarlett 2i2" },
+        ],
+      })[driver] ?? [],
+    set_audio_output: ({ driver, device }) => {
+      if ((driver !== "automatic" || device) && window.__outputFails) throw window.__outputFails;
       return null;
     },
     set_playback: () => null,

@@ -2956,6 +2956,25 @@ kbd {
 	display: none;
 }
 
+#debug {
+	display: grid;
+	gap: var(--space-3);
+	&[hidden] {
+		display: none;
+	}
+	& label {
+		color: var(--muted);
+		font-size: 0.9em;
+	}
+}
+
+#debug-text {
+	inline-size: 100%;
+	box-sizing: border-box;
+	resize: vertical;
+	font: 0.85em var(--font-mono);
+}
+
 #about-updates {
 	display: flex;
 	align-items: center;

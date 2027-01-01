@@ -80,8 +80,7 @@ impl Driver {
     /// Linux's automatic driver follows the system, and JACK's sounds are
     /// routed in JACK.
     pub fn devices(self) -> Result<Vec<Choice>, Box<dyn Error>> {
-        #[cfg(target_os = "linux")]
-        if matches!(self, Driver::Automatic | Driver::Jack) {
+        if !self.lists_devices() {
             return Ok(Vec::new());
         }
         let mut found: Vec<Choice> = Vec::new();
@@ -98,6 +97,16 @@ impl Driver {
             }
         }
         Ok(found)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn lists_devices(self) -> bool {
+        !matches!(self, Driver::Automatic | Driver::Jack)
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    pub fn lists_devices(self) -> bool {
+        true
     }
 
     /// ALSA lists each card under some twenty names: kept are one for its

@@ -613,7 +613,10 @@ samplz never moves, renames or deletes a file unless you ask for it.
   Its text can be copied.
 - **About** (Settings): the version, the licence, a link to the source code, a link that
   opens the folder of the database, a button to support samplz on Ko-fi, and **Check for
-  updates**.
+  updates**. **Debug information** shows what helps to understand a problem (versions, system,
+  audio output, how many samples and in which formats, some settings), with a button to copy
+  it into a bug report. It holds no path and no name of a file, folder, collection or audio
+  device, and samplz sends it nowhere.
 - **Updates:** at each launch samplz asks GitHub whether a newer version is out. When one is,
   an **Update to 1.1.0** button appears in the header; it opens a window saying what changes,
   where **Install and restart** downloads the new version, checks its signature, installs it in

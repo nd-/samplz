@@ -73,6 +73,7 @@ test("every control of the windows and the menus has a name", async ({ page }) =
   for (const tab of ["Display", "Colours", "Options", "Audio", "Shortcuts", "About"]) {
     await page.getByRole("tab", { name: tab }).click();
     if (tab === "Audio") await page.getByLabel("Driver").selectOption("ALSA");
+    if (tab === "About") await page.getByRole("button", { name: "Debug information" }).click();
     await expectNamed(page.getByRole("dialog"), `Settings, ${tab}`);
   }
   await page.keyboard.press("Escape");
@@ -366,6 +367,7 @@ for (const theme of ["dark", "light"]) {
     for (const tab of ["Display", "Colours", "Options", "Audio", "Shortcuts", "About"]) {
       await page.getByRole("tab", { name: tab }).click();
       if (tab === "Audio") await page.getByLabel("Driver").selectOption("ALSA");
+      if (tab === "About") await page.getByRole("button", { name: "Debug information" }).click();
       found.push(...(await axeViolations(page, `Settings, ${tab}`)));
     }
     await page.keyboard.press("Escape");

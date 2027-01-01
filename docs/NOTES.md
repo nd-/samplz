@@ -733,6 +733,11 @@ The two formats:
       licence, the source code, Support, and the database's folder (`#about-database` →
       `reveal_database`: `reveal` on `db::db_path`, so `SAMPLZ_DB` is followed). The page's
       settings are not there: `localStorage` is in the web view's own folder.
+    - About › Debug information (`debug_report`, `src-tauri/src/report.rs`, and
+      `reportedSettings` in `settings.js`): text shown before it is copied, sent nowhere.
+      Nothing personal goes in: counts instead of names, a list of the settings allowed rather
+      than of those left out, and no errors shown before, as most name a file. The one of the
+      audio output is there: it comes from the sound system and names no device.
     - The window closes with its ×, Esc, or a press outside it (only the press counts, so
       selecting text and releasing outside does not close it); the Folders window too
       (`closeOnPressOutside`, `.dialog-head`).

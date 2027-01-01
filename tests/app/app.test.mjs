@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test as nodeTest } from "node:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, renameSync, statSync } from "node:fs";
+import { homedir, hostname, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { startApp, writeWav } from "./webdriver.mjs";
 
@@ -146,6 +147,20 @@ withApp("a sample plays through the audio device chosen, one of PulseAudio's", a
   await app.click(`${row(1)} td.name`);
   await app.waitFor(played, true);
   assert.equal(await app.run('return document.getElementById("error-box").hidden'), true);
+});
+
+withApp("the debug information counts the library and names nothing of it", async (app) => {
+  await app.click("#show-settings");
+  await app.click("#tab-about");
+  await app.click("#about-debug");
+  await app.waitFor('return document.getElementById("debug").hidden', false);
+  const text = await app.run('return document.getElementById("debug-text").value');
+  assert.match(text, /^samplz \d+\.\d+\.\d+ \(/);
+  assert.match(text, /^Library: 3 samples \(wav 3\)/m);
+  assert.match(text, /^Audio: Automatic driver/m);
+  const personal = [homedir(), userInfo().username, hostname(), tmpdir(), "samplz-app-", "Kick", "Bass"];
+  for (const name of personal) assert.ok(!text.includes(name), `${name} in:\n${text}`);
+  if (process.env.SAMPLZ_SHOW_REPORT) console.log(text);
 });
 
 withApp("a region of the waveform plays alone and ends where it does, in the audio thread", async (app) => {

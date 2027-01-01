@@ -375,11 +375,14 @@ async function copyText(text) {
     return;
   } catch {
     const box = document.createElement("textarea");
+    const focused = document.activeElement;
     box.value = text;
-    document.body.append(box);
+    // Out of the window open, nothing can be selected.
+    (document.querySelector("dialog[open]") ?? document.body).append(box);
     box.select();
     const copied = document.execCommand("copy");
     box.remove();
+    focused?.focus();
     if (!copied) throw new Error("copy not allowed");
   }
 }

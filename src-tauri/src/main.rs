@@ -7,6 +7,7 @@
 
 mod library;
 mod looping;
+mod report;
 mod stretch;
 
 use std::path::{Path, PathBuf};
@@ -46,6 +47,8 @@ enum AudioRequest {
     /// Plays through another output from now on; the sound playing stops.
     /// The reply says why the output asked for did not open, if so.
     Output(Output, Sender<Result<(), String>>),
+    /// The output in a line or two, for the debug information.
+    Describe(Sender<String>),
     Stop,
     /// Pauses (`true`) or resumes the sound playing, where it was.
     Pause(bool),
@@ -720,6 +723,17 @@ fn reveal_database() -> Result<(), String> {
     reveal(vec![std::path::absolute(path).map_err(|e| e.to_string())?])
 }
 
+/// What a bug report needs (see `report`).
+#[tauri::command(async)]
+fn debug_report(audio: State<Audio>) -> Result<String, String> {
+    let (reply, answer) = mpsc::channel();
+    send(&audio, AudioRequest::Describe(reply))?;
+    let audio = answer
+        .recv()
+        .map_err(|_| "the audio thread has stopped".to_string())?;
+    Ok(report::report(&audio))
+}
+
 /// `file:///home/me/kick%20%231.wav`: every byte but letters, digits, `-._~`
 /// and `/` percent-encoded, so that a space, a `#` or a quote in a name
 /// cannot break the URI nor the D-Bus argument holding it.
@@ -1173,6 +1187,8 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
     let mut output = Output::default();
     // Whether the device chosen was there when last looked for, and when.
     let mut connected = true;
+    // Why the output chosen did not open, the last time it was asked for.
+    let mut refusal: Option<String> = None;
     let mut looked_for = Instant::now();
     let mut lost = Arc::new(AtomicBool::new(false));
     let mut sink: Option<rodio::MixerDeviceSink> = None;
@@ -1232,12 +1248,14 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                         Ok((opened, refused)) => {
                             sink = Some(opened);
                             connected = refused.is_none() || output.is_connected();
+                            refusal.clone_from(&refused);
                             // Not an error of this sound's: it plays.
                             if let Some(refused) = refused {
                                 let _ = app.emit("audio-output-replaced", refused);
                             }
                         }
                         Err(error) => {
+                            refusal = Some(error.clone());
                             let _ = reply.send(Err(error));
                             continue;
                         }
@@ -1294,10 +1312,17 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                     Ok((opened, refused)) => {
                         sink = Some(opened);
                         connected = refused.is_none() || output.is_connected();
+                        refusal.clone_from(&refused);
                         refused.map_or(Ok(()), Err)
                     }
-                    Err(error) => Err(error),
+                    Err(error) => {
+                        refusal = Some(error.clone());
+                        Err(error)
+                    }
                 });
+            }
+            Ok(AudioRequest::Describe(reply)) => {
+                let _ = reply.send(describe(&output, sink.as_ref(), refusal.as_deref()));
             }
             Ok(AudioRequest::Stop) => {
                 current = None;
@@ -1344,6 +1369,24 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
             let _ = app.emit("playback-position", Position { id, seconds });
         }
     }
+}
+
+/// The output for the debug information: a device is not named, its name may
+/// hold its owner's.
+fn describe(
+    output: &Output,
+    sink: Option<&rodio::MixerDeviceSink>,
+    refusal: Option<&str>,
+) -> String {
+    let device = match output.device {
+        Some(_) => "a device chosen",
+        None => "the system's default output",
+    };
+    let opened = sink.map_or("not open".to_string(), |sink| {
+        format!("{:?}", sink.config())
+    });
+    let refusal = refusal.map_or(String::new(), |refusal| format!("\nAudio error: {refusal}"));
+    format!("{:?} driver, {device}, {opened}{refusal}", output.driver)
 }
 
 /// An output opened, and why the one asked for was not, if the system's
@@ -1474,6 +1517,7 @@ fn main() {
             library_problems,
             reveal,
             reveal_database,
+            debug_report,
             open_web_page,
             file_info,
             convert_samples,

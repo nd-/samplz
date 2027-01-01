@@ -108,6 +108,22 @@ pub fn encoders() -> Vec<String> {
     }
 }
 
+/// The version of the ffmpeg found, and whether it is the app's own; `None`
+/// without ffmpeg.
+pub fn version() -> Option<String> {
+    let program = ffmpeg()?;
+    let output = Command::new(&program).arg("-version").output().ok()?;
+    let printed = String::from_utf8_lossy(&output.stdout);
+    // "ffmpeg version 8.0 Copyright (c) …"
+    let version = printed.split_whitespace().nth(2)?;
+    let origin = if Some(program) == bundled_ffmpeg() {
+        "bundled"
+    } else {
+        "the system's"
+    };
+    Some(format!("{version}, {origin}"))
+}
+
 /// The encoders' names in what `ffmpeg -encoders` prints: a legend, a line
 /// of dashes, then one encoder a line, its flags and its name first.
 fn encoder_names(listing: &str) -> Vec<String> {

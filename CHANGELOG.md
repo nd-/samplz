@@ -8,6 +8,7 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 - The audio device sounds play through can be chosen in Settings › Audio: speakers, headphones, an audio interface. While it is not connected, the system's default output plays.
 - Linux: the driver can be chosen there too: ALSA, PulseAudio or PipeWire, or JACK.
+- Settings › About › Debug information: versions, audio output and counts, to copy into a bug report. It holds no path and no name of a file, folder, collection or device.
 
 ### Changed
 

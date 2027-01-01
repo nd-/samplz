@@ -389,6 +389,7 @@
     convert_formats: () => (window.__ffmpeg ? window.__convertFormats : []),
     reveal: () => null,
     reveal_database: () => null,
+    debug_report: () => "samplz 1.0.0 (AppImage)\nLibrary: 50 samples (wav 50), 0 not measured",
     open_web_page: () => null,
     // The rules of the Rust commands: the extension kept, a name with a
     // separator refused, a folder outside the library refused.

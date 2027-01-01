@@ -284,6 +284,42 @@ test("About opens the folder of the database, from the keyboard", async ({ page 
   expect(await calls(page, "reveal_database")).toHaveLength(1);
 });
 
+test("About shows the debug information, without the settings that name something, and copies it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => {
+    localStorage.setItem("declinedFolders", '["/home/ann/Secret"]');
+    localStorage.setItem("audioDevice", '{"id":"x","name":"Ann\'s AirPods"}');
+    localStorage.setItem("density", "compact");
+  });
+  await openSettings(page, "about");
+  const button = page.getByRole("button", { name: "Debug information" });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const text = page.getByRole("textbox", { name: /Counts and versions only/ });
+  await expect(text).toHaveValue(/^samplz 1\.0\.0 \(AppImage\)\nLibrary: 50 samples/);
+  await expect(text).toHaveValue(/Settings: .*density compact/);
+  await expect(text).not.toHaveValue(/Ann|ann|Secret/);
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(page.locator("#debug-copied")).toHaveText("Copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.replaceAll("\r\n", "\n")).toBe(await text.inputValue());
+  await button.click();
+  await expect(text).toBeHidden();
+});
+
+test("the text is copied from the window too where the clipboard API is refused", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("refused"))));
+  await openSettings(page, "about");
+  await page.getByRole("button", { name: "Debug information" }).click();
+  const copy = page.getByRole("button", { name: "Copy", exact: true });
+  await copy.click();
+  await expect(page.locator("#debug-copied")).toHaveText("Copied");
+  await expect(copy).toBeFocused();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("samplz 1.0.0");
+});
+
 test("Support and About open their pages in the browser, named, never an address", async ({ page }) => {
   const opened = async () =>
     (await calls(page, "open_web_page")).map((args) => args.page);
@@ -315,7 +351,7 @@ test("the audio driver, then its device, asked for again at the next launch", as
   expect(await calls(page, "set_audio_output")).toEqual([{ driver: "automatic", device: null }]);
   await openSettings(page, "audio");
   const driver = page.getByLabel("Driver");
-  const device = page.getByLabel("Device");
+  const device = page.getByLabel("Device", { exact: true });
   await expect(driver).toHaveValue("automatic");
   await expect(device).toBeHidden();
   await driver.selectOption("PulseAudio or PipeWire");
@@ -337,7 +373,7 @@ test("the audio driver, then its device, asked for again at the next launch", as
 test("a device unplugged stays chosen, said not connected, until plugged in again", async ({ page }) => {
   await openSettings(page, "audio");
   await page.getByLabel("Driver").selectOption("PulseAudio or PipeWire");
-  const device = page.getByLabel("Device");
+  const device = page.getByLabel("Device", { exact: true });
   await device.selectOption("Scarlett 2i2");
   await page.evaluate(() => (window.__devices = { pulseaudio: [] }));
   await page.locator("#tab-options").click();
@@ -372,12 +408,12 @@ test("on a Mac or Windows, the device alone", async ({ page }) => {
   await reload(page);
   await openSettings(page, "audio");
   await expect(page.getByLabel("Driver")).toBeHidden();
-  await page.getByLabel("Device").selectOption("Scarlett 2i2");
+  await page.getByLabel("Device", { exact: true }).selectOption("Scarlett 2i2");
   expect(await lastOutput(page)).toEqual({ driver: "automatic", device: "coreaudio:usb" });
   // With nothing plugged in, the setting is still there.
   await page.evaluate(() => (window.__devices = {}));
-  await page.getByLabel("Device").selectOption("System default");
+  await page.getByLabel("Device", { exact: true }).selectOption("System default");
   await page.keyboard.press("Escape");
   await openSettings(page, null);
-  await expect(page.getByLabel("Device").getByRole("option")).toHaveText(["System default"]);
+  await expect(page.getByLabel("Device", { exact: true }).getByRole("option")).toHaveText(["System default"]);
 });

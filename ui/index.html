@@ -389,6 +389,12 @@
         <p id="about-updates"><button id="about-check" type="button">Check for updates</button> <span id="about-update" role="status"></span></p>
         <p class="hint">Your collections, favorites and what you set by hand are kept in a database on this computer. <button id="about-database" class="link" type="button" title="Opens in your file manager">Open the database’s folder</button></p>
         <p class="hint">Free software, under the GNU General Public License, version 3 or later. <button id="about-source" class="link" type="button" title="Opens in your browser">The source code on GitHub</button></p>
+        <p class="hint">Something wrong? This gathers what helps to find out why, to paste in your report. <button id="about-debug" class="link" type="button" aria-expanded="false" aria-controls="debug">Debug information</button></p>
+        <div id="debug" hidden>
+          <label for="debug-text">Counts and versions only: no path, no name of a file, folder, collection or device.</label>
+          <textarea id="debug-text" rows="10" readonly spellcheck="false"></textarea>
+          <p><button id="debug-copy" type="button">Copy</button> <span id="debug-copied" role="status"></span></p>
+        </div>
       </section>
     </div>
   </dialog>

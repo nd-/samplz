@@ -432,6 +432,53 @@ for (const id of ["support", "about-support"]) {
 document.getElementById("about-source").addEventListener("click", () => openWebPage("source"));
 document.getElementById("about-database").addEventListener("click", () => invoke("reveal_database").catch(showError));
 
+// The page's settings worth knowing in a bug report: named one by one, as
+// others hold paths, or the name of an audio device.
+const reportedSettings = [
+  "theme", "accent", "scale", "density", "keyNotation", "volumePosition", "autoplay", "loop", "tape",
+  "letterShortcuts", "askBeforeDeleting", "checkUpdates",
+];
+
+const debugButton = document.getElementById("about-debug");
+const debugText = document.getElementById("debug-text");
+const debugCopied = document.getElementById("debug-copied");
+
+debugButton.addEventListener("click", async () => {
+  const debug = document.getElementById("debug");
+  if (!debug.hidden) {
+    debug.hidden = true;
+    debugButton.setAttribute("aria-expanded", "false");
+    return;
+  }
+  try {
+    const report = await invoke("debug_report");
+    const settings = reportedSettings
+      .filter((key) => stored(key) !== null)
+      .map((key) => `${key} ${stored(key)}`);
+    debugText.value = [
+      report,
+      `Window: ${innerWidth} × ${innerHeight}, ${devicePixelRatio} pixel(s) per point`,
+      `Settings: ${settings.join(", ") || "none"}`,
+    ].join("\n");
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  debugCopied.textContent = "";
+  debug.hidden = false;
+  debugButton.setAttribute("aria-expanded", "true");
+  debug.scrollIntoView({ block: "nearest" });
+});
+
+document.getElementById("debug-copy").addEventListener("click", async () => {
+  try {
+    await copyText(debugText.value);
+    debugCopied.textContent = "Copied";
+  } catch (error) {
+    showError(`The clipboard refused the text: ${error}`);
+  }
+});
+
 window.__TAURI__.app.getVersion().then(
   (version) => (document.getElementById("about-version").textContent = version),
   () => {},

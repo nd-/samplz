@@ -251,7 +251,7 @@ async function detectChosen(method) {
       name: "no tempo in their name",
       file: "no ACID chunk",
       length: "their length gives no whole tempo",
-      sound: "too short, longer than 64 s, or unreadable",
+      sound: "too short, without a steady beat, or unreadable",
     }[method];
     showError(`No tempo found for ${result.failed} sample(s): ${why}`);
   }

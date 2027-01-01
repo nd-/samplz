@@ -396,6 +396,7 @@ function sideItem(label, count, active, open, id, hex = null) {
     number.className = "count";
     number.textContent = countText(count);
     item.append(number);
+    if (count === 0) item.append(forReaders(" no samples"));
   }
   return item;
 }

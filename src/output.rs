@@ -51,7 +51,7 @@ pub fn drivers() -> Vec<Choice> {
         ("pulseaudio", "PulseAudio or PipeWire"),
         ("jack", "JACK"),
     ];
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(not(target_os = "linux"))]
     let drivers: [(&str, &str); 0] = [];
     drivers
         .iter()
@@ -104,7 +104,7 @@ impl Driver {
         !matches!(self, Driver::Automatic | Driver::Jack)
     }
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(not(target_os = "linux"))]
     pub fn lists_devices(self) -> bool {
         true
     }
@@ -120,7 +120,7 @@ impl Driver {
                 .any(|kind| id.starts_with(&format!("alsa:{kind}")))
     }
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(not(target_os = "linux"))]
     fn offers(self, _id: &str) -> bool {
         true
     }
@@ -134,7 +134,7 @@ impl Driver {
         })
     }
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(not(target_os = "linux"))]
     fn host(self) -> Result<cpal::Host, CpalError> {
         Ok(cpal::default_host())
     }

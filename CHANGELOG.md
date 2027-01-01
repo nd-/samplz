@@ -4,6 +4,11 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fixed
+
+- Screen readers say "no samples" for a collection, a type, a format or a view of the left column holding none of those listed, instead of its name alone.
+- Detect BPM no longer gives a sound longer than 64 s as a reason for finding no tempo: theirs is looked for too.
+
 ## [1.6.0] - 2027-01-01
 
 ### Added

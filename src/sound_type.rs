@@ -5,8 +5,8 @@
 // piece rather than a sample, comes from Freesound's Broad Sound Taxonomy.
 //
 // A type is written `family/subtype` ("drums/kick") or `family` ("brass-
-// woodwinds"): a subtype's id may be found in several families ("electric"
-// in Guitar and Bass, "synth" in Guitar and Strings).
+// woodwinds"): a subtype's id may be found in several families ("synth"
+// in Guitar and Strings, "texture" in Synth and FX).
 
 use std::collections::HashMap;
 use std::path::Path;

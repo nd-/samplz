@@ -6,7 +6,7 @@ rather than here.
 
 ## The project
 
-Desktop audio sample manager for **Linux and macOS** (and Windows, maybe, someday): listen to,
+Desktop audio sample manager for **Linux and macOS** (and Windows, experimental): listen to,
 gather and organise samples (for musicians, alongside a DAW). Windows is built and tested by the
 continuous integration, its installer made by the release workflow, but never run on a real
 machine yet (see "Known limitations").
@@ -92,8 +92,8 @@ machine yet (see "Known limitations").
 - Continuous integration: `.github/workflows/tests.yml` runs `./tests/run.sh` at each push to
   `main` and each pull request.
   - On Ubuntu 24.04: every suite; the real app's under `xvfb-run`, `webkit2gtk-driver` for
-    `WebKitWebDriver`, a PulseAudio null sink as the audio output, without which the app's
-    audio thread stops.
+    `WebKitWebDriver`, a PulseAudio null sink as the audio output, without which no sound
+    could play and the playback tests would fail.
   - On the latest macOS: Rust and interface.
   - On the latest Windows: Clippy, then Rust and interface; ffmpeg from Chocolatey for the
     conversion's tests. First run green on 14 December 2026, after the Rust tests were made to
@@ -219,10 +219,10 @@ machine yet (see "Known limitations").
 - `symphonia` 0.5 (feature `all`): file info and decoding. **Keep 0.5**, the version `rodio`
   uses; 0.6 would compile two versions.
 - `rodio` 0.23 (feature `symphonia-all`): audio playback. API:
-  `DeviceSinkBuilder::open_default_sink()`, `Player::connect_new(mixer)`,
-  `Decoder::try_from(file)`.
+  `DeviceSinkBuilder::from_device(device)` (`src/output.rs`), `Player::connect_new(mixer)`,
+  `Decoder::builder()` (through `samplz::decoder`).
 - `walkdir`: recursive folder walking.
-- `rusqlite` 0.41 (feature `bundled`: SQLite compiled with the project). No `usize` in queries:
+- `rusqlite` 0.44 (feature `bundled`: SQLite compiled with the project). No `usize` in queries:
   use `u32` or `i64`.
 - `dirs`: the system's standard data folder.
 - `dunce`: use `dunce::canonicalize`, never `Path::canonicalize` (on Windows it avoids
@@ -300,6 +300,8 @@ again under the same name has to be chosen again. Tried in the simulator only.
   - `src/watch.rs`: the folder following.
   - `src/analysis.rs`: the tempo, key and loop or one-shot of a sample.
   - `src/acid.rs`: the ACID chunk of WAV files.
+  - `src/caf.rs`: the CAF files (Apple Loops) symphonia refuses.
+  - `src/output.rs`: the audio output, its drivers and devices.
   - `src/rex.rs`: ReCycle's loops (".rex", ".rx2").
   - `src/info.rs`: a file's own metadata (the inspector's Details).
   - `src/convert.rs`: the conversion through ffmpeg.
@@ -312,8 +314,8 @@ again under the same name has to be chosen again. Tried in the simulator only.
   - `src/test_support.rs`: what the tests share (paths written the system's way).
 - The interface's Rust side: `src-tauri/src/main.rs` (commands, audio thread),
   `src-tauri/src/library.rs` (live following, background waveforms),
-  `src-tauri/src/looping.rs` (a sound going round) and `src-tauri/src/stretch.rs` (tempo and
-  pitch).
+  `src-tauri/src/looping.rs` (a sound going round), `src-tauri/src/stretch.rs` (tempo and
+  pitch) and `src-tauri/src/report.rs` (the debug information).
 - Its page, in `ui/`:
   - `index.html`, `style.css`, `theme.js` (the theme, applied before the first paint).
   - The scripts, classic ones loaded in order by `index.html` (`base.js` shared helpers and
@@ -347,7 +349,7 @@ again under the same name has to be chosen again. Tried in the simulator only.
   collections or takes it out. A collection is named as in the inspector's box (its name, or its
   path when several share it, `track-12/drops`); `add` makes those missing (`db::collection_by_name`)
   and reads the file again, adding it to the database if it was not there; `remove` makes
-  nothing.
+  nothing, and takes the sample out of every collection of that name.
 - `samplz collections`: the collections, each indented under the one holding it, and how many
   samples each holds with those inside it.
 - `samplz fav <file>...` / `samplz unfav <file>...`: marks samples as favorites or no longer
@@ -388,7 +390,8 @@ again under the same name has to be chosen again. Tried in the simulator only.
   - `collections` (name, path, count), `folders`: arrays of objects.
   - `scan`, `remove-folder`, `add`, `remove`, `fav`, `unfav`, `waveforms`, `play`: what they
     did.
-  - `similar`: the samples as `search` gives them, each with its `distance`.
+  - `similar`: an object, `file` (the reference) and `similar`, the samples as `search` gives
+    them, each with its `distance`.
   - `wave`: the 1024 cached peaks (`--width` only concerns the drawing).
   - `watch`: one object per line and per change (`{"change": …}`).
   - Errors stay text on stderr, exit code 1.
@@ -587,7 +590,7 @@ Met so far:
   after it, or a very short sample is dropped.
 - An HDMI output suspended by PipeWire swallows a short sample while waking up: a system
   matter, fixed with a WirePlumber rule `session.suspend-timeout-seconds = 0` on that output.
-- Playback streams from disk (`Decoder::try_from(file)` reads as it plays), so that previewing
+- Playback streams from disk (`samplz::decoder` reads as it plays; a ReCycle loop is built in memory), so that previewing
   starts at once; a file on a network share may underrun.
 - Mac, HDMI output: macOS has no volume for it, and SoundSource's volume applies per app (a
   command-line `samplz` follows its terminal's entry). The interface has its own volume
@@ -728,6 +731,7 @@ The two formats:
       removing a folder or deleting a colour, the question saying what uses it; removing
       samples from a collection is never confirmed, moving files to the trash always is;
       `confirmAction` in `base.js`, kept in `localStorage` as `askBeforeDeleting`).
+    - Audio: the driver (Linux only) and the device (`renderAudioDevices`), see "Audio output".
     - Shortcuts (`shortcutList`, drawn as `<kbd>`, not in the footer).
     - About: the version (`window.__TAURI__.app.getVersion`, allowed by `core:default`), the
       licence, the source code, Support, and the database's folder (`#about-database` →
@@ -840,7 +844,7 @@ The two formats:
       never through `innerHTML`; in a region scrolled with the keys) and Install and restart (`downloadAndInstall`, its `Started`, `Progress`
       and `Finished` events driving a `<progress>`, then `process.relaunch()`); a failure
       closes the window and is told.
-    - Opened from About, Settings is closed first (otherwise Esc closed neither in Chromium).
+    - Opened from About, it stands over Settings: Esc closes it first, then Settings.
       The list's keys stop for any window open (`dialog[open]` in `keys.js`).
     - Tests: faked in `tests/ui/fake-tauri.js` (`window.__update`, `__updateError`,
       `__installError`), tested by `updates.spec.js` and in `accessibility.spec.js`.
@@ -877,8 +881,8 @@ The two formats:
       of a hardware panel in the app's colours: dark only, as the app is by default, the
       features as tiles of a six-column grid (two, then one, on narrower screens), the amber of
       the icon for what lights up; the Geist fonts copied into `site/fonts`.
-    - Images: WebP copies of `docs/images`, and the hero, the real app on a demo library in the
-      dark theme at 2x (`hero.webp`, `hero-1440.webp`; `GDK_SCALE=2`), and its playback bar with two
+    - Images: WebP copies of `docs/images`, and the real app on a demo library in the
+      dark theme at 2x (`hero-1440.webp`; `GDK_SCALE=2`), and its playback bar with two
       regions chosen (`regions.webp`), the same sound, in a window 1000 px wide and cut from the
       waveform on, so that it reads in its tile (the search's too, the search box
       and its list only, 650 px wide; the left column's down to the folders).
@@ -896,7 +900,7 @@ The two formats:
       the script, it leads to the Download section. On Windows too: its box, "experimental",
       says to read first that samplz was never tried there and that the installer is not signed.
     - Behind the hero, three waveforms like mountain ranges (`images/ranges-*.svg`, one
-      period of 1920 px each, repeated), standing on the capture's frame. `ranges.js` makes
+      period of 1920 px each, repeated), standing on the video's frame. `ranges.js` makes
       them drift, each at its own speed, and shows a pause button (WCAG 2.2.2: moving more
       than five seconds); still at first under `prefers-reduced-motion`, and without the
       script. The choice is not kept, so that the site stores nothing.
@@ -935,8 +939,8 @@ The two formats:
   `src-tauri/`, in a Cargo workspace declared in the root `Cargo.toml` (one `Cargo.lock`, one
   `target/`).
 - Preview is played on the Rust side with rodio, not by the web view: every format symphonia
-  reads is supported (WebKitGTK lacks some, e.g. AIFF), and an output kept open for the whole
-  session avoids the short-sample problems listed above.
+  reads is supported (WebKitGTK lacks some, e.g. AIFF), and an output kept open between
+  sounds avoids the short-sample problems listed above.
 - Sub-steps, all done: 7a library + CLI + workspace, then a first Tauri window; 7b sample list,
   search, keyboard navigation, preview played by Rust; 7c waveform from the cached peaks; 7d
   tags from the interface (since merged into collections).
@@ -967,8 +971,8 @@ The two formats:
   - One search box (each word in the path or a collection's name; `#name` a collection), the list of
     results, ↑ ↓ to move and play, Enter to replay, Esc to stop, close a menu and select
     nothing (`deselect`, the arrows starting again from the top), a click plays.
-  - An audio thread opens the output once for the session and gets the sounds through a
-    channel; each sound gets a new `rodio::Player`, dropping the previous one cuts it.
+  - An audio thread keeps the output open between sounds (opened again when lost or changed,
+    see "Audio output") and gets the sounds through a channel; each sound gets a new `rodio::Player`, dropping the previous one cuts it.
   - The file is opened by the `play` command, so an unreadable file is reported to the page.
   - Every query of the list goes through `fetchSamples` (`search` for a new search, `refresh`
     after a change): requests are numbered and an answer overtaken by a newer one is dropped.
@@ -1104,8 +1108,8 @@ The two formats:
     evenly, and shown in decibels (40 log10 of the position). 100 by default, the file's own
     level, as a DAW plays it. Kept in `localStorage` as `volumePosition`; up to 1.5.0 it was
     `volume`, written at each launch, so that its 80, the default of then, is not read back.
-  - The audio thread receives `AudioRequest::Play`, `Stop`, `Pause`, `Looping`, `Volume` or
-    `Shape`, the volume applying to the sound playing and the next. It waits at most 100 ms per
+  - The audio thread receives `AudioRequest::Play`, `Stop`, `Pause`, `Looping`, `Volume`,
+    `Shape`, `Output` (the one chosen in Settings) or `Describe` (for the debug information), the volume applying to the sound playing and the next. It waits at most 100 ms per
     request to notice a sound's end, then sends `playback-ended` with the number the page gave
     the sound (`play`'s `id`); the page ignores the end of a sound already replaced. The thread
     is started in Tauri's `setup`, for its `AppHandle`.
@@ -1139,7 +1143,7 @@ The two formats:
       Enter or leaving sets them (brought into 20 to 400), Esc gives up, Backspace or Del with
       nothing typed asks for none; these keys stop at the knob (`typeTempo` in the tests'
       `helpers.js`).
-  - Vol: 0 to 100 %, a double-click back to 80.
+  - Vol: in decibels, from -∞ to 0 (the slider's position, 0 to 100), a double-click back to 0 dB.
   - Tape off: pitch and tempo change separately through Signalsmith Stretch
     (`src-tauri/src/stretch.rs`, unit-tested):
     - a rodio source around the decoder, reading `Shape` (tempo factor and semitones, atomics
@@ -1163,8 +1167,8 @@ The two formats:
 
 - Regions (`regions`, `chooseRegions`, `playChosen` in `player.js`):
   - The sound's attacks cut the waveform into regions, a dashed line before each
-    (`#wave-marks`), the chosen ones lit (`#wave-region`); a sound without a clear attack, or
-    of unknown length, is one region.
+    (`#wave-marks`), the chosen ones lit (`#wave-region`); a sound without a clear attack is
+    one region; one of unknown length has none.
   - Choosing: a click chooses a region; pressed and dragged, the neighbours too (pointer
     capture on the canvas, `regionPress`); Shift+click chooses up to the one clicked from the
     anchor (`anchor`).
@@ -1188,7 +1192,7 @@ The two formats:
     - with several chosen, a press on another region (`regionPress.outside`) released there
       chooses none and stops the sound (the sample stays selected); moved, a new choice;
     - with one or none chosen, a click chooses the one clicked.
-  - Dragging out: moved out of the waveform by its top or bottom, the press drags the regions
+  - Dragging out: moved out of the waveform (by its top or bottom, or past an end), the press drags the regions
     chosen to another app (`dragRegions`: the native drag of `startDrag`, a file cut from the
     sample, offered as a copy).
     - The file is cut by ffmpeg (`region_file` command, library samples only →
@@ -1271,7 +1275,7 @@ The two formats:
   - "Detect sample folders" in the Folders window offers them all again, and says when there is
     none.
   - `sample_folders` command → `samplz::sample_folders` (`SampleFolder`: `source`, `path`),
-    leaving out a candidate inside another kept (`~/Splice/sounds` rather than `~/Splice`); the
+    leaving out a candidate inside another kept, or holding one; the
     command leaves out those inside a scanned folder.
   - Candidates (`sample_folder_candidates`), from each vendor's documentation unless said:
     - Splice: `~/Splice/sounds`, the same under Documents, its plugin's
@@ -1369,7 +1373,8 @@ The two formats:
     keeping the rows still in range untouched (`scrollRows`: rows rebuilt or moved between a
     press and its release lost the click).
   - Rows have a fixed height (`--row-height`, 30 or 40 px after the density, measured on the
-    first row shown); the current row is outlined with inner shadows, not borders.
+    first row shown); the bar of the selected rows is an inner shadow, not a border,
+    which would change it.
   - `rowElement(index)` gives a row or `null` off screen; `ensureVisible(index)` scrolls just
     enough. Anything that changes a row goes through `rowElement`, never
     `tbody.children[index]`.
@@ -1418,7 +1423,7 @@ The two formats:
     on the page, applied by `theme.js` before the first paint, the virtual list measuring a row
     again), with a fine line under it drawn as a background gradient (a border gives half-pixel
     heights).
-  - No lines between columns, one row in two slightly darker (see Column widths); selected rows
+  - No lines between columns, every row on the same background; selected rows
     in the accent at 18 % with a 3 px bar at their left edge, the current one at 30 %
     (`tr.focus`); the pointer over a row lightens it.
   - The header in small capitals of the mono face, the column sorted in the text's colour.
@@ -1437,7 +1442,7 @@ The two formats:
     accent under the pointer.
   - A double-click fits the column to its widest content, header included (`contentWidth`:
     every sample's cell of that column built in an out-of-sight table, `table.measure`, laid
-    out once with automatic widths, each cell keeping the line between columns; capped at 1000
+    out once with automatic widths, each cell with a transparent border of 1 px; capped at 1000
     px, `maxFittedWidth`; the defaults, Collections 200 px, are only first widths).
   - Folder takes the rest, at least its own width (its handle sets that least width, never
     under 120 px, `minFolderWidth`; widened past the list's edge, the list scrolls sideways); ★
@@ -1454,10 +1459,7 @@ The two formats:
   - Outside a collection the × column's `<col>` is taken out of the tables: WebKit treats a
     zero-width `<col>` as automatic.
   - Text too long for its cell ends with an ellipsis.
-  - One row in two is slightly darker (`striped`, `--stripe` mixed from the text and background
-    colours), after the sample's place in the list rather than `nth-child`, which changes as
-    the virtual list scrolls. Every row has a background of its own (`--bg` otherwise):
-    WebKitGTK smooths text without one differently.
+  - Every row has a background of its own (`--bg`): WebKitGTK smooths text without one differently.
 - Hiding columns: a right-click on the list's header opens a menu of the columns, each with a ✓
   when shown (`openColumnMenu`, it stays open to switch several), and "Show all columns".
   - Name is always shown; with Folder hidden, Name takes the rest, at least 160 px, until it is
@@ -1469,8 +1471,6 @@ The two formats:
     `defaultHidden` has it.
   - A hidden column's `<col>` is taken out of both tables like the × one (`applyColumns`), and
     `buildRow` makes no cell for it.
-  - The last header shown gets the class `last` (no line after it): `:last-child` is the hidden
-    × header.
 - Visual feedback: after adding samples to a collection (menu or drop), their rows and the
   collection flash; after the inspector's box, the rows and its bar (`flash` in `details.js`, a CSS
   animation from the waveform colour back to the element's background).
@@ -1485,8 +1485,8 @@ The two formats:
     selects the text).
   - No text of the page can be selected (`user-select: none` on `body`, prefixed for WebKitGTK;
     text boxes and error messages excepted), so that Shift+click selects rows, not text.
-  - The page keeps `selected` (the current row: played, waveform shown, outlined when several
-    are selected), `selectedPaths` (paths, so that a refresh keeps the selection) and `anchor`.
+  - The page keeps `selected` (the current row: played, waveform shown, in a stronger tint than
+    the others selected), `selectedPaths` (paths, so that a refresh keeps the selection) and `anchor`.
   - The inspector's collections (those holding some of the selection), Ctrl+D (all become favorites,
     unless all already are), the collection commands and Del act on the whole selection; a
     row's ★ and its × in a collection act on that row only.
@@ -1517,9 +1517,9 @@ The two formats:
   - Collections: a tree, each with its number of samples, those inside it counted once; a click
     opens one in the list with those inside it (the search box applies within it).
     - Drawn by `renderCollections` (`childrenOf`, `collectionsInOrder` in `collections.js`, from
-      each one's `parent_id`): siblings by name, each `li` indented by `--depth`, a fold button
-      first (`button.fold`, `aria-expanded`; `.leaf`, hidden and out of the tab order, keeps
-      the names aligned), folded ones kept in `localStorage` (`foldedCollections`); ← and →
+      each one's `parent_id`): siblings by name, each `li` indented by `--depth`, a fold arrow
+      first (`.fold`, for the pointer only, `aria-hidden`: the `li`, itself a button, carries
+      `aria-expanded`; `.leaf`, hidden, keeps the names aligned), folded ones kept in `localStorage` (`foldedCollections`); ← and →
       on a collection fold and unfold it. Not the ARIA tree pattern of the folders: each line
       stays a button of the `group`, Tab going through them.
     - One whose `#name` is in the search box is underlined (`.searched`).
@@ -1529,7 +1529,7 @@ The two formats:
       top, its place now greyed; `canGoInside`, as `db::Tree::can_hold`, which
       `create_collection`, `move_collection` and `collection_by_name` go through), Add to the
       search (`toggleSearchedCollection`: `#searchName` in the box, so that collections
-      combine), then the colours.
+      combine), Delete… (the keyboard's way, the × being for the pointer), then the colours.
     - Dragged with the pointer (`dragToNest`: pointer capture, 5 px before it counts, the click
       after the release swallowed) onto another collection, it goes inside; onto the section's
       title (`#collections-title`), back to the top; the same rule as Move to…. Within the
@@ -1551,7 +1551,7 @@ The two formats:
     colour (`familyColor`: a hue per family, `oklch`, deeper on the light theme).
     - A click puts `type:family` in the search box in place of any other `type:` word
       (`searchType`), again takes it out; the family searched is marked.
-    - The subtypes (about 130) stay in the type picker, opened by the section's "…" button, and
+    - The subtypes (about 120) stay in the type picker, opened by the section's "…" button, and
       in the search (`type:kick`).
   - Format (`renderFormats` in `collections.js`, `#format-list`): the extensions the library
     holds, upper case ("WAV", "RX2"), most used first then by name, each with its count
@@ -1565,8 +1565,8 @@ The two formats:
       (`loadFacets` in `keys.js`, an answer overtaken by a newer search dropped; `facets` and
       `countsNow` in `collections.js`), and asked again when the library changes without a new
       search (`refreshFacets`, from `loadLibraryCounts`: a favorite, a collection's samples).
-    - Each view of the Library, collection, folder (with those below it), family, extension and
-      collection counts the samples listed now that are in it (a collection those of the ones
+    - Each view of the Library, collection, folder (with those below it), family and
+      extension counts the samples listed now that are in it (a collection those of the ones
       inside it too, once: `db::collections_up`), every filter applied: the search box
       with its `type:`, `ext:`, `#name` and others, Favorites, the open view (`query::in_view`),
       collection or folder; with `ext:mp3`, WAV counts none, and with a collection open, the
@@ -1578,7 +1578,7 @@ The two formats:
     - One at 0 is greyed (`.none`: `--muted` in the sections and the tree, `.folder-row.none`,
       4.5:1 kept), its count shown as `NO_COUNT` (`base.js`,
       through `countText`, now ""; every count of 0 in the left column, heard by screen readers
-      as "no samples"; the tests read its value from `base.js`, `NO_COUNT` in `helpers.js`),
+      as "no samples", `forReaders`; the tests read its value from `base.js`, `NO_COUNT` in `helpers.js`),
       and stays, so that nothing vanishes under the pointer.
   - Row menu: a right-click on a row selects it without playing and opens a menu
     (`#context-menu`, built in the page).
@@ -1610,7 +1610,7 @@ The two formats:
     text box, also removes from the open collection, and so does the × at the end of each row
     (that row's sample, selected or not); the list is then refreshed keeping the selection, the
     sound playing on (`refresh({ stopIfGone: false })`).
-    - Removing is not confirmed (only links go); deleting a collection (×) is.
+    - Removing is not confirmed (only links go); deleting a collection (× or Delete…) is.
     - Commands `collections`, `create_collection`, `delete_collection`, `add_to_collection`,
       `remove_from_collection`; `search` takes the open `collection`. On the command
       line `samplz add`, `remove` and `collections`; none to rename or delete one yet.
@@ -1734,7 +1734,7 @@ The two formats:
 - Background waveforms: a thread of `Library` computes every missing or stale waveform
   (`samplz::update_waveform`, shared with `samplz waveforms`).
   - It runs after the startup catch-up, after each batch of changes on disk, after
-    `add_folder`, and after a folder is removed or switched on or off (the pass running then
+    `add_folder`, and after a folder is located, removed or switched on or off (the pass running then
     leaves its samples out of what is left to measure, and of its total).
   - A wake-up during a pass makes it list again what is left to measure (those gone through are
     not tried twice), so its total follows the library at once.
@@ -1788,7 +1788,7 @@ The two formats:
     suggestion chosen under the search box, the Settings' tab shown; the list's selected rows
     have their own mix, at 18 %); `--surface` the side columns
     and windows, `--header` the header, the list's header and the playback bar, `--field` text
-    boxes; `--hover`, `--stripe`, `--signal-soft`, `--button`, `--button-hover` derived with
+    boxes; `--hover`, `--signal-soft`, `--button`, `--button-hover` derived with
     `color-mix`.
   - Contrast against WCAG: text 4.5 on the background, the surfaces and the selection, muted
     text 4.5, the accent 3.
@@ -1808,7 +1808,8 @@ The two formats:
   - `:focus-visible` gets a 2 px line in the accent, 1 px off, for every control alike: a text
     box always (it matches whenever focused), a button, a slider or a switch only when reached
     with the keys.
-  - A window opening gives the focus to its ×, its first control, so that the keyboard starts
+  - A window opening gives the focus to its ×, its first control (but Convert to its format, and the sample
+    folders found to Add), so that the keyboard starts
     inside it, but without the line (`openDialog` in `base.js`, which every window opens
     through: the class `opened`, taken off when the focus leaves the ×); come back to with the
     keys, it is outlined like any button.
@@ -1824,11 +1825,11 @@ The two formats:
     too: `paddingInlineStart`), offsets as `inset-inline-start`, `inset-block-end`, never
     `left` or `bottom`, and sizes as `inline-size`, `block-size`, `min-inline-size`,
     `max-block-size`, never `width` or `height`.
-  - The stylesheet carries no comment, as asked: why a rule is as it is is written in this
+  - The stylesheet carries few comments: why a rule is as it is is written in this
     file.
   - What stays physical, on purpose: `background-position: left bottom` on the ruler, which has
-    no logical form the web views know; and the positions the scripts set (`style.left` of the
-    playhead, the regions, the ruler's labels and a menu, `style.top` of a menu), which are
+    no logical form the web views know, and `right center` on the columns' handles; and the positions the scripts set (`style.left` of the
+    playhead, the regions, the ruler's labels and a menu, `style.top` of a menu, `style.bottom` of the toast), which are
     places on the screen or along a time axis, not sides of a text.
   - The inspector's chips and its input are siblings in `#collection-bar`, so that one gap separates them
     all; only the chips are replaced when the selection changes (moving the input would take
@@ -1905,7 +1906,7 @@ The two formats:
   - In the page: Duplicates in the left column's Library, a view filtered in the page like
     Unsorted (`viewFilters`, `inView` in `keys.js`):
     - The samples of one sound one under the other (in the order their first one came) with a
-      line under the last of each (`group-end`, the references' line) while no column sorts the
+      line under the last of each (`group-end`, thinner than the references') while no column sorts the
       list.
     - Each has its folder under its name (`nameCell`, `.where`), the rows 46 px high for it
       (`data-view="duplicates"` on the page, set by `render`, the virtual list measuring a row
@@ -2005,7 +2006,7 @@ The two formats:
     whole piece (Freesound's Broad Sound Taxonomy), about 120 subtypes; Splice's "character"
     subtypes (clean, riffs, chords…) left out, but breaks and fills.
   - A type is stored as `family` or `family/subtype` ("drums/kick"): a subtype's id may be in
-    several families (double bass in Bass and Strings, electric in Guitar and Bass).
+    several families (synth in Guitar and Strings, texture in Synth and FX).
   - From the words of the file name, then of its folders from the deepest up, two-word phrases
     taken whole ("closed hat", "thumb piano"): in a name the last word saying a type wins
     ("Atmos Flute" is a flute), weak words (drum, skank, chords, lead, pluck, stab, riff, hit,

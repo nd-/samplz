@@ -8,7 +8,8 @@ without warnings, and every test passing (see [Tests](#tests)).
 
 - **A bug or an idea: open an issue first.** For a bug, say what you did, what you expected and
   what happened, on which system (Linux distribution, macOS or Windows version), with
-  what samplz printed if anything.
+  what samplz printed if anything. Settings › About › Debug information gathers the versions,
+  the audio output and the counts to paste in the issue, without a path or a name.
 - **Then a pull request**, from a branch of your own, about one thing only. A small change that
   builds and runs is easier to review than a big one; split a big one into steps that each
   build and run.

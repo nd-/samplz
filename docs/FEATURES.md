@@ -729,7 +729,7 @@ or to scan a large disk from a terminal.
   in your browser, only when you press them.
 - **Collections, favorites and the values set by hand** live in a SQLite database:
   `~/.local/share/samplz/samplz.db` on Linux, `~/Library/Application Support/samplz/samplz.db`
-  on Mac. They are never written into your audio files.
+  on Mac, `%APPDATA%\samplz\samplz.db` on Windows. They are never written into your audio files.
 - **A copy of the database** is made before an update changes its layout, in `backups/` beside
   it (`samplz-v22.db`, after the layout it leaves); the two latest are kept. If an update lost
   something, quit samplz, put the copy in place of `samplz.db` (its `-wal` and `-shm` files set

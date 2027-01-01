@@ -26,8 +26,7 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
   written before: Enter and Space pressing no button outside the windows (see `keepsItsKey`),
   the Folders, Settings, Convert and found-folders windows without a name, the palette's inputs
   without a name, three texts under 4.5:1.
-- **Accessibility, criterion check**: a check criterion by criterion (20 November 2026, its
-  findings in the working TODO) found the interface not conformant; fixed since, each with its
+- **Accessibility, criterion check**: a check criterion by criterion (20 November 2026) found the interface not conformant; fixed since, each with its
   test in `accessibility.spec.js`:
   - sortable headers with Tab, Enter, Space and `aria-sort`, Shift+← → widths;
   - Shift+F10 / Menu key menus (`menuFromKeys`);
@@ -100,8 +99,7 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     the file into memory would delay the start of long files, which would hurt quick previewing
     from one sample to the next.
 - **Audio pitfalls, Mac HDMI volume**:
-  - With a DELL U2415 monitor, macOS has no volume control for an HDMI output and sound goes
-    out at full level.
+  - macOS has no volume control for an HDMI output, and sound goes out at full level.
   - SoundSource adds a software volume but applies it per app: a program launched from the
     command line (`samplz`, `afplay`) is attached to the terminal that launched it.
   - Launched from iTerm2, `samplz` shows up under "iTerm2" in SoundSource and follows its
@@ -151,11 +149,9 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     `security set-key-partition-list`, so that no window asks), not the login keychain, whose
     password no longer matched the session's and refused the key Keychain Access had made
     there.
-  - The files kept out of the repository, the `.p12` the only copy of the key besides that
-    keychain, its password kept by the user alone.
+  - The files are kept out of the repository.
   - An App Store Connect API key (Team Keys, the Developer role, the account's API access
-    requested once first) in `~/.appstoreconnect/private_keys/AuthKey_<Key ID>.p8`, accepted by
-    `notarytool history`.
+    requested once first), accepted by `notarytool history`.
 - **11. Packaging**: the `.dmg` was then built with `APPLE_SIGNING_IDENTITY`,
   `APPLE_API_ISSUER`, `APPLE_API_KEY` (the Key ID) and `APPLE_API_KEY_PATH`.
   - Signed, notarised and stapled, accepted by Gatekeeper (`spctl --assess --type execute`:
@@ -180,7 +176,7 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     hand on 11 December 2026, in 16 minutes, left `.AppImage.sig`, `.deb.sig`, `.rpm.sig` and
     `samplz.app.tar.gz.sig`.
 - **12. Updates**: on 11 December 2026 the updater's key was made, its `.pub` written into
-  `tauri.conf.json`, the two secrets set, and the key's copies kept on the user's own disks. No
+  `tauri.conf.json`, and the two secrets set. No
   update has been tried for real yet.
 
 ## The interface (step 7)
@@ -419,10 +415,10 @@ dropped, bugs fixed and how they were found. For the current state, read docs/NO
     BPM 71.1 % against 70.0 % on GiantSteps, 78.3 % against 80.3 % on the MIDI pieces.
   - The MIDI pieces' tempo is the one written in their file, sometimes half or double the one
     counted; neither set is of dub or reggae, where a groove is as much 70 as 140.
-  - Then on the user's own music (`~/Musique`, 1578 pieces of dub, electronic, funk, hip-hop,
+  - Then on a personal music library (1578 pieces of dub, electronic, funk, hip-hop,
     jazz and trance), against the BPM tags MusicBrainz Picard wrote (AcousticBrainz, itself an
     estimate): bpm-key agreed far more (dub 89 % against 46 %, electronic 75 % against 63 %),
-    but read the dub at twice its tempo: on 29 pieces the user knows to be under 100 BPM, 3
+    but read the dub at twice its tempo: on 29 pieces known to be under 100 BPM, 3
     under 105 with bpm-key's prior (140), 25 with 100, 29 with 80. A prior per genre (the file's
     genre tag, its folder's words) was offered and declined: Double and Halve tempo instead.
   - Measured on the 1670 loops of the Linux library whose name gives the tempo (the experiment

@@ -379,7 +379,10 @@ main,
   box-shadow: 0 2rem 5rem color-mix(in srgb, black 50%, transparent);
 }
 
-.frame img {
+.frame video {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: 10px;
 }
 

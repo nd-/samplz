@@ -837,8 +837,11 @@ The two formats:
       regions chosen (`regions.webp`), the same sound, in a window 1000 px wide and cut from the
       waveform on, so that it reads in its tile (the search's too, the search box
       and its list only, 650 px wide; the left column's down to the folders).
-    - `video.mp4`: the presentation video (1 min 44 s, 8 MB), which the hero links to and the
-      browser plays by itself. The real app filmed on demo samples, captions in the picture, no
+    - `video.mp4`: the presentation video (1 min 44 s, 8 MB), in the hero with the browser's
+      own controls. Only its start is loaded before it is played (`preload="metadata"`: with `none`,
+      Chromium ignores a click on the poster); its poster, `images/video.webp`, is
+      a frame of it with a play button drawn over. `hero-1440.webp` stays as the picture shown
+      when the site is shared (`og:image`). The real app filmed on demo samples, captions in the picture, no
       voice. Made by hand from 1.5.0; a new one weighs on the repository for good, so replace it
       only when the interface has changed enough.
     - `download.js`: on a Mac or Linux, the visitor's box is lit and says "Your system" (in

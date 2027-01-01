@@ -42,7 +42,7 @@
       <p class="lede">An audio sample manager for musicians whose sample packs pile up on their disks. Free and open source.</p>
       <p class="actions">
         <a class="button primary" id="hero-download" href="#download">Download samplz</a>
-        <a class="button" href="video.mp4" type="video/mp4">Watch the video (1 min 44 s)</a>
+        <a class="button" href="#video">Watch the video (1 min 44 s)</a>
         <a class="button" href="#features">See what it does</a>
       </p>
       <p class="hint" id="hero-hint">macOS 11 or later, and Linux</p>
@@ -58,9 +58,11 @@
         </button>
       </div>
       <figure class="frame">
-        <img src="images/hero.webp" srcset="images/hero-1440.webp 1440w, images/hero.webp 2880w" sizes="(min-width: 1240px) 1180px, 100vw"
-          width="2880" height="1720" fetchpriority="high"
-          alt="The samplz window: the left column with the library, collections, folders and types; the list of samples with their waveform, length, tempo, key, type and collections; the selected bass loop's details on the right; its waveform and the transpose, tempo and volume knobs at the bottom.">
+        <video id="video" controls playsinline preload="metadata" width="1920" height="1080" poster="images/video.webp"
+          aria-label="Video: samplz in 1 min 44 s. The library, the search, the regions of a loop, the pitch and the tempo, the samples that sound alike, the collections and the themes, with captions and the samples' sound.">
+          <source src="video.mp4" type="video/mp4">
+          <a href="video.mp4">Download the video</a> (MP4, 8 MB).
+        </video>
       </figure>
     </section>
 

@@ -22,7 +22,7 @@ dunce = "1.0"
 ebur128 = "0.1"
 # Folder watching (inotify on Linux, FSEvents on Mac), with event grouping
 # and matching of both ends of a rename
-notify-debouncer-full = "0.7"
+notify-debouncer-full = "0.8"
 # Spectra of a sound (FFT of real samples, over RustFFT), for its timbre
 realfft = "3.5"
 # Audio playback (relies on CoreAudio on Mac, ALSA on Linux)

@@ -136,14 +136,20 @@ test.describe("waveform answers", () => {
   test("a late failure for a sample no longer selected shows no error", async ({ page }) => {
     await page.evaluate((kick) => {
       window.__peaksFor = (path) => {
-        if (path === kick) throw `${path}: unsupported format`;
-        return Array.from({ length: 1024 }, () => [0, 0]);
+        if (path !== kick) return Array.from({ length: 1024 }, () => [0, 0]);
+        return new Promise((_, reject) => {
+          window.__failLate = () => reject(`${path}: unsupported format`);
+        });
       };
-      window.__delay = (command, args) => (command === "waveform" && args.path === kick ? 300 : 0);
     }, KICK_PATH);
     await selectSilently(page, KICK);
     await name(page, KICK2).click();
     await settled(page);
+    // Failed by hand, not after a delay: a slow machine clicks later than it.
+    await page.evaluate(async () => {
+      window.__failLate();
+      await new Promise((done) => setTimeout(done));
+    });
     expect(await shape(page)).toBe("line");
     await expect(page.locator("#error-box")).toBeHidden();
   });

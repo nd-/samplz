@@ -789,15 +789,28 @@ loopBox.addEventListener("change", () => {
 // half. The position is remembered between sessions, on this computer only.
 const volumeSlider = document.getElementById("volume");
 
-function applyVolume() {
-  const position = volumeSlider.value / 100;
-  invoke("set_volume", { volume: position * position });
-  store("volume", volumeSlider.value);
-  document.getElementById("volume-value").textContent = volumeSlider.value;
-  volumeSlider.setAttribute("aria-valuetext", `${volumeSlider.value} %`);
+// In decibels under the file's own level: a tenth shown down to -10 only, the
+// ring having room for four characters.
+function volumeText(gain) {
+  if (gain === 0) return "-∞";
+  const decibels = 20 * Math.log10(gain);
+  return decibels > -9.95 ? decibels.toFixed(1).replace(/^-?0\.0$/, "0") : decibels.toFixed(0);
 }
 
-const savedVolume = stored("volume");
+function applyVolume() {
+  const position = volumeSlider.value / 100;
+  const gain = position * position;
+  invoke("set_volume", { volume: gain });
+  store("volumePosition", volumeSlider.value);
+  const text = volumeText(gain);
+  document.getElementById("volume-value").textContent = text;
+  volumeSlider.setAttribute("aria-valuetext", gain === 0 ? "Silent" : `${text} dB`);
+}
+
+// Up to 1.5.0 the position was kept under "volume", written at each launch
+// even when never touched: its 80 is the default of then, not a choice.
+const oldVolume = stored("volume");
+const savedVolume = stored("volumePosition") ?? (oldVolume === "80" ? null : oldVolume);
 if (savedVolume !== null) volumeSlider.value = savedVolume;
 volumeSlider.addEventListener("input", applyVolume);
 applyVolume();
@@ -936,7 +949,7 @@ makeKnob(pitchSlider, 3);
 makeKnob(fineSlider, 2);
 makeKnob(volumeSlider, 2);
 volumeSlider.addEventListener("dblclick", () => {
-  volumeSlider.value = 80;
+  volumeSlider.value = 100;
   volumeSlider.dispatchEvent(new Event("input", { bubbles: true }));
 });
 

@@ -158,14 +158,19 @@ test("the tempo to play at and the volume are knobs too", async ({ page }) => {
   await expect(value).toHaveText("—");
   expect(await off()).toBe(true);
 
-  // The volume: its value inside the ring, the arrow keys, 80 % on a double-click.
+  // The volume: its value inside the ring, in decibels, the arrow keys, 0 dB on a double-click.
   const volume = page.getByRole("slider", { name: "Vol" });
-  await expect(page.locator("#volume-value")).toHaveText("80");
+  await expect(page.locator("#volume-value")).toHaveText("0");
   await volume.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator("#volume-value")).toHaveText("79");
-  await expect(volume).toHaveAttribute("aria-valuetext", "79 %");
-  expect((await calls(page, "set_volume")).at(-1).volume).toBeCloseTo(0.79 * 0.79, 5);
+  await expect(page.locator("#volume-value")).toHaveText("-0.2");
+  await expect(volume).toHaveAttribute("aria-valuetext", "-0.2 dB");
+  expect((await calls(page, "set_volume")).at(-1).volume).toBeCloseTo(0.99 * 0.99, 5);
+  await volume.fill("50");
+  await expect(page.locator("#volume-value")).toHaveText("-12");
+  await volume.fill("0");
+  await expect(page.locator("#volume-value")).toHaveText("-∞");
+  await expect(volume).toHaveAttribute("aria-valuetext", "Silent");
   await volume.dblclick();
-  await expect(page.locator("#volume-value")).toHaveText("80");
+  await expect(page.locator("#volume-value")).toHaveText("0");
 });

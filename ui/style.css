@@ -1820,6 +1820,10 @@ dialog::backdrop {
 	font-size: 9px;
 }
 
+#volume-value {
+	font-size: 10px;
+}
+
 .knob-box output.shifted {
 	color: var(--signal);
 	font-weight: 600;

@@ -154,6 +154,17 @@ test("the volume slider acts squared, and is remembered", async ({ page }) => {
   await expect(page.locator("#volume")).toHaveValue("50");
 });
 
+test("a volume kept by 1.5.0 or earlier is found again, except its default of 80", async ({ page }) => {
+  for (const [kept, position] of [["30", "30"], ["80", "100"]]) {
+    await page.evaluate((kept) => {
+      localStorage.removeItem("volumePosition");
+      localStorage.setItem("volume", kept);
+    }, kept);
+    await reload(page);
+    await expect(page.locator("#volume")).toHaveValue(position);
+  }
+});
+
 test("pitch and tempo, one without the other or together with Tape", async ({ page }) => {
   await name(page, BASS).click();
   await page.locator("#pitch").fill("12");

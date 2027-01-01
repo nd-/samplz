@@ -337,7 +337,8 @@ and short sounds are never cut.
 - **Loop** (the LOOP switch, or L) loops every sample played. Switching it never restarts the
   sound playing.
 - **Previous and next** buttons sit around the play button.
-- **Volume** knob. Its travel is tuned to sound even; a double-click brings it back to 80 %.
+- **Volume** knob, in decibels: at 0, the default, a sound plays at its file's own level. Its
+  travel is tuned to sound even; a double-click brings it back to 0 dB.
 - **Each row has its own play button**, which plays or stops that sample without changing the
   selection.
 

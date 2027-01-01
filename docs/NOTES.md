@@ -1056,7 +1056,9 @@ The two formats:
       keeping the sound in memory; the position tracked under it comes back to zero each round.
     - Not rodio's `build_looped`: it fixes looping when the decoder is built.
   - Volume: the slider's position is squared before rodio (`set_volume`, 0.0 to 1.0) so it acts
-    evenly; kept in `localStorage`.
+    evenly, and shown in decibels (40 log10 of the position). 100 by default, the file's own
+    level, as a DAW plays it. Kept in `localStorage` as `volumePosition`; up to 1.5.0 it was
+    `volume`, written at each launch, so that its 80, the default of then, is not read back.
   - The audio thread receives `AudioRequest::Play`, `Stop`, `Pause`, `Looping`, `Volume` or
     `Shape`, the volume applying to the sound playing and the next. It waits at most 100 ms per
     request to notice a sound's end, then sends `playback-ended` with the number the page gave

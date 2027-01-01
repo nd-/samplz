@@ -4,6 +4,10 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Changed
+
+- The volume knob is in decibels, and at 0 dB by default: sounds play at their file's own level, as in a DAW, instead of 3.9 dB below. A volume you had set is kept.
+
 ## [1.5.0] - 2027-01-01
 
 ### Added

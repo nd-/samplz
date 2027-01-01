@@ -57,11 +57,11 @@ cd samplz
 #### Install on Linux
 
 ```sh
-# 1. git, build tools and the audio output's headers (ALSA)
+# 1. git, build tools and the audio outputs' headers (ALSA, JACK)
 # Debian / Ubuntu:
-sudo apt install git build-essential pkg-config libasound2-dev
+sudo apt install git build-essential pkg-config libasound2-dev libjack-jackd2-dev
 # Fedora:
-sudo dnf install git gcc pkg-config alsa-lib-devel
+sudo dnf install git gcc pkg-config alsa-lib-devel pipewire-jack-audio-connection-kit-devel
 
 # 2. Rust (installs rustup, cargo and rustc in ~/.cargo)
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -152,7 +152,7 @@ WAV, AIFF (`.aif`, `.aiff`), FLAC, MP3, OGG, M4A, CAF (Apple Loops) holding PCM,
 samplz stands on the work of others:
 
 - [Tauri](https://github.com/tauri-apps/tauri) for the window around the interface, with its [dialog, window-state, updater and process plugins](https://github.com/tauri-apps/plugins-workspace), and CrabNebula's [drag](https://github.com/crabnebula-dev/drag-rs) to drag samples into a DAW.
-- [Symphonia](https://github.com/pdeljanov/Symphonia) reads and decodes the audio files, [rodio](https://github.com/RustAudio/rodio) plays them.
+- [Symphonia](https://github.com/pdeljanov/Symphonia) reads and decodes the audio files, [rodio](https://github.com/RustAudio/rodio) plays them, through [cpal](https://github.com/RustAudio/cpal).
 - [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) changes the tempo and the pitch one without the other, through the [ssstretch](https://github.com/bmisiak/ssstretch) binding.
 - [ebur128](https://github.com/sdroege/ebur128) measures the loudness (EBU R128).
 - [bpm-key](https://github.com/RootInit/bpm-key) finds the tempo of a piece of music.

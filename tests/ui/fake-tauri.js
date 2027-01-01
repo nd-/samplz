@@ -541,6 +541,19 @@
     },
     set_looping: () => null,
     set_volume: () => null,
+    // `window.__outputs`: none on a Mac or Windows. `window.__outputFails`:
+    // why the one chosen does not open.
+    audio_outputs: () =>
+      window.__outputs ?? [
+        { id: "automatic", name: "Automatic" },
+        { id: "alsa", name: "ALSA" },
+        { id: "pulseaudio", name: "PulseAudio or PipeWire" },
+        { id: "jack", name: "JACK" },
+      ],
+    set_audio_output: ({ output }) => {
+      if (output !== "automatic" && window.__outputFails) throw window.__outputFails;
+      return null;
+    },
     set_playback: () => null,
     // The collections holding every one of the samples.
     collections_holding: ({ paths }) => {

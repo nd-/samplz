@@ -10,6 +10,7 @@ use std::path::Path;
 const CREDITED: &[(&str, &str)] = &[
     ("bpm-key", "bpm-key"),
     ("clap", "clap"),
+    ("cpal", "RustAudio/cpal"),
     ("ebur128", "ebur128"),
     ("realfft", "realfft"),
     ("notify-debouncer-full", "notify-rs/notify"),
@@ -60,13 +61,19 @@ fn cargo_dependencies(manifest: &str, sections: &[&str]) -> Vec<String> {
 /// Every dependency of samplz: the library and command line, the
 /// interface, and the interface's tests.
 fn dependencies() -> BTreeSet<String> {
-    let mut all: BTreeSet<String> = cargo_dependencies(&read("Cargo.toml"), &["[dependencies]"])
-        .into_iter()
-        .chain(cargo_dependencies(
-            &read("src-tauri/Cargo.toml"),
-            &["[dependencies]", "[build-dependencies]"],
-        ))
-        .collect();
+    let mut all: BTreeSet<String> = cargo_dependencies(
+        &read("Cargo.toml"),
+        &[
+            "[dependencies]",
+            "[target.'cfg(target_os = \"linux\")'.dependencies]",
+        ],
+    )
+    .into_iter()
+    .chain(cargo_dependencies(
+        &read("src-tauri/Cargo.toml"),
+        &["[dependencies]", "[build-dependencies]"],
+    ))
+    .collect();
     // The interface depends on the library itself.
     all.remove("samplz");
     let package: serde_json::Value = serde_json::from_str(&read("tests/ui/package.json")).unwrap();

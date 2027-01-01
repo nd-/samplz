@@ -339,6 +339,10 @@ and short sounds are never cut.
 - **Previous and next** buttons sit around the play button.
 - **Volume** knob, in decibels: at 0, the default, a sound plays at its file's own level. Its
   travel is tuned to sound even; a double-click brings it back to 0 dB.
+- **Audio output** (Linux, Settings › Audio): Automatic, ALSA, PulseAudio or PipeWire, or
+  JACK. Automatic goes through ALSA, and through PulseAudio when ALSA does not open. An output
+  that does not open is told, and the automatic one is used until the next launch. On a Mac
+  and on Windows, the system's own output.
 - **Each row has its own play button**, which plays or stops that sample without changing the
   selection.
 
@@ -618,7 +622,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
   Windows.
 - **Remembered between launches:** window size and position, theme, accent colour, scale, row
   density, key notation, columns and their widths, panel sizes, the folders unfolded, what
-  Similar compares by, volume, Loop, Autoplay and Tape.
+  Similar compares by, volume, audio output, Loop, Autoplay and Tape.
 
 ### Accessibility
 

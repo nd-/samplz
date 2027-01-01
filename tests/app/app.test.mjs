@@ -136,6 +136,16 @@ withApp("a sample played reaches its end through the audio thread", async (app) 
   assert.equal(await app.run(statusText), "3 sample(s)");
 });
 
+withApp("a sample plays through the audio output chosen, PulseAudio", async (app) => {
+  await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
+  await app.waitFor('return document.getElementById("audio-output").options.length', 4);
+  await app.run('const o = document.getElementById("audio-output"); o.value = "pulseaudio"; o.dispatchEvent(new Event("change"));');
+  await app.run(notePlayed);
+  await app.click(`${row(1)} td.name`);
+  await app.waitFor(played, true);
+  assert.equal(await app.run('return document.getElementById("error-box").hidden'), true);
+});
+
 withApp("a region of the waveform plays alone and ends where it does, in the audio thread", async (app) => {
   await app.run('const v = document.getElementById("volume"); v.value = 0; v.dispatchEvent(new Event("input"));');
   await app.click("#autoplay");

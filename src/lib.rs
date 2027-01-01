@@ -7,6 +7,7 @@ mod caf;
 pub mod convert;
 pub mod db;
 pub mod info;
+pub mod output;
 pub mod pulse;
 pub mod query;
 pub mod rex;

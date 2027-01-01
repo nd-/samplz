@@ -272,7 +272,8 @@ machine yet (see "Known limitations").
 
 ### Building
 
-Linux system dependencies: `build-essential pkg-config libasound2-dev` (ALSA).
+Linux system dependencies: `build-essential pkg-config libasound2-dev libjack-jackd2-dev`
+(ALSA, JACK).
 
 On the Mac, the project is opened from the Linux machine's SMB share (under `/Volumes/`), which
 lacks the file locking Cargo needs: the Mac's `~/.cargo/config.toml` sends the build to its own
@@ -539,11 +540,35 @@ Only a proven absence forgets (`try_exists`).
 
 Scanning and playback have been tested on Linux and on the Mac (files read from the SMB share).
 
+### Audio output
+
+`src/output.rs`, used by the app and by `samplz play`:
+
+- cpal (under rodio) reaches ALSA, PulseAudio and JACK on Linux, through the features the root
+  `Cargo.toml` switches on. Mac and Windows have a single output: no choice shown.
+- **PulseAudio**: the `pulseaudio` crate speaks to the server's socket in Rust, PipeWire
+  answers too: nothing to install nor to link. cpal names the program `cpal-pulseaudio-<pid>`,
+  so that the system's mixer forgets its volume at each launch: hence ALSA first in
+  `Automatic`, although cpal's own default is then PulseAudio.
+- **JACK**: its library is needed to compile (`pkg-config`), and loaded at run time only: the
+  packages do not depend on it. It refuses any buffer size but the server's, hence
+  `BufferSize::Default` there. Never elsewhere: PulseAudio then keeps 2 s of sound ahead. rodio
+  asks for 50 ms. The client is named `cpal_client_<pid>_out`: cpal 0.18.2 ignores the name
+  given to `output_device_with_name`, so that a saved patch does not find it again.
+- **PipeWire's own API** is left out: it needs clang to compile and PipeWire 0.3.53, newer than
+  the Ubuntu 22.04 the AppImage is built on, for nothing PulseAudio's does not give.
+- The app (`audio_thread`): the page sends `set_audio_output` at each launch, which opens the
+  output, and keeps the choice in `localStorage` (`audioOutput`). When the output is lost
+  (`lost`, set by cpal's error callback), the sound playing ends and the next one opens it
+  again. `play` waits for the thread's reply, so that an output that does not open is shown.
+- ALSA over PipeWire does not tell the end of the server as such: cpal reports a `BackendError`
+  without end, a core kept busy. `on_error` counts ten of them as an output lost.
+
 ### Audio pitfalls
 
 Met so far:
 
-- `sleep_until_end()` returns before the sound card's buffer is drained: `play` pauses 300 ms
+- A player is `empty()` before the sound card's buffer is drained: `play` pauses 300 ms
   after it, or a very short sample is dropped.
 - An HDMI output suspended by PipeWire swallows a short sample while waking up: a system
   matter, fixed with a WirePlumber rule `session.suspend-timeout-seconds = 0` on that output.
@@ -674,8 +699,9 @@ The two formats:
      one level deep (a decision taken: a collection inside another holds none).
    - Tempo and key: from the file name and the length, or set by hand.
 10. ✅ Settings panel ("Settings…" button).
-    - Five tabs down its left side (`#settings-tabs`, `showSettingsTab` in `settings.js`:
-      Display, Colours, Options, Shortcuts, About; one panel shown at a time, ↑ and ↓ moving
+    - Six tabs down its left side (`#settings-tabs`, `showSettingsTab` in `settings.js`:
+      Display, Colours, Options, Audio, Shortcuts, About, Audio hidden where `audio_outputs`
+      is empty, on a Mac and on Windows; one panel shown at a time, ↑ and ↓ moving
       between tabs; the window keeps one height, a long panel scrolling inside).
     - Display: theme, accent, rows, Keys (notes or Camelot, see Tempo and key) and Scale (the
       whole interface from 50 to 200 %, `setScale`, the web view's zoom through Tauri's

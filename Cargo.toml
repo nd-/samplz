@@ -42,6 +42,12 @@ trash = "5.3"
 # Recursive folder walking
 walkdir = "2.5"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The audio outputs rodio goes through (same version as the one it uses),
+# named here only to switch on PulseAudio and JACK beside ALSA. PulseAudio is
+# spoken to in Rust; JACK's library is needed to compile, and loaded when chosen
+cpal = { version = "0.18", features = ["pulseaudio", "jack"] }
+
 # The graphical interface (src-tauri/) is a second package of the same
 # workspace: one Cargo.lock and one target/ folder for both.
 [workspace]

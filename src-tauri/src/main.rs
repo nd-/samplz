@@ -17,6 +17,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rodio::Source;
+use samplz::output::{self, Output};
 use samplz::waveform::Peak;
 use samplz::{SampleInfo, analysis, db};
 use serde::Serialize;
@@ -39,7 +40,12 @@ enum AudioRequest {
         end: Option<f64>,
         /// Sent with the sound, so that it starts already shaped.
         shape: Playback,
+        /// Whether the sound could start: the audio output may not open.
+        reply: Sender<Result<(), String>>,
     },
+    /// Plays through another output from now on; the sound playing stops.
+    /// The reply says why the output asked for did not open, if so.
+    Output(Output, Sender<Result<(), String>>),
     Stop,
     /// Pauses (`true`) or resumes the sound playing, where it was.
     Pause(bool),
@@ -1057,6 +1063,7 @@ fn play(
     let error = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     let decoder = samplz::decoder(&path).map_err(|e| error(&e))?;
     let shape = Playback::new(speed, tempo, semitones);
+    let (reply, answer) = mpsc::channel();
     send(
         &audio,
         AudioRequest::Play {
@@ -1066,8 +1073,35 @@ fn play(
             start,
             end,
             shape,
+            reply,
         },
-    )
+    )?;
+    answered(answer)
+}
+
+/// The audio outputs Settings offers; none where there is a single one.
+#[tauri::command]
+fn audio_outputs() -> Vec<output::Choice> {
+    output::choices()
+}
+
+/// Plays through the output chosen in Settings (one of `audio_outputs`), from
+/// now on. An error tells it did not open: the automatic one is used instead.
+#[tauri::command(async)]
+fn set_audio_output(output: String, audio: State<Audio>) -> Result<(), String> {
+    let (reply, answer) = mpsc::channel();
+    send(
+        &audio,
+        AudioRequest::Output(Output::from_id(&output), reply),
+    )?;
+    answered(answer)
+}
+
+/// Waits for the audio thread's reply to a request.
+fn answered(answer: Receiver<Result<(), String>>) -> Result<(), String> {
+    answer
+        .recv()
+        .unwrap_or_else(|_| Err("the audio thread has stopped".to_string()))
 }
 
 #[tauri::command]
@@ -1106,29 +1140,22 @@ fn set_playback(speed: f32, tempo: f32, semitones: f32, audio: State<Audio>) -> 
 }
 
 fn send(audio: &Audio, request: AudioRequest) -> Result<(), String> {
-    // Sending only fails if the audio thread has stopped, which it does when
-    // no audio output could be opened.
     audio
         .requests
         .send(request)
-        .map_err(|_| "no audio output available".to_string())
+        .map_err(|_| "the audio thread has stopped".to_string())
 }
 
 /// Runs for the whole session: keeps the audio output open and plays what it
 /// is asked to. Opening the output once avoids the problems met with `samplz
 /// play`, which opens and closes it every time: an output suspended by the
 /// system swallows the start of the sound, and closing it too early cuts
-/// a short sample.
+/// a short sample. The page names the output at launch, which opens it; one
+/// lost since (sound server restarted) is opened again by the next sound.
 fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
-    let mut sink = match rodio::DeviceSinkBuilder::open_default_sink() {
-        Ok(sink) => sink,
-        Err(error) => {
-            eprintln!("Could not open the audio output: {error}");
-            return;
-        }
-    };
-    sink.log_on_drop(false);
-
+    let mut output = Output::default();
+    let mut lost = Arc::new(AtomicBool::new(false));
+    let mut sink: Option<rodio::MixerDeviceSink> = None;
     // A new `Player` per sound: replacing the old one drops it, and a
     // dropped `Player` stops its sound at once.
     let mut current: Option<rodio::Player> = None;
@@ -1145,7 +1172,16 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
     loop {
         // Waits for a request, but no more than 100 ms, to report the
         // position of the sound playing and notice its end.
-        match requests.recv_timeout(Duration::from_millis(100)) {
+        let request = requests.recv_timeout(Duration::from_millis(100));
+        // Before the request: a sound asked for now needs an output opened again.
+        if lost.swap(false, Ordering::Relaxed) {
+            sink = None;
+            current = None;
+            if let Some(id) = playing_id.take() {
+                let _ = app.emit("playback-ended", id);
+            }
+        }
+        match request {
             Ok(AudioRequest::Play {
                 sound,
                 id,
@@ -1153,7 +1189,21 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 start,
                 end,
                 shape: playback,
+                reply,
             }) => {
+                if sink.is_none() {
+                    let opened;
+                    (opened, lost) = open_output(output);
+                    match opened {
+                        Ok((opened, _)) => sink = Some(opened),
+                        Err(error) => {
+                            let _ = reply.send(Err(error));
+                            continue;
+                        }
+                    }
+                }
+                let Some(sink) = &sink else { continue };
+                let _ = reply.send(Ok(()));
                 shape.set(playback.tempo, playback.semitones);
                 let player = rodio::Player::connect_new(sink.mixer());
                 player.set_volume(volume);
@@ -1187,6 +1237,25 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
                 }
                 current = Some(player);
                 playing_id = Some(id);
+            }
+            Ok(AudioRequest::Output(chosen, reply)) => {
+                output = chosen;
+                current = None;
+                if let Some(id) = playing_id.take() {
+                    let _ = app.emit("playback-ended", id);
+                }
+                // Closed first: an output can be refused while another
+                // holds the card.
+                drop(sink.take());
+                let opened;
+                (opened, lost) = open_output(output);
+                let _ = reply.send(match opened {
+                    Ok((opened, refused)) => {
+                        sink = Some(opened);
+                        refused.map_or(Ok(()), Err)
+                    }
+                    Err(error) => Err(error),
+                });
             }
             Ok(AudioRequest::Stop) => {
                 current = None;
@@ -1233,6 +1302,29 @@ fn audio_thread(requests: Receiver<AudioRequest>, app: AppHandle) {
             let _ = app.emit("playback-position", Position { id, seconds });
         }
     }
+}
+
+/// An output opened, and why the one asked for was not, if the automatic one
+/// had to take its place.
+type Opened = (rodio::MixerDeviceSink, Option<String>);
+
+/// Opens `output`, or the automatic one if it does not open. The flag tells
+/// when what was opened is lost: one for each, an output closed on purpose
+/// may still report its end.
+fn open_output(output: Output) -> (Result<Opened, String>, Arc<AtomicBool>) {
+    let lost = Arc::new(AtomicBool::new(false));
+    let opened = match output.open(&lost) {
+        Ok(sink) => Ok((sink, None)),
+        Err(error) if output != Output::Automatic => Output::Automatic
+            .open(&lost)
+            .map(|sink| {
+                let refused = format!("{error}. The automatic audio output is used instead.");
+                (sink, Some(refused))
+            })
+            .map_err(|_| error.to_string()),
+        Err(error) => Err(error.to_string()),
+    };
+    (opened, lost)
 }
 
 // Half a second after the last resize or move, not at every step of a drag.
@@ -1364,6 +1456,8 @@ fn main() {
             pause,
             set_volume,
             set_playback,
+            audio_outputs,
+            set_audio_output,
             add_folder,
             folders,
             remove_folder,

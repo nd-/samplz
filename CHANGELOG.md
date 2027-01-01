@@ -4,9 +4,18 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- Linux: the audio output can be chosen in Settings › Audio: ALSA, PulseAudio or PipeWire, or JACK.
+
 ### Changed
 
 - The volume knob is in decibels, and at 0 dB by default: sounds play at their file's own level, as in a DAW, instead of 3.9 dB below. A volume you had set is kept.
+
+### Fixed
+
+- Linux: samplz plays through PulseAudio when ALSA does not open, instead of staying silent.
+- An audio output lost while samplz runs (sound server restarted, sound card unplugged) is opened again by the next sound played, instead of staying silent until the next launch.
 
 ## [1.5.0] - 2027-01-01
 

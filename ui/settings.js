@@ -368,12 +368,14 @@ function showSettingsTab(tab) {
   }
 }
 
-for (const [index, tab] of settingsTabs.entries()) {
+for (const tab of settingsTabs) {
   tab.addEventListener("click", () => showSettingsTab(tab));
   tab.addEventListener("keydown", (event) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
-    const next = settingsTabs[(index + step + settingsTabs.length) % settingsTabs.length];
+    // Audio is left out where there is nothing to choose.
+    const tabs = settingsTabs.filter((each) => !each.hidden);
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
     showSettingsTab(next);
     next.focus();
     event.preventDefault();
@@ -434,3 +436,25 @@ window.__TAURI__.app.getVersion().then(
   (version) => (document.getElementById("about-version").textContent = version),
   () => {},
 );
+
+// The audio output: its tab is there where there are several (Linux). Sent at each launch:
+// it is what opens the output, before the first sound needs it. One that
+// does not open stays chosen, for the next launch.
+const outputSelect = document.getElementById("audio-output");
+
+function useAudioOutput(output) {
+  invoke("set_audio_output", { output }).catch(showError);
+}
+
+useAudioOutput(stored("audioOutput") ?? "automatic");
+invoke("audio_outputs")
+  .then((outputs) => {
+    outputSelect.replaceChildren(...outputs.map(({ id, name }) => new Option(name, id)));
+    outputSelect.value = stored("audioOutput") ?? "automatic";
+    document.getElementById("tab-audio").hidden = outputs.length === 0;
+  })
+  .catch(showError);
+outputSelect.addEventListener("change", () => {
+  store("audioOutput", outputSelect.value);
+  useAudioOutput(outputSelect.value);
+});

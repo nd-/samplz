@@ -13,6 +13,8 @@ use std::error::Error;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -616,9 +618,8 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
         return Err("no sound decoded (format recognised, but content unreadable)".into());
     }
 
-    // Opens the default audio output (CoreAudio on Mac, ALSA on Linux).
-    let mut sink = rodio::DeviceSinkBuilder::open_default_sink()?;
-    sink.log_on_drop(false); // avoids a stray message on close
+    let lost = Arc::new(AtomicBool::new(false));
+    let sink = samplz::output::Output::default().open(&lost)?;
 
     let player = rodio::Player::connect_new(sink.mixer());
     player.append(samplz::decoder(path)?);
@@ -626,8 +627,14 @@ fn play(path: &Path, json: bool) -> Result<(), Box<dyn Error>> {
     if !json {
         println!("▶ Playing {}", shown(path));
     }
-    player.sleep_until_end();
-    // `sleep_until_end` returns once rodio has handed over every sample, not
+    while !player.empty() {
+        // Nothing takes the sound any more: it would never end.
+        if lost.load(Ordering::Relaxed) {
+            return Err("the audio output was lost".into());
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    // `empty` is true once rodio has handed over every sample, not
     // once they have left the speakers: some are still in the sound card's
     // buffer. Closing the output right away would drop them, and a very
     // short sample (a 75 ms kick) would vanish entirely.

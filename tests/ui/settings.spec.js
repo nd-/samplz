@@ -308,3 +308,36 @@ test("Support and About open their pages in the browser, named, never an address
   await page.keyboard.press("Enter");
   expect(await opened()).toEqual(["support", "support", "source", "support"]);
 });
+
+test("the audio output: the automatic one, then the one chosen, asked for again at the next launch", async ({ page }) => {
+  expect(await calls(page, "set_audio_output")).toEqual([{ output: "automatic" }]);
+  await openSettings(page, "audio");
+  const output = page.getByLabel("Audio output");
+  await expect(output).toHaveValue("automatic");
+  await output.selectOption("PulseAudio or PipeWire");
+  expect((await calls(page, "set_audio_output")).at(-1)).toEqual({ output: "pulseaudio" });
+  await reload(page);
+  expect(await calls(page, "set_audio_output")).toEqual([{ output: "pulseaudio" }]);
+  await openSettings(page, "audio");
+  await expect(output).toHaveValue("pulseaudio");
+});
+
+test("an audio output that does not open: told, and still chosen", async ({ page }) => {
+  await page.evaluate(() => (window.__outputFails = "JACK: the server does not answer"));
+  await openSettings(page, "audio");
+  await page.getByLabel("Audio output").selectOption("JACK");
+  await expect(page.locator("#error-text")).toHaveText("JACK: the server does not answer");
+  await expect(page.getByLabel("Audio output")).toHaveValue("jack");
+  await page.evaluate(() => hideError());
+});
+
+test("no Audio tab where the system has a single one", async ({ page }) => {
+  await page.addInitScript(() => (window.__outputs = []));
+  await reload(page);
+  await openSettings(page, "options");
+  await expect(page.getByRole("tab")).toHaveText(["Display", "Colours", "Options", "Shortcuts", "About"]);
+  // ↓ goes past the tab left out.
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#tab-shortcuts")).toBeFocused();
+  await expect(page.locator("#panel-shortcuts")).toBeVisible();
+});

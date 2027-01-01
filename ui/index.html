@@ -315,6 +315,7 @@
         <button type="button" role="tab" id="tab-display" aria-controls="panel-display">Display</button>
         <button type="button" role="tab" id="tab-colours" aria-controls="panel-colours">Colours</button>
         <button type="button" role="tab" id="tab-options" aria-controls="panel-options">Options</button>
+        <button type="button" role="tab" id="tab-audio" aria-controls="panel-audio" hidden>Audio</button>
         <button type="button" role="tab" id="tab-shortcuts" aria-controls="panel-shortcuts">Shortcuts</button>
         <button type="button" role="tab" id="tab-about" aria-controls="panel-about">About</button>
       </div>
@@ -360,6 +361,13 @@
         <label class="check"><input id="letter-shortcuts" type="checkbox"> Single-key shortcuts: S, L, F, R and /. Untick them if they get in the way of a screen reader or of dictation</label>
         <p class="hint">Taking samples out of a collection is never asked: only the links go.</p>
         <label class="check"><input id="check-updates" type="checkbox"> Look for a new version of samplz at each launch. samplz asks GitHub for its latest version, and sends nothing else</label>
+      </section>
+      <section id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
+        <div class="setting">
+          <label for="audio-output">Audio output</label>
+          <select id="audio-output"></select>
+        </div>
+        <p class="hint">Automatic suits most computers: it goes through ALSA, or PulseAudio when ALSA does not open. An output that does not open is told, and the automatic one plays instead.</p>
       </section>
       <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" tabindex="0" hidden>
         <dl id="shortcuts"></dl>

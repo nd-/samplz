@@ -4,7 +4,7 @@
 // are never touched.
 
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -63,7 +63,7 @@ async function freePort() {
 /// the folder. `documents`: folders of the user's Documents, each holding a
 /// sample, Documents itself being a folder of the test (`user-dirs.dirs` in
 /// the test's `XDG_CONFIG_HOME`): what a sample app would have left there.
-export async function startApp({ documents = [] } = {}) {
+export async function startApp({ documents = [], startLimit = 60_000 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "samplz-app-"));
   const samples = join(dir, "samples");
   mkdirSync(samples);
@@ -93,11 +93,14 @@ export async function startApp({ documents = [] } = {}) {
 
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
+  const driverLog = join(dir, "driver.log");
+  const log = openSync(driverLog, "a");
   const driver = spawn(
     "tauri-driver",
     ["--port", String(port), "--native-port", String(await freePort())],
-    { env, stdio: "ignore" },
+    { env, stdio: ["ignore", log, log] },
   );
+  closeSync(log);
   let session = null;
   const app = {
     dir,
@@ -105,11 +108,12 @@ export async function startApp({ documents = [] } = {}) {
     env,
     /// The `samplz` command line on the same database, as JSON.
     cli: (...args) => JSON.parse(execFileSync(cliBinary, ["--json", ...args], { env }).toString()),
-    async call(method, path, body) {
+    async call(method, path, body, signal) {
       const response = await fetch(base + path, {
         method,
         headers: { "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
       const json = await response.json();
       if (!response.ok) throw new Error(`${method} ${path}: ${JSON.stringify(json.value)}`);
@@ -217,9 +221,9 @@ export async function startApp({ documents = [] } = {}) {
   };
 
   async function openSession() {
-    const created = await app.call("POST", "/session", {
-      capabilities: { alwaysMatch: { "tauri:options": { application: appBinary } } },
-    });
+    const wanted = { alwaysMatch: { "tauri:options": { application: appBinary } } };
+    // An app that dies at once leaves the driver waiting for ever.
+    const created = await app.call("POST", "/session", { capabilities: wanted }, AbortSignal.timeout(startLimit));
     session = created.sessionId;
     // The library listed: three samples, more once a test has added some.
     await app.waitFor(
@@ -246,8 +250,10 @@ export async function startApp({ documents = [] } = {}) {
     }
     await openSession();
   } catch (error) {
+    // What the drivers and the app said, lost with the folder otherwise.
+    const said = readFileSync(driverLog, "utf8").slice(-5000);
     await app.close();
-    throw error;
+    throw new Error(`the app did not start; the drivers said:\n${said}`, { cause: error });
   }
   return app;
 }

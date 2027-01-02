@@ -65,6 +65,7 @@ machine yet (see "Known limitations").
       apps then hang ("page crash or hang").
     - The folder is removed until it stays gone: the app, closing, writes its web storage
       again.
+    - An app that does not start fails its test with what the drivers and the app said.
     - For what Chromium cannot show: the page's way to Rust and back, the audio thread, the
       folder watcher, files renamed and converted, the background pass, WebKitGTK's layout and
       canvas colours, what is remembered at the next launch (`restart()`).

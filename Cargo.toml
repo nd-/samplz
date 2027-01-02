@@ -20,6 +20,9 @@ dunce = "1.0"
 # Loudness of a sample (EBU R128, the broadcast standard), measured while
 # its waveform is computed; pure Rust port of the reference libebur128
 ebur128 = "0.1"
+# Accents written as one character or two made the same (Unicode's NFC), for
+# the search (already a dependency of Tauri, so nothing more to compile)
+icu_normalizer = "2.4"
 # Folder watching (inotify on Linux, FSEvents on Mac), with event grouping
 # and matching of both ends of a rename
 notify-debouncer-full = "0.8"

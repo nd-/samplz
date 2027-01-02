@@ -32,7 +32,7 @@ const CREDITED: &[(&str, &str)] = &[
 ];
 
 /// Small helpers the Credits leave out on purpose.
-const UNCREDITED: &[&str] = &["dirs", "dunce", "serde", "serde_json"];
+const UNCREDITED: &[&str] = &["dirs", "dunce", "icu_normalizer", "serde", "serde_json"];
 
 fn read(path: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));

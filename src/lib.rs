@@ -3,10 +3,10 @@
 
 pub mod acid;
 pub mod analysis;
-mod caf;
 pub mod convert;
 pub mod db;
 pub mod info;
+mod mended;
 pub mod output;
 pub mod pulse;
 pub mod query;
@@ -791,8 +791,8 @@ pub(crate) fn is_wav(path: &Path) -> bool {
 /// (see `rex`).
 pub enum Sound {
     File(BufReader<File>),
-    /// A CAF symphonia would refuse as it is.
-    Caf(caf::Mended),
+    /// A file symphonia would refuse or misread as it is.
+    Mended(mended::Mended),
     Memory(Cursor<Vec<u8>>),
 }
 
@@ -800,8 +800,8 @@ impl Sound {
     pub fn open(path: &Path) -> io::Result<Sound> {
         match rex::read(path) {
             Some(rex) => Ok(Sound::Memory(Cursor::new(rex.sound(path)?))),
-            None => match caf::Mended::open(path)? {
-                Some(caf) => Ok(Sound::Caf(caf)),
+            None => match mended::Mended::open(path)? {
+                Some(mended) => Ok(Sound::Mended(mended)),
                 None => Ok(Sound::File(BufReader::new(File::open(path)?))),
             },
         }
@@ -812,7 +812,7 @@ impl Read for Sound {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         match self {
             Sound::File(file) => file.read(buffer),
-            Sound::Caf(caf) => caf.read(buffer),
+            Sound::Mended(mended) => mended.read(buffer),
             Sound::Memory(bytes) => bytes.read(buffer),
         }
     }
@@ -822,7 +822,7 @@ impl Seek for Sound {
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         match self {
             Sound::File(file) => file.seek(to),
-            Sound::Caf(caf) => caf.seek(to),
+            Sound::Mended(mended) => mended.seek(to),
             Sound::Memory(bytes) => bytes.seek(to),
         }
     }
@@ -836,7 +836,7 @@ impl MediaSource for Sound {
     fn byte_len(&self) -> Option<u64> {
         match self {
             Sound::File(file) => file.get_ref().metadata().ok().map(|m| m.len()),
-            Sound::Caf(caf) => caf.byte_len(),
+            Sound::Mended(mended) => mended.byte_len(),
             Sound::Memory(bytes) => Some(bytes.get_ref().len() as u64),
         }
     }
@@ -2118,6 +2118,43 @@ mod reading_tests {
         let sound: Vec<f32> = decoder(&path).unwrap().collect();
         assert_eq!(sound.len(), 8_820);
         assert!(sound.iter().all(|sample| (sample - 0.5).abs() < 0.001));
+    }
+
+    /// symphonia counts an AIFF's sound 8 bytes too long, and played what
+    /// follows it as sound.
+    #[test]
+    fn an_aiff_ends_where_its_sound_does() {
+        let dir = TempDir::new();
+        let path = dir.path().join("marked.aif");
+        let mut body = b"AIFF".to_vec();
+        let mut chunk = |id: &[u8], content: &[u8]| {
+            body.extend(id);
+            body.extend((content.len() as u32).to_be_bytes());
+            body.extend(content);
+            body.resize(body.len().next_multiple_of(2), 0);
+        };
+        // An odd size, padded: the walk goes on at the right byte.
+        chunk(b"NAME", b"pad");
+        let mut common = 1_u16.to_be_bytes().to_vec();
+        common.extend(1_000_u32.to_be_bytes());
+        common.extend(16_u16.to_be_bytes());
+        // 44,100 Hz, as an 80-bit float.
+        common.extend([0x40, 0x0e, 0xac, 0x44, 0, 0, 0, 0, 0, 0]);
+        chunk(b"COMM", &common);
+        let mut sound = vec![0; 8];
+        sound.extend(0x4000_u16.to_be_bytes().repeat(1_000));
+        chunk(b"SSND", &sound);
+        chunk(b"ANNO", &[0x7f; 64]);
+        let mut bytes = b"FORM".to_vec();
+        bytes.extend((body.len() as u32).to_be_bytes());
+        bytes.extend(body);
+        fs::write(&path, bytes).unwrap();
+
+        let sound: Vec<f32> = decoder(&path).unwrap().collect();
+        assert_eq!(sound.len(), 1_000);
+        assert!(sound.iter().all(|sample| (sample - 0.5).abs() < 0.001));
+        let duration = read_info(&path).unwrap().duration_secs.unwrap();
+        assert!((duration - 1_000.0 / 44_100.0).abs() < 1e-9, "{duration}");
     }
 
     /// Cut anywhere in its headers, or with any of their bytes damaged, an

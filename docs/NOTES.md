@@ -300,7 +300,7 @@ again under the same name has to be chosen again. Tried in the simulator only.
   - `src/watch.rs`: the folder following.
   - `src/analysis.rs`: the tempo, key and loop or one-shot of a sample.
   - `src/acid.rs`: the ACID chunk of WAV files.
-  - `src/caf.rs`: the CAF files (Apple Loops) symphonia refuses.
+  - `src/mended.rs`: the CAF (Apple Loops) and AIFF files symphonia refuses or misreads.
   - `src/output.rs`: the audio output, its drivers and devices.
   - `src/rex.rs`: ReCycle's loops (".rex", ".rx2").
   - `src/info.rs`: a file's own metadata (the inspector's Details).
@@ -383,7 +383,9 @@ again under the same name has to be chosen again. Tried in the simulator only.
     case, a dot before it allowed, one of `AUDIO_EXTENSIONS` or it filters nothing, as a word
     still being typed).
   - SQLite's `lower` only knows ASCII: the search compares through `unicode_lower`, Rust's
-    `to_lowercase` registered in `db::set_up` (rusqlite feature `functions`).
+    `to_lowercase` registered in `db::set_up` (rusqlite feature `functions`). It composes the
+    accents too (NFC, `icu_normalizer`, which Tauri compiles anyway): a name written by HFS+
+    holds "é" as an "e" and an accent, where the keyboard types one character.
 - `--json` (any command, before or after it, `global` in clap): the result as one JSON document
   on stdout, for scripts.
   - `list` and `search`: the samples as the interface gets them (`SampleInfo`: tempo and its
@@ -602,8 +604,11 @@ Met so far:
   delay and padding do not lengthen them and spoil a loop's tempo from its length (checked by
   `every_format_read_without_decoding`). Playback and waveforms go through rodio and are not
   concerned.
-- CAF files (Apple Loops, `src/caf.rs`): PCM and ALAC ones are read by symphonia as they are.
-  The others go through `caf::Mended`, which replaces a few bytes as they are read, never in
+- AIFF: symphonia 0.5 counts the 8 bytes before the sound (in `SSND`) as sound, and played up
+  to 8 bytes of what follows it: the size is mended as it is read (`src/mended.rs`). The
+  lengths stored before (90 µs too long in mono) are not worked out again.
+- CAF files (Apple Loops, `src/mended.rs`): PCM and ALAC ones are read by symphonia as they are.
+  The others go through `mended::Mended`, which replaces a few bytes as they are read, never in
   the file:
   - AAC: Apple wraps the codec's settings in MPEG-4 descriptors ("esds"), where symphonia
     expects them alone. Only the plain AAC (LC, two channels at most) is decoded.
@@ -2142,10 +2147,6 @@ The two formats:
 - Path case: on Mac (by default) and on Windows, `Kick.wav` and `kick.wav` are the same file,
   but the database compares paths as case-sensitive text. A rename that only changes case, or a
   path typed with another case in `add`, may not find the sample. Needs a design decision.
-- Unicode normalisation: on Mac, file names written by HFS+ (and some apps) are decomposed
-  (NFD: "e" then a combining accent), while text typed in the search box is composed (NFC). A
-  search for "été" may then miss "été" in such a name. Fix: normalise both to NFC
-  (`unicode-normalization` crate) in `unicode_lower`. Not done yet: to check on the Mac first.
 
 ## Design decisions
 

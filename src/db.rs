@@ -9,6 +9,7 @@ use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use icu_normalizer::ComposingNormalizerBorrowed;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{
     Connection, OptionalExtension, Transaction, TransactionBehavior, named_params, params,
@@ -170,16 +171,24 @@ pub(crate) fn set_up(db: &Connection) -> Result<(), Box<dyn Error>> {
     )?;
 
     // SQLite's `lower` only knows ASCII: "Été" stays "Été", and a search for
-    // "été" missed it. The search compares through this one, Rust's
-    // lowercase, which knows every alphabet (collection names are
-    // stored with it too). Registered before `migrate`, which uses it.
+    // "été" missed it. The search compares through this one. Registered before `migrate`, which uses it.
     db.create_scalar_function(
         "unicode_lower",
         1,
         FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
-        |context| Ok(context.get::<String>(0)?.to_lowercase()),
+        |context| Ok(folded(&context.get::<String>(0)?)),
     )?;
     migrate(db)
+}
+
+/// `text` as the search compares it: in lowercase, for every alphabet, and
+/// with its accents composed. A name from an old Mac disk may hold "é" as an
+/// "e" and an accent, where the keyboard types one character.
+fn folded(text: &str) -> String {
+    let lower = text.to_lowercase();
+    ComposingNormalizerBorrowed::new_nfc()
+        .normalize(&lower)
+        .into_owned()
 }
 
 /// The schema version `migrate` brings a database to: the last step's.
@@ -1760,17 +1769,20 @@ pub fn search(
         sql.push_str(&format!(" AND {}", held_in(&tree.named(name))));
     }
     // `instr` looks for the word as is: with `LIKE`, a `_` (common in sample
-    // names) would act as a wildcard. The word is lowercased here, by the
-    // same Rust `to_lowercase` as `unicode_lower`, once per search rather
-    // than once per row.
+    // names) would act as a wildcard. The word is folded here, as the
+    // paths are by `unicode_lower`, once per search rather than once per row.
     let mut values = Vec::new();
     for word in words {
-        let word = word.to_lowercase();
+        let word = folded(word);
         let naming: Vec<i64> = tree
             .names
             .keys()
             .copied()
-            .filter(|&id| tree.path(id).iter().any(|name| name.contains(&word)))
+            .filter(|&id| {
+                tree.path(id)
+                    .iter()
+                    .any(|name| folded(name).contains(&word))
+            })
             .collect();
         values.push(word);
         sql.push_str(&format!(
@@ -2243,6 +2255,10 @@ mod tests {
         add(&db, "/lib/Été/pad.wav");
         assert_eq!(found(&db, &["été"]), ["/lib/Été/pad.wav"]);
         assert_eq!(found(&db, &["ÉTÉ"]), ["/lib/Été/pad.wav"]);
+        // Decomposed, as a file name copied from an old Mac disk has it.
+        assert_eq!(found(&db, &["e\u{301}te\u{301}"]), ["/lib/Été/pad.wav"]);
+        add(&db, "/mac/E\u{301}te\u{301}/pad.wav");
+        assert_eq!(found(&db, &["/mac", "été"]).len(), 1);
     }
 
     #[test]
@@ -2978,7 +2994,12 @@ mod edge_case_tests {
             save_sample(&db, path);
         }
         for (path, word) in ODD_NAMES {
-            assert_eq!(found(&db, &[], &[word]), [path], "{word}");
+            // "été" finds both ways of writing it.
+            let expected = match word {
+                "e\u{301}te\u{301}" => vec![path, "/lib/Été/caisse claire.wav"],
+                _ => vec![path],
+            };
+            assert_eq!(found(&db, &[], &[word]), expected, "{word}");
             assert!(file_id(&db, Path::new(path)).unwrap().is_some());
         }
         // Neither `%` nor `_` acts as a wildcard.

@@ -323,9 +323,7 @@ impl Rex {
     }
 
     /// The loop as a WAV file of its own held in memory, a ".rex"'s slices
-    /// end to end: a loop of a few bars, never a long recording. A WAV
-    /// rather than an AIFF: symphonia 0.5 counts an AIFF's sound 8 bytes
-    /// too long.
+    /// end to end: a loop of a few bars, never a long recording.
     pub fn sound(&self, path: &Path) -> io::Result<Vec<u8>> {
         let too_long = || io::Error::new(io::ErrorKind::InvalidData, "sound too long");
         let sample_bytes = self.bits.div_ceil(8);

@@ -189,7 +189,7 @@
 <ul>
 <li>Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop", "loops"; "one shot", "hit", "fx", "fill"…</li>
 <li>Else a sample with a known tempo is guessed to be a loop.</li>
-<li>Double-click the Loop cell to switch it.</li>
+<li>Double-click the Loop cell to switch it, or press Shift+F4.</li>
 </ul>
 <h4 id="kind-of-sound">Kind of sound</h4>
 <figure>
@@ -199,7 +199,7 @@
 <ul>
 <li>Two levels, a family and a subtype: "Drums › Kick", "Guitar › Electric", "Vocals › Chop". There are 12 families and about 120 subtypes, after LANDR's and Splice's categories.</li>
 <li>Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and <code>HITS/Kick/MP2_Drums_1.wav</code> is a kick.</li>
-<li>Double-click the Type cell to open the <strong>type picker</strong>:
+<li>Double-click the Type cell, or press F4, to open the <strong>type picker</strong>:
 <ul>
 <li>type to search;</li>
 <li>your five last types are listed first;</li>
@@ -311,8 +311,8 @@
 <li><strong>Its waveform</strong>, in grey, with the part already played lit in the accent colour, and a playhead.</li>
 <li><strong>The time played</strong> and the total length under the waveform, and a <strong>time ruler</strong> above it.</li>
 <li><strong>While a sample is analysed</strong> (its waveform, loudness, tempo and attacks, measured the first time it is shown, or when the background pass has not reached it yet), a box in the middle of the waveform shows how far it is, and how many samples the background pass has left.</li>
-<li><strong>Make the bar taller</strong> by dragging its top edge: the waveform grows with it. A double-click on that edge gives the bar its own height back.</li>
-<li><strong>Zoom:</strong> the mouse wheel over the waveform zooms on the time under the pointer. Sideways scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the ruler shows the whole sample again. A sound over 10 seconds keeps a peak every 10 milliseconds, so that zooming goes down to a few seconds of a piece of music.</li>
+<li><strong>Make the bar taller</strong> by dragging its top edge, or with ↑ ↓ once the edge has the focus: the waveform grows with it. A double-click on that edge, or Home, gives the bar its own height back.</li>
+<li><strong>Zoom:</strong> the mouse wheel over the waveform zooms on the time under the pointer. Sideways scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the ruler shows the whole sample again. With the keys, + and - zoom on the region chosen or the playhead, Shift+← → move along, and 0 shows it whole. A sound over 10 seconds keeps a peak every 10 milliseconds, so that zooming goes down to a few seconds of a piece of music.</li>
 </ul>
 <h4 id="regions">Regions</h4>
 <figure>
@@ -475,7 +475,7 @@
 <li>several samples: "Batch edit" and how many;</li>
 <li>always: Favorite, Play and collections.</li>
 </ul>
-<p>Fold it with Ctrl+I, or drag its left edge to widen it (or, once the edge has the focus, ← to widen, → to narrow, Home for the default width; a double-click also brings it back). A value cut short at its top shows whole in its tooltip. Fold the left column with Ctrl+B, or drag its edge to widen it.</p></li>
+<p>Fold it with Ctrl+I, or drag its left edge to widen it (or, once the edge has the focus, ← to widen, → to narrow, Home for the default width; a double-click also brings it back). A value cut short at its top shows whole in its tooltip. Fold the left column with Ctrl+B, or drag its edge to widen it (→ and ← once it has the focus).</p></li>
 <li><p><strong>Themes:</strong> light, dark, or System, which follows the computer. Contrast is checked against WCAG.</p></li>
 <li><p><strong>Scale:</strong> the whole interface from 50 % to 200 % (Settings), for a small or a very dense screen.</p></li>
 <li><p><strong>Accent colour:</strong> amber by default, or one of seven other colours (Settings). Only the hue changes, so the accent stays readable on both themes.</p></li>
@@ -493,9 +493,9 @@
 <li><strong>Screen readers:</strong> the collections listed under the search box, the folders tree, the settings' tabs and the windows say what they are and what state they are in.</li>
 <li><strong>Seeing:</strong> text contrast is checked on both themes, with any accent colour; a state is never shown by colour alone; the whole interface scales from 50 % to 200 %.</li>
 <li><strong>Checked by the tests:</strong> every control has a name, every window takes the focus and gives it back, Tab reaches the controls and shows where it is, and Enter or Space presses the button it is on.</li>
-<li><strong>Menus, sorting and editing with the keys:</strong> Shift+F10 opens the menu of the current row, or of the header, folder or collection the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key, and renames the collection the keyboard is on.</li>
-<li><strong>Single-key shortcuts</strong> (S, L, F, R, /) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.</li>
-<li><strong>Not conformant yet.</strong> A check against WCAG 2.2 AA on 20 November 2026 leaves these open: zooming the waveform and resizing the left column and the playback bar still need the pointer, a sample's type cannot be set from the keyboard, the waveform has no text alternative, and the layout does not hold at 200 % in a small window. The interface has never been tried with a screen reader.</li>
+<li><strong>Menus, sorting and editing with the keys:</strong> Shift+F10 opens the menu of the current row, or of the header, folder or collection the keyboard is on; Enter on a column's header sorts by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo, Shift+F2 its key, and renames the collection the keyboard is on; F4 chooses its type, and Shift+F4 switches it between loop and one-shot.</li>
+<li><strong>Single-key shortcuts</strong> (S, L, F, R, /, + and -, 0) can be switched off in Settings › Options, if they get in the way of a screen reader or of dictation.</li>
+<li><strong>Not conformant yet.</strong> A check against WCAG 2.2 AA on 20 November 2026 leaves these open: the layout does not hold at 200 % in a small window, and the types listed by the type picker are not read aloud as the arrows go through them. The interface has never been tried with a screen reader.</li>
 </ul>
 <h3 id="keyboard-shortcuts">Keyboard shortcuts</h3>
 <p>On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your system.</p>
@@ -566,6 +566,22 @@
 <tr>
 <td>F2, Shift+F2</td>
 <td>Edit the current row's tempo, its key; on a collection, rename it</td>
+</tr>
+<tr>
+<td>F4, Shift+F4</td>
+<td>Choose the type of the current row; switch loop or one-shot</td>
+</tr>
+<tr>
+<td>+ -, 0</td>
+<td>Zoom the waveform in or out; show it whole</td>
+</tr>
+<tr>
+<td>Shift+← →</td>
+<td>Zoomed in, move along the waveform</td>
+</tr>
+<tr>
+<td>← →, ↑ ↓, Home</td>
+<td>On an edge of a column or of the playback bar: resize it, its own size</td>
 </tr>
 <tr>
 <td>Ctrl+T</td>

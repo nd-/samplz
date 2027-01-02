@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 
 use notify_debouncer_full::file_id::{FileId, get_file_id};
 use notify_debouncer_full::notify::event::{ModifyKind, RenameMode};
-use notify_debouncer_full::notify::{Config, Event, EventKind, RecommendedWatcher};
+use notify_debouncer_full::notify::{self, Event, EventKind, RecommendedWatcher};
 use notify_debouncer_full::{
-    DebounceEventResult, DebouncedEvent, Debouncer, FileIdCache, RecommendedCache,
-    new_debouncer_opt,
+    Config, DebounceEventResult, DebouncedEvent, Debouncer, FileIdCache, RecommendedCache,
+    WatchRoot, new_debouncer_opt,
 };
 use rusqlite::Connection;
 
@@ -77,6 +77,18 @@ impl FileIds {
             moved.old.get_or_insert_with(|| path.to_path_buf());
         });
     }
+
+    /// `before`: the id `path` had until now.
+    fn came(&self, path: &Path, before: Option<FileId>) {
+        // No id kept (Linux), or that of a path already gone.
+        let Some(now) = self.id(path).filter(|id| is_at(id, path)) else {
+            return;
+        };
+        if let Some(id) = before.filter(|id| *id != now) {
+            self.left(id, path);
+        }
+        self.remember(now, |moved| moved.new = Some(path.to_path_buf()));
+    }
 }
 
 impl FileIdCache for FileIds {
@@ -87,14 +99,13 @@ impl FileIdCache for FileIds {
     fn add_path(&mut self, path: &Path, recursive_mode: RecursiveMode) {
         let before = self.id(path);
         self.ids.add_path(path, recursive_mode);
-        // No id kept (Linux), or that of a path already gone.
-        let Some(now) = self.id(path).filter(|id| is_at(id, path)) else {
-            return;
-        };
-        if let Some(id) = before.filter(|id| *id != now) {
-            self.left(id, path);
-        }
-        self.remember(now, |moved| moved.new = Some(path.to_path_buf()));
+        self.came(path, before);
+    }
+
+    fn add_single_path(&mut self, path: &Path) {
+        let before = self.id(path);
+        self.ids.add_single_path(path);
+        self.came(path, before);
     }
 
     fn remove_path(&mut self, path: &Path) {
@@ -104,8 +115,8 @@ impl FileIdCache for FileIds {
         self.ids.remove_path(path);
     }
 
-    fn rescan(&mut self, root_paths: &[(PathBuf, RecursiveMode)]) {
-        self.ids.rescan(root_paths);
+    fn rescan(&mut self, roots: &[WatchRoot]) {
+        self.ids.rescan(roots);
     }
 }
 
@@ -210,8 +221,34 @@ pub fn new_watcher() -> Result<(Watcher, Receiver<DebounceEventResult>), Box<dyn
         // Fails only once the receiver is gone, when following ends.
         let _ = sender.send(batch.map(|events| restore_renames(events, &moves)));
     };
-    let watcher = new_debouncer_opt(Duration::from_secs(1), None, tell, ids, Config::default())?;
+    let watcher = new_debouncer_opt(
+        Config::default().with_timeout(Duration::from_secs(1)),
+        tell,
+        ids,
+    )?;
     Ok((watcher, receiver))
+}
+
+/// What to tell the user of the watcher's errors: on Linux, a folder that
+/// cannot be read below a scanned one, whose other folders are followed.
+/// Hidden folders hold no sample, and are left out.
+pub fn not_followed(errors: Vec<notify::Error>, folders: &[PathBuf]) -> Vec<String> {
+    errors
+        .into_iter()
+        .filter_map(|mut error| {
+            // Its message would repeat them.
+            let paths = std::mem::take(&mut error.paths);
+            let reason = shown(error.to_string());
+            match paths.first() {
+                None => Some(format!("Some changes may not be followed: {reason}")),
+                Some(path) if is_hidden_below(path, folders) => None,
+                Some(path) => Some(format!(
+                    "{}: changes in this folder are not followed ({reason})",
+                    shown(path)
+                )),
+            }
+        })
+        .collect()
 }
 
 /// The folders to watch among `folders`: a folder inside another one is
@@ -1675,38 +1712,43 @@ mod tests {
         assert_eq!(known(&db, root), [kick, snare]);
     }
 
-    // inotify refuses a folder holding one it cannot read; FSEvents, on a
-    // Mac, watches it all the same.
+    // FSEvents, on a Mac, watches a folder it cannot read all the same.
     #[cfg(target_os = "linux")]
     #[test]
-    fn a_folder_that_cannot_be_watched_leaves_the_others_followed() {
+    fn an_unreadable_folder_is_told_and_the_rest_followed() {
         let dir = TempDir::new();
-        let (refused, followed) = (dir.path().join("refused"), dir.path().join("followed"));
-        write_wav(&refused.join("locked/kick.wav"));
-        fs::create_dir_all(&followed).unwrap();
-        let Some(_lock) = Locked::new(&refused.join("locked")) else {
+        let (locked, hidden) = (dir.path().join("locked"), dir.path().join(".Trash-0"));
+        fs::create_dir_all(&locked).unwrap();
+        fs::create_dir_all(&hidden).unwrap();
+        let (Some(_lock), Some(_hidden_lock)) = (Locked::new(&locked), Locked::new(&hidden)) else {
             return;
         };
         let (mut watcher, events) = new_watcher().unwrap();
-
-        assert!(watcher.watch(&refused, RecursiveMode::Recursive).is_err());
-        watcher.watch(&followed, RecursiveMode::Recursive).unwrap();
+        watcher.watch(dir.path(), RecursiveMode::Recursive).unwrap();
 
         let db = memory_db();
-        let roots = [followed.clone()];
-        let snare = followed.join("snare.wav");
+        let roots = [dir.path().to_path_buf()];
+        let snare = dir.path().join("snare.wav");
         write_wav(&snare);
+        let mut told = Vec::new();
         let deadline = Instant::now() + Duration::from_secs(20);
-        while known(&db, &followed).is_empty() {
+        while known(&db, dir.path()).is_empty() || told.is_empty() {
             let left = deadline.saturating_duration_since(Instant::now());
-            assert!(!left.is_zero(), "the followed folder's change never came");
-            if let Ok(Ok(batch)) = events.recv_timeout(left) {
-                for event in &batch {
-                    apply(&db, &roots, event);
-                }
+            assert!(!left.is_zero(), "told: {told:?}");
+            match events.recv_timeout(left) {
+                Ok(Ok(batch)) => batch.iter().for_each(|event| apply(&db, &roots, event)),
+                Ok(Err(errors)) => told.extend(not_followed(errors, &roots)),
+                Err(_) => {}
             }
         }
-        assert_eq!(known(&db, &followed), [snare]);
+        assert_eq!(known(&db, dir.path()), [snare]);
+        // Expected: once, and nothing of the hidden folder.
+        assert_eq!(told.len(), 1, "{told:?}");
+        let start = format!(
+            "{}: changes in this folder are not followed",
+            locked.display()
+        );
+        assert!(told[0].starts_with(&start), "{told:?}");
     }
 
     /// Applies the real watcher's events until `root` holds `expected`.

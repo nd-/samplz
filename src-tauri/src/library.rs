@@ -17,6 +17,9 @@ use samplz::watch::{self, RecursiveMode, Watcher};
 use samplz::{WaveformUpdate, db};
 use tauri::{AppHandle, Emitter, Manager};
 
+/// How many unreadable folders are named at once.
+const SHOWN_AT_ONCE: usize = 5;
+
 /// Shared through `State`: the watcher and the folders it watches, so that
 /// `add_folder` can watch a new folder at once.
 pub struct Library {
@@ -188,8 +191,15 @@ fn follow(app: &AppHandle) -> Result<(), Box<dyn Error>> {
                 }
             }
             Err(errors) => {
-                for error in errors {
-                    eprintln!("Watch error: {error}");
+                let folders = db::folders(&db).unwrap_or_default();
+                let messages = watch::not_followed(errors, &folders);
+                // The error box would not hold a whole disk of them.
+                let more = messages.len().saturating_sub(SHOWN_AT_ONCE);
+                for message in messages.into_iter().take(SHOWN_AT_ONCE) {
+                    library.problem(message);
+                }
+                if more > 0 {
+                    library.problem(format!("{more} more folders are not followed"));
                 }
             }
         }

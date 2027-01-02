@@ -258,8 +258,9 @@ fn watch(json: bool) -> Result<(), Box<dyn Error>> {
                 }
             }
             Err(errors) => {
-                for error in errors {
-                    eprintln!("Watch error: {}", shown(error.to_string()));
+                let folders = db::folders(&db).unwrap_or_default();
+                for message in samplz::watch::not_followed(errors, &folders) {
+                    eprintln!("{message}");
                 }
             }
         }

@@ -228,7 +228,7 @@ machine yet (see "Known limitations").
 - `dunce`: use `dunce::canonicalize`, never `Path::canonicalize` (on Windows it avoids
   `\\?\C:\…` paths, different from the ones `notify` reports). Never hard-code `/` as a
   separator (`std::path::MAIN_SEPARATOR`).
-- `notify-debouncer-full` 0.7 (re-exports `notify` 8): folder watching. Groups the events of a
+- `notify-debouncer-full` 0.8 (re-exports `notify` 9): folder watching. Groups the events of a
   single file for 1 s, and matches both ends of a rename (`RenameMode::Both`), on the Mac by
   file id, FSEvents sending them apart.
   - FSEvents reports what was made less than about 30 s ago as created again when it is renamed,
@@ -369,7 +369,8 @@ again under the same name has to be chosen again. Tried in the simulator only.
   - A rename or a move, of a file or a folder, keeps the `id` hence the collections.
   - A scanned folder inside another one is watched only once.
   - As in the app, a folder that cannot be watched is reported on stderr and left out, the
-    others still followed.
+    others still followed. An unreadable folder below a scanned one is reported alone, the rest
+    of the scanned folder followed.
 - `samplz search [word]... [--fav]`: the interface's search box (`samplz::query`,
   `src/query.rs`, shared by both).
   - Each word must be in the path or in the name of a collection holding the sample, or holding
@@ -1325,6 +1326,9 @@ The two formats:
   - A failure never stops the others: a folder that cannot be watched is left out and tried
     again at the next `update_watched`, one that cannot be caught up with is still followed
     live, a change that cannot be applied is skipped.
+  - On Linux, an unreadable folder below a scanned one does not fail `watch`: it comes later,
+    among the events, as an error (`watch::not_followed`). Hidden folders are not reported, and
+    five at most are named at once.
   - Each is kept as a problem (`Library::problem`), shown in the red error box: the page asks
     for them (`library_problems`, which empties the list) at startup, after adding or removing
     a folder, and on `library-problem`.

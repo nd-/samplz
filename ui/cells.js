@@ -164,6 +164,7 @@ function editCell(index, td, command) {
       }
       done = false;
       input.classList.add("invalid");
+      input.setAttribute("aria-invalid", "true");
       input.title = String(error);
       input.select();
       return;
@@ -179,7 +180,10 @@ function editCell(index, td, command) {
     if (event.key === "Enter") finish(true);
     else if (event.key === "Escape") finish(false);
   });
-  input.addEventListener("input", () => input.classList.remove("invalid"));
+  input.addEventListener("input", () => {
+    input.classList.remove("invalid");
+    input.removeAttribute("aria-invalid");
+  });
   input.addEventListener("blur", () => finish(true, true));
 }
 
@@ -264,6 +268,8 @@ function openTypePicker(x, y, { current, extra, choose, counted = false }) {
     family: soundFamilies.find((f) => f.id === familyId) ?? soundFamilies[0],
     pane: "left",
     index: 0,
+    // Opened from the keyboard, it gives the focus back where it was.
+    back: document.activeElement?.matches(":focus-visible") ? document.activeElement : null,
   };
   typeSearch.value = "";
   typePicker.hidden = false;
@@ -273,7 +279,10 @@ function openTypePicker(x, y, { current, extra, choose, counted = false }) {
 }
 
 function closeTypePicker() {
+  const { back } = picker;
+  const hadFocus = typePicker.contains(document.activeElement);
   typePicker.hidden = true;
+  if (hadFocus) back?.focus();
   picker = null;
   refreshIfWaiting();
 }
@@ -471,6 +480,15 @@ function editType(x, y, index) {
       flash(rowsOf(paths));
     },
   });
+}
+
+// The type and the loop of the current row from the keyboard (F4, Shift+F4),
+// as a double-click on its cells does.
+function editTypeFromKeys() {
+  const row = rowElement(selected);
+  if (!row) return;
+  const box = (row.querySelector("td.type") ?? row).getBoundingClientRect();
+  editType(box.left, box.bottom, selected);
 }
 
 // The Type button of the header: the same picker, writing `type:…` in the

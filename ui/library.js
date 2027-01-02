@@ -161,6 +161,7 @@ const measuring = document.getElementById("measuring");
 const measureBar = document.getElementById("measure-bar");
 const measureCount = document.getElementById("measure-count");
 const measurePercent = document.getElementById("measure-percent");
+const measureNews = document.getElementById("measure-news");
 
 // The pass's last news: also told over the waveform of a sample being
 // decoded (`renderWaveProgress`).
@@ -169,7 +170,12 @@ let measureProgress = { done: 0, total: 0 };
 window.__TAURI__.event.listen("measure-progress", (event) => {
   const { done, total } = event.payload;
   measureProgress = { done, total };
-  measuring.hidden = done >= total;
+  // Screen readers hear it begin and end, not every step.
+  const ended = done >= total;
+  if (measuring.hidden !== ended) {
+    measureNews.textContent = ended ? "Your samples are analysed" : `Analysing ${samplesCount(total)}`;
+  }
+  measuring.hidden = ended;
   measureBar.max = total;
   measureBar.value = done;
   measureCount.textContent = `${done} / ${total}`;

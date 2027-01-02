@@ -231,7 +231,7 @@ is shown in the inspector, the playback bar and the Length cell's tooltip.
 - Decided by the ACID chunk, else by the words of the file name, then of its folders: "loop",
   "loops"; "one shot", "hit", "fx", "fill"…
 - Else a sample with a known tempo is guessed to be a loop.
-- Double-click the Loop cell to switch it.
+- Double-click the Loop cell to switch it, or press Shift+F4.
 
 #### Kind of sound
 
@@ -242,7 +242,7 @@ on the right](images/type-picker.png)
   There are 12 families and about 120 subtypes, after LANDR's and Splice's categories.
 - Worked out from the words of the file name and its folders: "Atmos Flute" is a flute, and
   `HITS/Kick/MP2_Drums_1.wav` is a kick.
-- Double-click the Type cell to open the **type picker**:
+- Double-click the Type cell, or press F4, to open the **type picker**:
     - type to search;
     - your five last types are listed first;
     - the families sit on the left, the subtypes on the right;
@@ -358,11 +358,13 @@ and short sounds are never cut.
 - **While a sample is analysed** (its waveform, loudness, tempo and attacks, measured the first
   time it is shown, or when the background pass has not reached it yet), a box in the middle of
   the waveform shows how far it is, and how many samples the background pass has left.
-- **Make the bar taller** by dragging its top edge: the waveform grows with it. A double-click
-  on that edge gives the bar its own height back.
+- **Make the bar taller** by dragging its top edge, or with ↑ ↓ once the edge has the focus: the
+  waveform grows with it. A double-click on that edge, or Home, gives the bar its own height
+  back.
 - **Zoom:** the mouse wheel over the waveform zooms on the time under the pointer. Sideways
   scrolling (a touchpad, or Shift with the wheel) moves along the sound. A double-click on the
-  ruler shows the whole sample again. A sound over 10 seconds keeps a peak every 10
+  ruler shows the whole sample again. With the keys, + and - zoom on the region chosen or the
+  playhead, Shift+← → move along, and 0 shows it whole. A sound over 10 seconds keeps a peak every 10
   milliseconds, so that zooming goes down to a few seconds of a piece of music.
 
 #### Regions
@@ -598,7 +600,7 @@ samplz never moves, renames or deletes a file unless you ask for it.
   Fold it with Ctrl+I, or drag its left edge to widen it (or, once the edge has the focus, ← to
   widen, → to narrow, Home for the default width; a double-click also brings it back). A value
   cut short at its top shows whole in its tooltip. Fold the left column with Ctrl+B, or drag its
-  edge to widen it.
+  edge to widen it (→ and ← once it has the focus).
 - **Themes:** light, dark, or System, which follows the computer. Contrast is checked against
   WCAG.
 - **Scale:** the whole interface from 50 % to 200 % (Settings), for a small or a very dense
@@ -649,14 +651,14 @@ for it.
 - **Menus, sorting and editing with the keys:** Shift+F10 opens the menu of the current row, or
   of the header, folder or collection the keyboard is on; Enter on a column's header sorts
   by it, and Shift+← → make the column narrower or wider; F2 edits the current row's tempo,
-  Shift+F2 its key, and renames the collection the keyboard is on.
-- **Single-key shortcuts** (S, L, F, R, /) can be switched off in Settings › Options, if they
+  Shift+F2 its key, and renames the collection the keyboard is on; F4 chooses its type, and
+  Shift+F4 switches it between loop and one-shot.
+- **Single-key shortcuts** (S, L, F, R, /, + and -, 0) can be switched off in Settings › Options, if they
   get in the way of a screen reader or of dictation.
 - **Not conformant yet.** A check against WCAG 2.2 AA on 20 November 2026 leaves these open:
-  zooming the waveform and resizing the left column and the playback bar still need the
-  pointer, a sample's type cannot be set from the keyboard, the waveform has no text
-  alternative, and the layout does not hold at 200 % in a small window. The interface has never
-  been tried with a screen reader.
+  the layout does not hold at 200 % in a small window, and the types listed by the type picker
+  are not read aloud as the arrows go through them. The interface has never been tried with a
+  screen reader.
 
 ### Keyboard shortcuts
 
@@ -679,6 +681,10 @@ On a Mac, Ctrl is ⌘. Settings lists every shortcut with the keys of your syste
 | Ctrl+click, Shift+click, Shift+↑ ↓ | Add to the selection, select a range                                          |
 | Shift+F10                          | The menu of the current row, or of what the keyboard is on                    |
 | F2, Shift+F2                       | Edit the current row's tempo, its key; on a collection, rename it             |
+| F4, Shift+F4                       | Choose the type of the current row; switch loop or one-shot                   |
+| + -, 0                             | Zoom the waveform in or out; show it whole                                    |
+| Shift+← →                          | Zoomed in, move along the waveform                                            |
+| ← →, ↑ ↓, Home                     | On an edge of a column or of the playback bar: resize it, its own size        |
 | Ctrl+T                             | Go to the inspector's Collections box                                         |
 | Tab                                | Complete the collection being typed, in that box or after `#` in the search   |
 | ← →, Enter, Esc                    | In the collections listed under the search box: choose, write, close the list |

@@ -659,6 +659,33 @@ function dragHandle(handle, begin) {
   });
 }
 
+// The same handle with the keys, once it has the focus: `steps` gives what
+// each arrow does (1 grows, -1 shrinks), Home brings the default back
+// (`set(null)`), End the largest.
+function handleKeys(handle, steps, { size, largest, set, save }) {
+  const step = 16;
+  handle.addEventListener("keydown", (event) => {
+    let wanted;
+    if (steps[event.key] !== undefined) wanted = size() + steps[event.key] * step;
+    else if (event.key === "Home") wanted = null;
+    else if (event.key === "End") wanted = largest();
+    else return;
+    // The list's keys (← → choose regions, ↑ ↓ browse) stay out of it.
+    event.preventDefault();
+    event.stopPropagation();
+    set(wanted);
+    save(wanted === null ? null : size());
+  });
+}
+
+// What a handle says of itself to screen readers, in pixels.
+function sayHandle(handle, now, smallest, largest) {
+  handle.setAttribute("aria-valuenow", Math.round(now));
+  handle.setAttribute("aria-valuemin", Math.round(smallest));
+  handle.setAttribute("aria-valuemax", Math.round(largest));
+  handle.setAttribute("aria-valuetext", `${Math.round(now)} pixels`);
+}
+
 for (const handle of document.querySelectorAll("th .resizer")) {
   const name = handle.dataset.col;
   dragHandle(handle, () => {

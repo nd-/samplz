@@ -188,22 +188,29 @@ machine yet (see "Known limitations").
     - Shift+F10 or the Menu key opening the right-click menu for what the keyboard is on, else
       the current row (`menuFromKeys`: the menu takes the focus, ↑ ↓ go through it, Esc gives
       the focus back);
-    - F2 edits the current row's tempo, Shift+F2 its key;
+    - F2 edits the current row's tempo, Shift+F2 its key; F4 opens the type picker for it,
+      which gives the focus back when opened from the keyboard, Shift+F4 switches its loop;
+    - the edges of the left column, the inspector and the playback bar resized with the arrows,
+      each a focusable `separator` (`handleKeys`, `sayHandle` in `list.js`);
+    - the waveform zoomed with + and -, moved along with Shift+← →, whole again with 0;
+    - the waveform an image named by what it shows (`nameWaveform`): the sample, its length, its
+      regions, those chosen, the part shown;
+    - the background pass announced when it begins and ends (`#measure-news`);
+    - a tempo or a key refused is `aria-invalid`; the buttons folding the columns say
+      `aria-expanded`;
     - the left column's lines pressed with Enter or Space (`asButton` in
       `base.js`: `role="button"`, a tab stop, their `<ul>` a `group`);
     - Enter and Space press a button reached with Tab (`keepsItsKey`);
     - the status line a `role="status"`;
     - a row says "Selected" or "Current, selected" (`paintSelection`, a `.for-readers` text in
       its first cell: `aria-selected` is not allowed on a table's row);
-    - single-key shortcuts (S, L, F, R, /) can be switched off in Settings › Options
+    - single-key shortcuts (S, L, F, R, /, + and -, 0) can be switched off in Settings › Options
       (`letterShortcuts`, WCAG 2.1.4);
     - text boxes outlined at 3:1;
     - a switch on in bold too (the switches have no outline: their icon and word stand for it).
-  - Still not met: zooming the waveform and the left column's and the playback bar's handles
-    from the keyboard (the inspector's has its keys), the type
-    of a cell from the keyboard (the type picker opens by a double-click only), a text
-    alternative for the waveform, 200 % in a small window and reflow at 320 px. Nothing was
-    ever heard through a screen reader.
+  - Still not met: 200 % in a small window and reflow at 320 px. The type picker's entries
+    reached with the arrows are not told to screen readers. Nothing was ever heard through a
+    screen reader.
 
 ### Platforms
 
@@ -1055,7 +1062,10 @@ The two formats:
 - Zoom (`waveView`, `setWaveView` in `player.js`):
   - The wheel over the waveform zooms on the time under the pointer, which stays put; sideways
     (touchpad, or Shift) it moves along the sound, never past its ends.
-  - A double-click on the ruler, zooming all the way out, or selecting another sample shows the
+  - From the keyboard (`zoomWave`, `slideWave`): + and - zoom on the regions chosen, else on the
+    playhead, else on the middle; Shift+← → move by a quarter of the part shown, only when
+    zoomed in. ← → bring the region chosen back in sight (`showChosenRegion`).
+  - A double-click on the ruler, 0, zooming all the way out, or selecting another sample shows the
     whole sample (the part shown is kept with its sample's path).
   - Everything placed along the waveform goes through `viewPercent`: the canvas's columns, the
     ruler (finer steps when zoomed, small ticks shifted to start at a whole one), the attacks'
@@ -1077,8 +1087,8 @@ The two formats:
 
 ### Playback bar
 
-- Playback bar's height: a handle above it (`#player-resizer`) changes it by dragging, the
-  waveform taking the height (`setPlayerHeight`): never under what its controls need, nor over
+- Playback bar's height: a handle above it (`#player-resizer`) changes it by dragging, or
+  with ↑ ↓, Home and End once it has the focus, the waveform taking the height (`setPlayerHeight`): never under what its controls need, nor over
   half the window (`max-block-size: 50vh`); a double-click restores its own height; kept in
   `localStorage` (`playerHeight`).
 - Preview controls, in the playback bar (`#player`, `playOrPause`, `Looping`, `AudioRequest`):
@@ -1627,7 +1637,8 @@ The two formats:
   - Folding and width: the column folds into a thin strip (‹ / › button, Ctrl+B / Cmd+B),
     remembered in `localStorage`.
     - Its width changes by dragging its right edge (`#collections-resizer`, 120 px to half the
-      window, double-click for the default 13rem), remembered in `localStorage`
+      window, double-click for the default 13rem), or with ← →, Home and End once it has the
+      focus, remembered in `localStorage`
       (`collectionsWidth`); a name too long ends with an ellipsis and shows whole in its
       tooltip.
 - Folders tree (`#folder-tree`, `ui/tree.js`, the left column's section between Collections and

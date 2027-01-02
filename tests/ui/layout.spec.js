@@ -263,3 +263,26 @@ test("the inspector widened by its left edge, with the mouse or the keys, within
   await page.locator("#toggle-info").click();
   await expect(handle).toBeHidden();
 });
+
+test("the left column and the playback bar resized with the keys", async ({ page }) => {
+  for (const [name, panel, grow, shrink, saved, side] of [
+    ["Left column width", "#collections", "ArrowRight", "ArrowLeft", "collectionsWidth", "width"],
+    ["Playback bar height", "#player", "ArrowUp", "ArrowDown", "playerHeight", "height"],
+  ]) {
+    const handle = page.getByRole("separator", { name });
+    const size = async () => (await page.locator(panel).boundingBox())[side];
+    const before = await size();
+    await expect(handle).toHaveAttribute("aria-valuenow", String(Math.round(before)));
+    await handle.focus();
+    await page.keyboard.press(grow);
+    await page.keyboard.press(grow);
+    expect(await size()).toBeCloseTo(before + 32, 0);
+    await expect(handle).toHaveAttribute("aria-valuenow", String(Math.round(before + 32)));
+    expect(Number(await stored(page, saved))).toBeCloseTo(before + 32, 0);
+    await page.keyboard.press(shrink);
+    expect(await size()).toBeCloseTo(before + 16, 0);
+    await page.keyboard.press("Home");
+    expect(await size()).toBeCloseTo(before, 0);
+    expect(await stored(page, saved)).toBeNull();
+  }
+});

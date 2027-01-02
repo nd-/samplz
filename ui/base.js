@@ -223,7 +223,7 @@ function formatDuration(seconds) {
   return `${Math.floor(seconds / 60)}:${String(s).padStart(2, "0")}`;
 }
 
-// The single-key shortcuts (S, L, F, R, /), on unless switched off in
+// The single-key shortcuts (S, L, F, R, /, +, -, 0), on unless switched off in
 // Settings: they may get in the way of a screen reader's own keys or of
 // dictation (WCAG 2.1.4).
 let letterShortcuts = stored("letterShortcuts") !== "false";

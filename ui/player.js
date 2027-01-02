@@ -249,6 +249,7 @@ function drawRegions() {
     }),
   );
   const chosen = chosenRange();
+  nameWaveform(all, chosen);
   // One region is the whole sample: nothing to tell apart.
   waveRegion.hidden = chosen === null || all.length < 2;
   if (!waveRegion.hidden) {
@@ -256,6 +257,30 @@ function drawRegions() {
     waveRegion.style.left = `${viewPercent(start / duration)}%`;
     waveRegion.style.width = `${viewPercent(end / duration) - viewPercent(start / duration)}%`;
   }
+}
+
+// What the waveform shows, in words, for a screen reader.
+function nameWaveform(all, chosen) {
+  const sample = samples[selected];
+  if (!sample) {
+    canvas.setAttribute("aria-label", "Waveform, no sample selected");
+    return;
+  }
+  const parts = [`Waveform of ${splitPath(sample.path).name}`];
+  const duration = sample.duration_secs;
+  if (duration > 0) parts.push(`${duration.toFixed(2)} seconds`);
+  if (all.length > 1) {
+    parts.push(`${all.length} regions`);
+    if (chosen !== null) {
+      const [first, last] = [chosen[0] + 1, chosen[1] + 1];
+      parts.push(first === last ? `region ${first} chosen` : `regions ${first} to ${last} chosen`);
+    }
+  }
+  if (duration > 0 && zoomedIn()) {
+    const [from, to] = viewRange().map((fraction) => (fraction * duration).toFixed(2));
+    parts.push(`shown from ${from} to ${to} seconds`);
+  }
+  canvas.setAttribute("aria-label", parts.join(", "));
 }
 
 // Esc: no region chosen any more, the whole sample is what plays next.
@@ -308,7 +333,18 @@ function stepRegion(direction) {
   if (chosen !== null) index = direction > 0 ? chosen[1] + 1 : chosen[0] - 1;
   const [start] = all[Math.min(Math.max(index, 0), all.length - 1)];
   chooseRegions(start, start);
+  showChosenRegion();
   playChosen();
+}
+
+// Zoomed in, the region chosen with the keys may be out of the part shown.
+function showChosenRegion() {
+  const duration = samples[selected].duration_secs;
+  const [start, end] = [chosenRegion.start / duration, chosenRegion.end / duration];
+  const [from, to] = viewRange();
+  if (start >= from && end <= to) return;
+  const span = to - from;
+  setWaveView(end - start < span ? (start + end - span) / 2 : start, span);
 }
 
 // The time under the pointer, in seconds, the nearest end when it is past
@@ -564,12 +600,40 @@ const waveBox = document.getElementById("wave-box");
 const maxPeakWidth = 4;
 const zoomPerWheelPixel = 0.0015;
 
+// The narrowest part that can be shown: never finer than the peaks allow.
+function finestSpan() {
+  return Math.min(1, canvas.clientWidth / (maxPeakWidth * Math.max(peaks.length, 1)));
+}
+
+function zoomedIn() {
+  const [from, to] = viewRange();
+  return to - from < 1;
+}
+
+// The zoom from the keyboard (+ and -): on the regions chosen, else on the
+// playhead, else on the middle of the part shown.
+function zoomWave(factor) {
+  if (peaks.length === 0) return;
+  const [from, to] = viewRange();
+  const duration = samples[selected]?.duration_secs;
+  let middle = (from + to) / 2;
+  if (chosenRange() !== null) middle = (chosenRegion.start + chosenRegion.end) / 2 / duration;
+  else if (!playhead.hidden) middle = playheadAt;
+  const span = Math.min(1, Math.max((to - from) * factor, finestSpan()));
+  setWaveView(middle - span / 2, span);
+}
+
+// Along the sound by a quarter of the part shown (Shift+← →).
+function slideWave(direction) {
+  const [from, to] = viewRange();
+  setWaveView(from + (direction * (to - from)) / 4, to - from);
+}
+
 function setWaveView(from, span) {
   const path = samples[selected]?.path;
   if (path === undefined) return;
-  // Never past the ends, never finer than the peaks allow.
-  const finest = Math.min(1, canvas.clientWidth / (maxPeakWidth * Math.max(peaks.length, 1)));
-  const kept = Math.min(1, Math.max(span, finest));
+  // Never past the ends.
+  const kept = Math.min(1, Math.max(span, finestSpan()));
   const start = Math.min(Math.max(from, 0), 1 - kept);
   waveView = { path, from: start, to: start + kept };
   drawWaveform();
@@ -595,8 +659,7 @@ waveBox.addEventListener(
     const zoomed = span * Math.exp(event.deltaY * zoomPerWheelPixel);
     // Clamped first, so that the time under the pointer stays there even at
     // the finest zoom.
-    const finest = Math.min(1, box.width / (maxPeakWidth * peaks.length));
-    const kept = Math.min(1, Math.max(zoomed, finest));
+    const kept = Math.min(1, Math.max(zoomed, finestSpan()));
     setWaveView(under - across * kept, kept);
   },
   { passive: false },
@@ -1038,33 +1101,50 @@ autoplayBox.addEventListener("change", () => {
 });
 
 // The playback bar's height, hence its waveform's, changed by dragging the
-// handle above it: never under what its controls need, nor over half the
+// handle above it, or with ↑ ↓ once it has the focus: never under what its controls need, nor over half the
 // window (`max-height`). `null`: its own height. Remembered.
 const playerBar = document.getElementById("player");
 const playerResizer = document.getElementById("player-resizer");
 
+function playerHeight() {
+  return playerBar.getBoundingClientRect().height;
+}
+
+function tallestPlayer() {
+  return window.innerHeight / 2;
+}
+
+function savePlayerHeight(height) {
+  store("playerHeight", height === null ? null : Math.round(height));
+}
+
 function setPlayerHeight(height) {
   playerBar.style.removeProperty("height");
-  if (height !== null) {
-    const own = playerBar.getBoundingClientRect().height;
-    playerBar.style.height = `${Math.round(Math.max(height, own))}px`;
-  }
+  const own = playerHeight();
+  if (height !== null) playerBar.style.height = `${Math.round(Math.max(height, own))}px`;
+  sayHandle(playerResizer, playerHeight(), own, tallestPlayer());
   // The list above takes the height freed or taken.
   drawWaveform();
   drawRowsIfNeeded();
 }
 
 dragHandle(playerResizer, () => {
-  const startHeight = playerBar.getBoundingClientRect().height;
+  const startHeight = playerHeight();
   return {
     move: (dx, dy) => setPlayerHeight(startHeight - dy),
-    end: () => store("playerHeight", Math.round(playerBar.getBoundingClientRect().height)),
+    end: () => savePlayerHeight(playerHeight()),
   };
 });
 playerResizer.addEventListener("dblclick", () => {
   setPlayerHeight(null);
-  store("playerHeight", null);
+  savePlayerHeight(null);
+});
+handleKeys(playerResizer, { ArrowUp: 1, ArrowDown: -1 }, {
+  size: playerHeight,
+  largest: tallestPlayer,
+  set: setPlayerHeight,
+  save: savePlayerHeight,
 });
 
 const savedPlayerHeight = stored("playerHeight");
-if (savedPlayerHeight !== null) setPlayerHeight(Number(savedPlayerHeight));
+setPlayerHeight(savedPlayerHeight === null ? null : Number(savedPlayerHeight));

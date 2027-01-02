@@ -172,3 +172,33 @@ test("a region chosen zoomed in stays chosen once zoomed out", async ({ page }) 
   // The region lit is that one still, a pixel wide or so.
   expect((await page.locator("#wave-region").boundingBox()).width).toBeLessThan(5);
 });
+
+test("+ and - zoom from the keyboard, Shift+← → move along, 0 shows it whole", async ({ page }) => {
+  await page.locator("#list").focus();
+  // The third region, from 1 to 1.5 s: the zoom is on its middle.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("+");
+  let [from, to] = await shown(page);
+  expect((from + to) / 2).toBeCloseTo(1.25, 2);
+  expect(to - from).toBeCloseTo(2 / 1.5 ** 3, 2);
+
+  await page.keyboard.press("Shift+ArrowLeft");
+  expect((await shown(page))[0]).toBeCloseTo(from - (to - from) / 4, 2);
+
+  // The next region, out of sight, is brought into it.
+  await page.keyboard.press("ArrowRight");
+  [from, to] = await shown(page);
+  expect(from).toBeLessThanOrEqual(1.5);
+  expect(to).toBeCloseTo(2, 2);
+
+  await page.keyboard.press("-");
+  const wider = await shown(page);
+  expect(wider[1] - wider[0]).toBeGreaterThan(to - from);
+  await page.keyboard.press("0");
+  expect(await shown(page)).toEqual([0, 2]);
+
+  // Typed in a box, they are text.
+  await page.locator("#search").focus();
+  await page.keyboard.type("+");
+  expect(await shown(page)).toEqual([0, 2]);
+});

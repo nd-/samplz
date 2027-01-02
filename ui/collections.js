@@ -909,6 +909,7 @@ const collectionsToggle = document.getElementById("toggle-collections");
 function setCollectionsFolded(folded) {
   collectionsColumn.classList.toggle("collapsed", folded);
   collectionsToggle.textContent = folded ? "›" : "‹";
+  collectionsToggle.setAttribute("aria-expanded", String(!folded));
   collectionsToggle.title = shortcut(
     folded ? "Show the left column (Ctrl+B)" : "Hide the left column (Ctrl+B)",
   );
@@ -918,20 +919,30 @@ function setCollectionsFolded(folded) {
   store("collectionsFolded", folded);
 }
 
-// The collections column's width, changed by dragging its right edge, so
-// that long names can be read; a double-click brings the default back.
+// The collections column's width, changed by dragging its right edge, or
+// with ← → once the edge has the focus, so that long names can be read; a
+// double-click or Home brings the default back.
 // Remembered between sessions, on this computer only.
 const collectionsResizer = document.getElementById("collections-resizer");
+const NARROWEST_COLLECTIONS = 120;
+
+function widestCollections() {
+  return Math.max(160, window.innerWidth / 2);
+}
+
+function collectionsWidth() {
+  return collectionsColumn.getBoundingClientRect().width;
+}
 
 function setCollectionsWidth(width) {
   // On the whole page: the app's name in the header is as wide.
   const root = document.documentElement;
   if (width === null) root.style.removeProperty("--collections-width");
   else {
-    const widest = Math.max(160, window.innerWidth / 2);
-    width = Math.round(Math.min(Math.max(width, 120), widest));
+    width = Math.round(Math.min(Math.max(width, NARROWEST_COLLECTIONS), widestCollections()));
     root.style.setProperty("--collections-width", `${width}px`);
   }
+  sayHandle(collectionsResizer, collectionsWidth(), NARROWEST_COLLECTIONS, widestCollections());
   // The waveform and the list take the width freed or taken.
   drawWaveform();
   applyColumnWidths();
@@ -941,12 +952,11 @@ function saveCollectionsWidth(width) {
   store("collectionsWidth", width);
 }
 
-
 dragHandle(collectionsResizer, () => {
-  const startWidth = collectionsColumn.getBoundingClientRect().width;
+  const startWidth = collectionsWidth();
   return {
     move: (dx) => setCollectionsWidth(startWidth + dx),
-    end: () => saveCollectionsWidth(collectionsColumn.getBoundingClientRect().width),
+    end: () => saveCollectionsWidth(collectionsWidth()),
   };
 });
 collectionsResizer.addEventListener("dblclick", () => {
@@ -954,8 +964,15 @@ collectionsResizer.addEventListener("dblclick", () => {
   saveCollectionsWidth(null);
 });
 
+handleKeys(collectionsResizer, { ArrowRight: 1, ArrowLeft: -1 }, {
+  size: collectionsWidth,
+  largest: widestCollections,
+  set: setCollectionsWidth,
+  save: saveCollectionsWidth,
+});
+
 const savedWidth = stored("collectionsWidth");
-if (savedWidth !== null) setCollectionsWidth(Number(savedWidth));
+setCollectionsWidth(savedWidth === null ? null : Number(savedWidth));
 
 function toggleCollections() {
   setCollectionsFolded(!collectionsColumn.classList.contains("collapsed"));

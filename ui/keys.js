@@ -296,6 +296,13 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
+  // F4 chooses its type, Shift+F4 switches loop / one-shot.
+  if (event.key === "F4" && !isTextEntry(event.target) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (!event.shiftKey) editTypeFromKeys();
+    else if (samples[selected]) switchLoop(selected);
+    event.preventDefault();
+    return;
+  }
   // Del (Backspace on a Mac keyboard) takes the selected sample out of the
   // open collection; not while typing, where the keys edit the text.
   if (
@@ -378,7 +385,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (keepsItsKey(event)) return;
-  if (!letterShortcuts && ["l", "L", "f", "F", "s", "S", "r", "R", "/"].includes(event.key)) return;
+  if (!letterShortcuts && ["l", "L", "f", "F", "s", "S", "r", "R", "/", "+", "=", "-", "0"].includes(event.key)) return;
   switch (event.key) {
     case "ArrowDown":
       select(selected + 1, event.shiftKey ? "range" : "single");
@@ -401,7 +408,19 @@ document.addEventListener("keydown", (event) => {
       if (event.target instanceof HTMLInputElement || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      stepRegion(event.key === "ArrowRight" ? 1 : -1);
+      // Zoomed in, Shift moves along the sound.
+      if (event.shiftKey && zoomedIn()) slideWave(event.key === "ArrowRight" ? 1 : -1);
+      else stepRegion(event.key === "ArrowRight" ? 1 : -1);
+      break;
+    case "+":
+    case "=":
+    case "-":
+    case "0":
+      if (isTextEntry(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (event.key === "0") setWaveView(0, 1);
+      else zoomWave(event.key === "-" ? 1.5 : 1 / 1.5);
       break;
     case " ":
       // In a text box Space types. Elsewhere it plays or pauses, even with

@@ -171,7 +171,7 @@ test("Tab goes through the page's controls, each one showing the focus, and come
   const reached = seen.map((state) => state.id);
   // Back to where it started: nothing held the focus (2.1.2).
   expect(await page.evaluate(() => document.activeElement.id)).toBe("search");
-  for (const id of ["show-folders", "show-settings", "toggle-collections", "add-collection", "toggle-folders", "type-filter", "info-resizer", "collection-input", "inspect-play", "play", "previous", "next", "pitch", "fine", "bpm-knob", "tape", "loop", "autoplay", "volume"]) {
+  for (const id of ["show-folders", "show-settings", "toggle-collections", "collections-resizer", "player-resizer", "add-collection", "toggle-folders", "type-filter", "info-resizer", "collection-input", "inspect-play", "play", "previous", "next", "pitch", "fine", "bpm-knob", "tape", "loop", "autoplay", "volume"]) {
     expect.soft(reached, `Tab reaches #${id}`).toContain(id);
   }
   // The folders are one stop, the arrows moving inside (a tree).
@@ -557,3 +557,74 @@ for (const theme of ["dark", "light"]) {
     for (const [selector, ratio] of ratios) expect(ratio, selector).toBeGreaterThanOrEqual(3);
   });
 }
+
+test("the waveform says in words what it shows", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__attacksFor = (path) => (path.includes("Bass 1 ") ? [0.5, 1, 1.5] : []);
+  });
+  const wave = page.locator("#wave");
+  await expect(wave).toHaveRole("img");
+  await expect(wave).toHaveAccessibleName("Waveform, no sample selected");
+  await page.locator("#autoplay").uncheck();
+  await name(page, 24).click();
+  await expect(wave).toHaveAccessibleName(/^Waveform of .*Bass 1 .*, 2\.00 seconds, 4 regions$/);
+  await page.locator("#list").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(wave).toHaveAccessibleName(/4 regions, region 1 chosen$/);
+});
+
+test("the columns' buttons say whether they are folded", async ({ page }) => {
+  for (const column of ["Left column", "Inspector"]) {
+    const toggle = page.getByRole("button", { name: column, exact: true });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
+test("the background pass is announced when it begins and ends", async ({ page }) => {
+  const news = page.locator("#measure-news");
+  const tell = (done) => page.evaluate((done) => window.__emit("measure-progress", { done, total: 50 }), done);
+  await tell(1);
+  await expect(news).toHaveText("Analysing 50 samples");
+  await tell(20);
+  await expect(news).toHaveText("Analysing 50 samples");
+  await tell(50);
+  await expect(news).toHaveText("Your samples are analysed");
+});
+
+test("F4 chooses the type and Shift+F4 switches the loop, the focus back after", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 0).click();
+  const play = page.locator("#play");
+  await play.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(play).toBeFocused();
+  await page.keyboard.press("F4");
+  await expect(page.locator("#type-search")).toBeFocused();
+  await page.keyboard.type("snare");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#type-picker")).toBeHidden();
+  await expect(play).toBeFocused();
+  const made = (command) => page.evaluate((command) => window.__calls.filter((call) => call.command === command), command);
+  await expect.poll(async () => (await made("set_sound_type")).length).toBe(1);
+  await page.keyboard.press("Shift+F4");
+  await expect.poll(async () => (await made("set_loop")).length).toBe(1);
+});
+
+test("a tempo refused is told invalid until it is typed again", async ({ page }) => {
+  await page.locator("#autoplay").uncheck();
+  await name(page, 0).click();
+  await page.locator("#list").focus();
+  await page.keyboard.press("F2");
+  const box = page.locator("td.bpm input");
+  await box.fill("999");
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  await page.keyboard.type("1");
+  await expect(box).not.toHaveAttribute("aria-invalid");
+  await box.press("Escape");
+  await page.evaluate(() => document.getElementById("error-close").click());
+});

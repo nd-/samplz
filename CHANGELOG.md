@@ -4,18 +4,23 @@ All notable changes to samplz are written here, after [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+
+- More of the interface works with the keyboard: F4 chooses a sample's type and Shift+F4 switches loop or one-shot, + and - zoom the waveform, Shift+← → move along it and 0 shows it whole, and the arrows resize the left column and the playback bar once their edge has the focus.
+- Screen readers are told what the waveform shows, when the samples begin and end being analysed, when a tempo or a key is refused, and whether the side columns are folded.
+
 ### Fixed
 
 - Screen readers say "no samples" for a collection, a type, a format or a view of the left column holding none of those listed, instead of its name alone.
 - Detect BPM no longer gives a sound longer than 64 s as a reason for finding no tempo: theirs is looked for too.
 - On Linux, a scanned folder holding one that cannot be read is followed, in the app and by `samplz watch`: the unreadable folder alone is reported, where the whole scanned folder was left out.
+- The search finds a file whose name holds its accents apart from their letters, as names written on an old Mac disk do: typing "été" missed it.
+- An AIFF file no longer plays a few bytes of what follows its sound, which could click at its end.
 
 ## [1.6.0] - 2027-01-01
 
 ### Added
 
-- The search finds a file whose name holds its accents apart from their letters, as names written on an old Mac disk do: typing "été" missed it.
-- An AIFF file no longer plays a few bytes of what follows its sound, which could click at its end.
 - The audio device sounds play through can be chosen in Settings › Audio: speakers, headphones, an audio interface. While it is not connected, the system's default output plays.
 - Linux: the driver can be chosen there too: ALSA, PulseAudio or PipeWire, or JACK.
 - Settings › About › Debug information: versions, audio output and counts, to copy into a bug report. It holds no path and no name of a file, folder, collection or device.

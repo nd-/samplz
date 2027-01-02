@@ -348,6 +348,7 @@ const infoToggle = document.getElementById("toggle-info");
 function setInfoFolded(folded) {
   infoColumn.classList.toggle("collapsed", folded);
   infoToggle.textContent = folded ? "‹" : "›";
+  infoToggle.setAttribute("aria-expanded", String(!folded));
   infoToggle.title = shortcut(folded ? "Show the inspector (Ctrl+I)" : "Hide the inspector (Ctrl+I)");
   // The waveform and the list take the width freed or taken.
   drawWaveform();
@@ -370,7 +371,6 @@ infoToggle.addEventListener("click", toggleInfo);
 const infoResizer = document.getElementById("info-resizer");
 const INFO_WIDTH = 320;
 const NARROWEST_INFO = 240;
-const INFO_STEP = 16;
 
 function widestInfo() {
   return Math.round(Math.max(INFO_WIDTH, window.innerWidth / 2));
@@ -382,11 +382,7 @@ function setInfoWidth(width) {
     width = Math.round(Math.min(Math.max(width, NARROWEST_INFO), widestInfo()));
     infoColumn.style.setProperty("--info-width", `${width}px`);
   }
-  const now = width ?? INFO_WIDTH;
-  infoResizer.setAttribute("aria-valuenow", now);
-  infoResizer.setAttribute("aria-valuemin", NARROWEST_INFO);
-  infoResizer.setAttribute("aria-valuemax", widestInfo());
-  infoResizer.setAttribute("aria-valuetext", `${now} pixels`);
+  sayHandle(infoResizer, width ?? INFO_WIDTH, NARROWEST_INFO, widestInfo());
   // The waveform and the list take the width freed or taken.
   drawWaveform();
   applyColumnWidths();
@@ -412,18 +408,12 @@ infoResizer.addEventListener("dblclick", () => {
   setInfoWidth(null);
   saveInfoWidth(null);
 });
-infoResizer.addEventListener("keydown", (event) => {
-  let width;
-  if (event.key === "ArrowLeft") width = infoWidth() + INFO_STEP;
-  else if (event.key === "ArrowRight") width = infoWidth() - INFO_STEP;
-  else if (event.key === "Home") width = null;
-  else if (event.key === "End") width = widestInfo();
-  else return;
-  // The list's keys (← → choose regions) stay out of it.
-  event.preventDefault();
-  event.stopPropagation();
-  setInfoWidth(width);
-  saveInfoWidth(width === null ? null : infoWidth());
+// The edge is on the left: ← widens.
+handleKeys(infoResizer, { ArrowLeft: 1, ArrowRight: -1 }, {
+  size: infoWidth,
+  largest: widestInfo,
+  set: setInfoWidth,
+  save: saveInfoWidth,
 });
 
 // A value cut short by the panel's width shows whole in its tooltip, worked

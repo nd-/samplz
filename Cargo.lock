@@ -3679,7 +3679,7 @@ dependencies = [
 
 [[package]]
 name = "samplz"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "bpm-key",
  "clap",
@@ -3701,7 +3701,7 @@ dependencies = [
 
 [[package]]
 name = "samplz-app"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "dunce",
  "rodio",
